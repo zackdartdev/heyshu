@@ -238,6 +238,11 @@ const DEFAULT_DATA = {
       provider: 'Shu Core',
     },
   ],
+  brain: {
+    activeModel: null, // id from electron/brain/catalog.cjs, set after the first download
+    think: false,
+  },
+  chats: [],
   clipboardHistory: [],
   transfers: [],
   mobile: {
