@@ -6,6 +6,15 @@ const notionBridge = require('./notionBridge.cjs');
  * to direct PC/media/timer/task/memory commands even without an API key,
  * and enhances LLM responses with real tool execution!
  */
+/** Apps the user taught in Studio → Funções, by name → path/URL. */
+function userApps(data) {
+  const map = {};
+  for (const fn of data.customFunctions || []) {
+    if (fn.name && fn.target) map[fn.name] = fn.target;
+  }
+  return map;
+}
+
 async function tryLocalCommand(text, store, hooks = {}) {
   const lower = text.toLowerCase().trim();
   const data = store.getAll();
@@ -13,7 +22,7 @@ async function tryLocalCommand(text, store, hooks = {}) {
   // Check user-taught custom functions first
   for (const fn of data.customFunctions || []) {
     if (fn.trigger && lower.includes(fn.trigger.toLowerCase())) {
-      systemBridge.openAppOrCommand(fn.target);
+      systemBridge.openAppOrCommand(fn.target, { [fn.target]: fn.target });
       return {
         handled: true,
         reply: `Pronto! Executei o comando "${fn.name}" abrindo ${fn.target}.`,
@@ -169,12 +178,12 @@ async function tryLocalCommand(text, store, hooks = {}) {
   if (openMatch && openMatch[1]) {
     const target = openMatch[1].replace(/\s+(pra mim|por favor|tamb[ée]m)$/i, '').trim();
     if (target.length > 0 && target.length < 60) {
-      systemBridge.openAppOrCommand(target);
+      const res = systemBridge.openAppOrCommand(target, userApps(data));
       return {
         handled: true,
-        reply: `Abrindo ${target} para você! 🚀`,
+        reply: res.ok ? `Abrindo ${target} para você! 🚀` : res.error,
         provider: 'Shu Launcher',
-        mood: 'happy',
+        mood: res.ok ? 'happy' : 'curious',
       };
     }
   }
@@ -352,7 +361,7 @@ async function executeEmbeddedActions(replyText, store, hooks) {
   while ((match = regex.exec(replyText)) !== null) {
     const [, act, payload] = match;
     if (act === 'open_app' || act === 'open_url') {
-      systemBridge.openAppOrCommand(payload.trim());
+      systemBridge.openAppOrCommand(payload.trim(), userApps(data));
     } else if (act === 'add_task') {
       data.tasks.unshift({
         id: `t_${Date.now()}`,

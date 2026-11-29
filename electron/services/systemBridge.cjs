@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { exec, execFile } = require('child_process');
 const { shell, desktopCapturer, clipboard, nativeImage } = require('electron');
+const { resolveLaunchTarget } = require('./safeLaunch.cjs');
 
 function runPowerShell(script, timeout = 8000) {
   return new Promise((resolve) => {
@@ -314,47 +315,27 @@ $procName = (Get-Process -Id $pidOut -ErrorAction SilentlyContinue).ProcessName
   return null;
 }
 
-function openAppOrCommand(target) {
-  const lower = String(target || '').toLowerCase().trim();
-  const appMap = {
-    spotify: 'start spotify:',
-    chrome: 'start chrome',
-    google: 'start https://www.google.com',
-    youtube: 'start https://www.youtube.com',
-    notion: 'start https://www.notion.so',
-    vscode: 'code',
-    'vs code': 'code',
-    calculadora: 'start calc',
-    calc: 'start calc',
-    explorer: 'start explorer',
-    arquivos: 'start explorer',
-    desktop: 'start explorer shell:Desktop',
-    downloads: 'start explorer shell:Downloads',
-    whatsapp: 'start whatsapp:',
-    terminal: 'start wt',
-    configuracoes: 'start ms-settings:',
-    notepad: 'start notepad',
-    bloco: 'start notepad',
-  };
-
-  if (/^https?:\/\//i.test(target)) {
-    shell.openExternal(target);
-    return { ok: true, launched: target };
+/**
+ * Opens an app, URL or folder. `target` may come from voice, the LLM or the phone,
+ * so it is resolved through an allowlist and never interpolated into a shell command.
+ * `extraApps` maps names the user taught (Studio → Funções) to paths or URLs.
+ */
+function openAppOrCommand(target, extraApps = {}) {
+  const resolved = resolveLaunchTarget(target, extraApps, 'win32');
+  if (!resolved) {
+    return { ok: false, error: `Não sei abrir "${String(target ?? '').slice(0, 60)}". Ensine esse app em ShuStudio → Funções.` };
   }
-
-  const mapped = appMap[lower];
-  if (mapped) {
-    exec(mapped, { windowsHide: true });
-    return { ok: true, launched: lower };
+  const { kind, value } = resolved;
+  if (kind === 'url' || kind === 'uri') {
+    shell.openExternal(value);
+  } else if (kind === 'path') {
+    if (!fs.existsSync(value)) return { ok: false, error: `Não encontrei ${value}.` };
+    shell.openPath(value);
+  } else {
+    // value is an allow-listed constant from KNOWN_APPS, never user text
+    execFile('cmd.exe', ['/d', '/s', '/c', 'start', '""', value], { windowsHide: true }, () => {});
   }
-
-  if (fs.existsSync(target)) {
-    shell.openPath(target);
-    return { ok: true, launched: target };
-  }
-
-  exec(`start "" "${target.replace(/"/g, '')}"`, { windowsHide: true });
-  return { ok: true, launched: target };
+  return { ok: true, launched: value };
 }
 
 async function lockScreen() {

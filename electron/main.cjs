@@ -522,7 +522,8 @@ function registerIpc() {
 
     for (const act of routine.actions || []) {
       if (act.type === 'open_url' || act.type === 'open_app') {
-        systemBridge.openAppOrCommand(act.value);
+        // routines are configured by the user in Studio, so their targets count as taught apps
+        systemBridge.openAppOrCommand(act.value, { [act.value]: act.value });
       } else if (act.type === 'start_timer') {
         broadcastDesktop('island-timer', { seconds: (act.value || 25) * 60, label: act.label || routine.name });
       } else if (act.type === 'set_volume') {
