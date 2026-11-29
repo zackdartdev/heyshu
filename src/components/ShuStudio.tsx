@@ -29,42 +29,19 @@ import {
   ShuVisorStyle,
   StoreData,
 } from '../types';
-import { ShuAvatar } from './ShuAvatar';
 import { formatBytes } from './IslandPanels';
 
 type StudioSection = 'home' | 'customize' | 'brain' | 'notion' | 'functions' | 'mobile' | 'visual';
 
-const MOOD_LIST: Array<{ id: ShuMood; label: string }> = [
-  { id: 'idle', label: 'Repouso' },
-  { id: 'listening', label: 'Ouvindo' },
-  { id: 'thinking', label: 'Pensando' },
-  { id: 'speaking', label: 'Falando' },
-  { id: 'happy', label: 'Feliz' },
-  { id: 'focused', label: 'Foco' },
-  { id: 'curious', label: 'Curiosa' },
-  { id: 'sleepy', label: 'Dormindo' },
-  { id: 'surprised', label: 'Surpresa' },
-  { id: 'working', label: 'Carregando' },
-];
-
-const BODY_COLORS = ['#0F172A', '#18181B', '#1E1B4B', '#042F2E', '#2E1065', '#1F2937', '#090D16', '#3B0764'];
-const ACCENT_COLORS = ['#38BDF8', '#34D399', '#A78BFA', '#FB7185', '#FBBF24', '#60A5FA', '#F472B6', '#2DD4BF'];
-
-const ACCESSORIES: Array<{ id: ShuAccessory; label: string }> = [
-  { id: 'none', label: 'Nenhum' },
-  { id: 'halo', label: 'Halo Cyber' },
-  { id: 'headphones', label: 'Headset' },
-  { id: 'cat-ears', label: 'Orelhinhas' },
-  { id: 'crown', label: 'Coroa' },
-  { id: 'visor-cap', label: 'Boné Tech' },
-  { id: 'spark', label: 'Estrela' },
-];
-
-const VISOR_STYLES: Array<{ id: ShuVisorStyle; label: string }> = [
-  { id: 'cyber', label: 'Cyber OLED' },
-  { id: 'kawaii', label: 'Kawaii' },
-  { id: 'minimal', label: 'Minimal' },
-  { id: 'aurora', label: 'Aurora' },
+/** The site's seven eye colours (site/index.html, #make-it-yours). */
+const EYE_COLORS = [
+  { name: 'Branco', color: '#FFFFFF' },
+  { name: 'Azul', color: '#38BDF8' },
+  { name: 'Verde', color: '#22C55E' },
+  { name: 'Vermelho', color: '#F43F5E' },
+  { name: 'Laranja', color: '#F97316' },
+  { name: 'Rosa', color: '#EC4899' },
+  { name: 'Roxo', color: '#A855F7' },
 ];
 
 export const ShuStudio: React.FC = () => {
@@ -76,7 +53,6 @@ export const ShuStudio: React.FC = () => {
 
   const [section, setSection] = useState<StudioSection>(initialSec);
   const [store, setStore] = useState<StoreData | null>(null);
-  const [previewMood, setPreviewMood] = useState<ShuMood>('idle');
   const [mobileInfo, setMobileInfo] = useState<MobileConnectionInfo | null>(null);
 
   // AI Test
@@ -117,7 +93,7 @@ export const ShuStudio: React.FC = () => {
 
   if (!store) {
     return (
-      <div className="w-full h-full bg-[var(--shu-surface0)] flex items-center justify-center text-white/60 text-sm">
+      <div className="shu-app studio" style={{ display: "grid", placeItems: "center", gridTemplateColumns: "1fr" }}>
         Carregando Shu Studio...
       </div>
     );
@@ -169,386 +145,180 @@ export const ShuStudio: React.FC = () => {
     setFnTarget('');
   };
 
-  const navItems: Array<{ id: StudioSection; label: string; icon: any; group: string }> = [
-    { id: 'home', label: 'Início', icon: Home, group: 'GERAL' },
-    { id: 'customize', label: 'Personalizar Shu', icon: Palette, group: 'GERAL' },
-    { id: 'brain', label: 'Cérebro (IA)', icon: Cpu, group: 'ASSISTENTE' },
-    { id: 'notion', label: 'Notion & Agenda', icon: BookOpen, group: 'ASSISTENTE' },
-    { id: 'functions', label: 'Funções & Comandos', icon: Sparkles, group: 'ASSISTENTE' },
-    { id: 'mobile', label: 'Celular & Arquivos', icon: Smartphone, group: 'CONEXÕES' },
-    { id: 'visual', label: 'Visual & Windows', icon: Sliders, group: 'CONEXÕES' },
+
+  const NAV: Array<{ id: StudioSection; label: string; hint?: string }> = [
+    { id: 'home', label: 'Painel' },
+    { id: 'customize', label: 'Aparência', hint: store.shu.theme === 'light' ? 'Claro' : store.shu.theme === 'graphite' ? 'Grafite' : 'AMOLED' },
+    { id: 'brain', label: 'Cérebro (IA)', hint: 'Local' },
+    { id: 'notion', label: 'Notion e agenda', hint: store.notion.connected ? 'Conectado' : undefined },
+    { id: 'functions', label: 'Funções e comandos', hint: store.customFunctions.length ? String(store.customFunctions.length) : undefined },
+    { id: 'mobile', label: 'ShuDrop e celular', hint: (mobileInfo?.connectedClients || 0) > 0 ? 'Online' : undefined },
+    { id: 'visual', label: 'Sistema e janela' },
   ];
 
-  const accent = store.shu.accentColor || '#38BDF8';
-
   return (
-    <div className="w-full h-full bg-[var(--shu-surface0)] text-white flex flex-col overflow-hidden border border-white/10">
-      {/* Custom Native Frameless Titlebar */}
-      <div className="h-10 bg-[#07090E] border-b border-white/[0.07] px-4 flex items-center justify-between drag-region shrink-0">
-        <div className="flex items-center gap-2.5">
-          <ShuAvatar
-            size={22}
-            mood="idle"
-            bodyColor={store.shu.bodyColor}
-            accentColor={accent}
-            eyeColor={store.shu.eyeColor}
-            accessory={store.shu.accessory}
-          />
-          <span className="text-xs font-bold tracking-tight text-white">
-            {store.shu.name} Studio
-          </span>
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/[0.06] text-white/50">
-            v1.2
-          </span>
+    <div className="shu-app studio">
+      {/* Sidebar: the site's .coming-side */}
+      <aside className="cf-side">
+        <div className="cf-brand drag-region">
+          <span className="mini-pill" aria-hidden><span className="shu-eye" /><span className="shu-eye" /></span>
+          ShuStudio
         </div>
-
-        <div className="flex items-center gap-1 no-drag">
-          <button
-            onClick={() => window.shuAPI?.minimizeStudio()}
-            className="w-8 h-7 rounded-lg hover:bg-white/10 flex items-center justify-center text-white/60 hover:text-white cursor-pointer"
-          >
-            <Minus className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={() => window.shuAPI?.maximizeStudio()}
-            className="w-8 h-7 rounded-lg hover:bg-white/10 flex items-center justify-center text-white/60 hover:text-white cursor-pointer"
-          >
-            <Square className="w-3 h-3" />
-          </button>
-          <button
-            onClick={() => window.shuAPI?.closeStudio()}
-            className="w-8 h-7 rounded-lg hover:bg-rose-500/80 flex items-center justify-center text-white/60 hover:text-white cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Main Layout */}
-      <div className="flex-1 flex min-h-0">
-        {/* Sidebar */}
-        <aside className="w-56 bg-[#0B0E15] border-r border-white/[0.07] p-3 flex flex-col gap-1 shrink-0">
-          {['GERAL', 'ASSISTENTE', 'CONEXÕES'].map((group) => (
-            <div key={group} className="mb-2">
-              <p className="text-[10px] font-semibold tracking-wider text-white/35 px-2.5 mb-1">
-                {group}
-              </p>
-              {navItems
-                .filter((n) => n.group === group)
-                .map((item) => {
-                  const Icon = item.icon;
-                  const active = section === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => setSection(item.id)}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-all cursor-pointer mb-0.5 ${
-                        active
-                          ? 'bg-white/[0.11] text-white'
-                          : 'text-white/55 hover:text-white hover:bg-white/[0.05]'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" style={{ color: active ? accent : undefined }} />
-                      {item.label}
-                    </button>
-                  );
-                })}
-            </div>
+        <nav className="cf-list" aria-label="Seções do ShuStudio" style={{ marginTop: 0 }}>
+          {NAV.map((item) => (
+            <button key={item.id} type="button" className="cf-btn" aria-selected={section === item.id} onClick={() => setSection(item.id)}>
+              <span className="cf-btn-title">{item.label}</span>
+              {item.hint && <small>{item.hint}</small>}
+            </button>
           ))}
-
-          <div className="mt-auto p-3 rounded-2xl bg-white/[0.04] border border-white/8">
-            <p className="text-[11px] font-semibold text-white">Atalhos Globais</p>
-            <div className="mt-1.5 space-y-1 text-[10.5px] text-white/55 font-mono-num">
-              <div className="flex justify-between">
-                <span>Abrir Ilha</span>
-                <span className="text-cyan-300">Alt + Space</span>
+        </nav>
+        <div className="cf-side-foot">
+          <button type="button" className="cf-btn" onClick={() => window.shuAPI?.openChat()}>
+            <span className="cf-btn-title">Shu Chat</span>
+            <small>Abrir</small>
+          </button>
+          <div className="cf-mock" style={{ marginTop: 8, padding: 12, gap: 6 }}>
+            <b style={{ fontSize: 12.5 }}>Atalhos</b>
+            {[
+              ['Mostrar ou esconder', store.shu.hotkeyToggle || 'Ctrl+Alt+Space'],
+              ['Falar com a Shu', store.shu.hotkeyVoice || 'Alt+V'],
+              ['Enviar arquivo', 'Alt+D'],
+            ].map(([k, v]) => (
+              <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 11.5 }}>
+                <span className="sub" style={{ color: 'var(--text-faint)' }}>{k}</span>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{v}</span>
               </div>
-              <div className="flex justify-between">
-                <span>Falar com Shu</span>
-                <span className="text-cyan-300">Alt + V</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Arquivos/Drop</span>
-                <span className="text-cyan-300">Alt + D</span>
-              </div>
-            </div>
+            ))}
           </div>
-        </aside>
+        </div>
+      </aside>
 
-        {/* Content Area */}
-        <main className="flex-1 overflow-y-auto p-6">
+      {/* Main: the site's .coming-main */}
+      <main className="cf-main">
+        <header className="cf-titlebar drag-region">
+          <div className="no-drag" style={{ display: 'flex', gap: 2 }}>
+            <button type="button" className="cf-winbtn" aria-label="Minimizar" title="Minimizar" onClick={() => window.shuAPI?.minimizeStudio()}><Minus className="w-3.5 h-3.5" /></button>
+            <button type="button" className="cf-winbtn" aria-label="Maximizar" title="Maximizar" onClick={() => window.shuAPI?.maximizeStudio()}><Square className="w-3 h-3" /></button>
+            <button type="button" className="cf-winbtn close" aria-label="Fechar" title="Fechar" onClick={() => window.shuAPI?.closeStudio()}><X className="w-3.5 h-3.5" /></button>
+          </div>
+        </header>
+        <div className="cf-scroll">
+        <div className="cf-column studio-column">
           {/* ==================== SECTION: HOME ==================== */}
           {section === 'home' && (
-            <div className="max-w-4xl mx-auto space-y-5">
-              {/* Hero Banner */}
-              <div className="rounded-3xl bg-gradient-to-br from-white/[0.07] via-[#0E131F] to-[#090B10] border border-white/10 p-6 flex items-center justify-between gap-6">
-                <div className="flex items-center gap-5">
-                  <ShuAvatar
-                    size={78}
-                    mood="happy"
-                    bodyColor={store.shu.bodyColor}
-                    accentColor={accent}
-                    eyeColor={store.shu.eyeColor}
-                    visorStyle={store.shu.visorStyle}
-                    accessory={store.shu.accessory}
-                  />
+            <div className="cf-pane">
+              <span className="cf-status">{store.shu.name} está ativa</span>
+              <h3>Olá, {store.profile.userName}.</h3>
+              <p className="lead">O painel de controle da Shu: o seu dia, a saúde do PC e cada ajuste num só lugar. Tudo fica neste computador.</p>
+              <div className="cf-mock">
+                <div className="cf-kpis">
+                  <div className="cf-kpi"><strong>{store.tasks.filter((t) => !t.done).length}</strong><span>tarefas abertas</span></div>
+                  <div className="cf-kpi"><strong>{store.memories.length}</strong><span>memórias guardadas</span></div>
+                  <div className="cf-kpi"><strong>{mobileInfo?.connectedClients || 0}</strong><span>celulares conectados</span></div>
+                </div>
+              </div>
+              <div className="cf-mock">
+                {NAV.filter((n) => n.id !== 'home').map((n) => (
+                  <button key={n.id} type="button" className="cf-row" onClick={() => setSection(n.id)}>
+                    <b>{n.label}</b>
+                    <span className="sub">{n.hint || 'Abrir'}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="cf-mock">
+                <div className="cf-row" style={{ background: 'transparent', padding: '4px 4px' }}>
                   <div>
-                    <h1 className="text-2xl font-bold text-white">
-                      Olá, {store.profile.userName}!
-                    </h1>
-                    <p className="text-xs text-white/55 mt-1">
-                      Sua assistente <strong className="text-white">{store.shu.name}</strong> está rodando nativamente na Dynamic Island do {store.profile.deviceLabel}.
-                    </p>
-                    <div className="flex items-center gap-2 mt-3">
-                      <button
-                        onClick={() => setSection('customize')}
-                        className="px-3.5 py-1.5 rounded-xl bg-cyan-500 text-black text-xs font-semibold hover:bg-cyan-400 cursor-pointer"
-                      >
-                        Personalizar Shu
-                      </button>
-                      <button
-                        onClick={() => setSection('mobile')}
-                        className="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/16 text-white text-xs font-medium cursor-pointer"
-                      >
-                        Parear Celular
-                      </button>
-                    </div>
+                    <b>Como a Shu deve te chamar?</b>
+                    <div className="sub">Usado nas saudações, na memória e nas respostas.</div>
                   </div>
+                  <input
+                    aria-label="Seu nome"
+                    value={store.profile.userName}
+                    onChange={(e) => update('profile', { userName: e.target.value })}
+                    className="studio-input"
+                    style={{ width: 220 }}
+                  />
                 </div>
-                <div className="text-right shrink-0">
-                  <span className="text-xs font-semibold text-cyan-300">Nível {store.profile.level}</span>
-                  <p className="font-mono-num text-2xl font-bold text-white">{store.profile.xp} XP</p>
-                  <p className="text-[11px] text-white/40">{store.memories.length} memórias no grafo</p>
-                </div>
-              </div>
-
-              {/* Quick Cards Grid (like Video 1!) */}
-              <div className="grid grid-cols-3 gap-3.5">
-                {[
-                  {
-                    title: 'Cérebro (IA)',
-                    sub: store.ai.mode === 'auto' ? 'Automático Multi-IA' : store.ai.mode === 'local' ? 'Local (Ollama)' : store.ai.selectedProvider,
-                    color: '#A78BFA',
-                    icon: Cpu,
-                    sec: 'brain',
-                  },
-                  {
-                    title: 'Notion & Cronograma',
-                    sub: store.notion.connected ? `Conectado: ${store.notion.workspaceName}` : 'Clique para conectar API',
-                    color: '#34D399',
-                    icon: BookOpen,
-                    sec: 'notion',
-                  },
-                  {
-                    title: 'Celular & Arquivos',
-                    sub: `${mobileInfo?.connectedClients || 0} conectado • ${store.transfers.length} arquivos`,
-                    color: '#38BDF8',
-                    icon: Smartphone,
-                    sec: 'mobile',
-                  },
-                  {
-                    title: 'Visual & Animações',
-                    sub: store.shu.oledPureBlack ? 'OLED Pure Black 120Hz' : 'Glass Transparente',
-                    color: '#FB7185',
-                    icon: Palette,
-                    sec: 'customize',
-                  },
-                  {
-                    title: 'Funções da Shu',
-                    sub: `${store.customFunctions.length} comandos ensinados`,
-                    color: '#FBBF24',
-                    icon: Sparkles,
-                    sec: 'functions',
-                  },
-                  {
-                    title: 'Windows Nativo',
-                    sub: store.shu.startWithWindows ? 'Inicia com o Windows' : 'Inicialização manual',
-                    color: '#60A5FA',
-                    icon: Shield,
-                    sec: 'visual',
-                  },
-                ].map((c) => {
-                  const Icon = c.icon;
-                  return (
-                    <button
-                      key={c.title}
-                      onClick={() => setSection(c.sec as StudioSection)}
-                      className="p-4 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/8 text-left transition-all cursor-pointer group"
-                    >
-                      <div
-                        className="w-9 h-9 rounded-xl flex items-center justify-center mb-3"
-                        style={{ backgroundColor: `${c.color}22`, color: c.color }}
-                      >
-                        <Icon className="w-4 h-4" />
-                      </div>
-                      <p className="text-sm font-semibold text-white group-hover:text-cyan-200 transition-colors">
-                        {c.title}
-                      </p>
-                      <p className="text-[11px] text-white/50 mt-0.5 truncate">{c.sub}</p>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* User Profile Name */}
-              <div className="p-4 rounded-2xl bg-white/[0.035] border border-white/8 flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs font-semibold text-white">Como a Shu deve te chamar?</p>
-                  <p className="text-[11px] text-white/45">Usado nas saudações, memória em grafo e respostas de voz.</p>
-                </div>
-                <input
-                  value={store.profile.userName}
-                  onChange={(e) => update('profile', { userName: e.target.value })}
-                  className="w-56 bg-white/6 border border-white/12 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400/60"
-                />
               </div>
             </div>
           )}
 
           {/* ==================== SECTION: PERSONALIZAR SHU ==================== */}
           {section === 'customize' && (
-            <div className="max-w-4xl mx-auto space-y-5">
-              <div>
-                <h2 className="text-xl font-bold text-white">Personalizar {store.shu.name}</h2>
-                <p className="text-xs text-white/50">
-                  Adapte o visual, expressões, acessórios e personalidade da sua assistente na Dynamic Island.
-                </p>
+            <div className="cf-pane">
+              <span className="cf-status">Deixe com a sua cara</span>
+              <h3>Um notch preto. Sua escolha de olhos.</h3>
+              <p className="lead">O notch continua sempre preto e discreto. Escolha a cor dos olhos, o tamanho da ilha e o tema das janelas.</p>
+
+              <div className="cf-mock" style={{ alignItems: 'center', padding: '28px 16px 20px', gap: 16 }}>
+                <div className="giant-notch" style={{ '--eye-c': store.shu.eyeColor || '#FFFFFF' } as React.CSSProperties}>
+                  <span className="shu-eye" />
+                  <span className="shu-eye" />
+                </div>
+                <div className="swatch-row" role="radiogroup" aria-label="Cor dos olhos">
+                  {EYE_COLORS.map((c) => (
+                    <button
+                      key={c.color}
+                      type="button"
+                      role="radio"
+                      aria-checked={(store.shu.eyeColor || '#FFFFFF').toUpperCase() === c.color}
+                      aria-label={c.name}
+                      title={c.name}
+                      className="swatch-btn"
+                      style={{ background: c.color }}
+                      onClick={() => update('shu', { eyeColor: c.color })}
+                    />
+                  ))}
+                </div>
+                <span className="sub">Olhos: <b>{EYE_COLORS.find((c) => c.color === (store.shu.eyeColor || '#FFFFFF').toUpperCase())?.name || 'Personalizada'}</b></span>
               </div>
 
-              <div className="grid grid-cols-[280px_1fr] gap-5">
-                {/* Live Avatar Preview Card */}
-                <div className="rounded-3xl bg-[var(--shu-surface1)] border border-white/10 p-5 flex flex-col items-center gap-4">
-                  <div className="py-4">
-                    <ShuAvatar
-                      size={112}
-                      mood={previewMood}
-                      bodyColor={store.shu.bodyColor}
-                      accentColor={store.shu.accentColor}
-                      eyeColor={store.shu.eyeColor}
-                      visorStyle={store.shu.visorStyle}
-                      accessory={store.shu.accessory}
-                      blinkEnabled={store.shu.blinkEnabled}
-                      animationsEnabled={store.shu.animationsEnabled}
-                    />
-                  </div>
-                  <div className="w-full">
-                    <p className="text-[10px] uppercase tracking-wider text-white/40 mb-2 text-center">
-                      Testar Expressões
-                    </p>
-                    <div className="flex flex-wrap justify-center gap-1.5">
-                      {MOOD_LIST.map((m) => (
-                        <button
-                          key={m.id}
-                          onClick={() => setPreviewMood(m.id)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer ${
-                            previewMood === m.id
-                              ? 'bg-cyan-500 text-black'
-                              : 'bg-white/[0.06] text-white/70 hover:bg-white/12'
-                          }`}
-                        >
-                          {m.label}
-                        </button>
-                      ))}
-                    </div>
+              <div className="cf-mock">
+                <div className="cf-row">
+                  <div><b>Tema das janelas</b><div className="sub">ShuStudio e Shu Chat. A ilha é sempre preta.</div></div>
+                  <div className="seg">
+                    {([['amoled', 'AMOLED'], ['graphite', 'Grafite'], ['light', 'Claro']] as const).map(([id, label]) => (
+                      <button key={id} type="button" aria-pressed={(store.shu.theme || 'amoled') === id} onClick={() => update('shu', { theme: id })}>{label}</button>
+                    ))}
                   </div>
                 </div>
-
-                {/* Controls */}
-                <div className="space-y-4">
-                  {/* Name & Personality */}
-                  <div className="p-4 rounded-2xl bg-white/[0.035] border border-white/8 space-y-3">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-[11px] text-white/55 block mb-1">Nome da Assistente</label>
-                        <input
-                          value={store.shu.name}
-                          onChange={(e) => update('shu', { name: e.target.value })}
-                          className="w-full bg-white/6 border border-white/12 rounded-xl px-3 py-1.5 text-xs text-white"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] text-white/55 block mb-1">Estilo dos Olhos</label>
-                        <div className="grid grid-cols-2 gap-1.5">
-                          {VISOR_STYLES.map((vs) => (
-                            <button
-                              key={vs.id}
-                              onClick={() => update('shu', { visorStyle: vs.id })}
-                              className={`py-1.5 rounded-lg text-[11px] border cursor-pointer ${
-                                store.shu.visorStyle === vs.id
-                                  ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-200'
-                                  : 'bg-white/5 border-white/8 text-white/60'
-                              }`}
-                            >
-                              {vs.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-[11px] text-white/55 block mb-1">Personalidade / System Prompt da Shu</label>
-                      <textarea
-                        rows={3}
-                        value={store.shu.personality}
-                        onChange={(e) => update('shu', { personality: e.target.value })}
-                        className="w-full bg-white/6 border border-white/12 rounded-xl px-3 py-2 text-xs text-white resize-none focus:outline-none focus:border-cyan-400/50"
-                      />
-                    </div>
+                <div className="cf-row">
+                  <div><b>Tamanho da ilha</b><div className="sub">Quando está recolhida no topo da tela.</div></div>
+                  <div className="seg">
+                    {([['small', 'Pequena'], ['medium', 'Média'], ['large', 'Grande']] as const).map(([id, label]) => (
+                      <button key={id} type="button" aria-pressed={store.shu.islandSize === id} onClick={() => update('shu', { islandSize: id })}>{label}</button>
+                    ))}
                   </div>
-
-                  {/* Colors */}
-                  <div className="p-4 rounded-2xl bg-white/[0.035] border border-white/8 space-y-3">
-                    <div>
-                      <p className="text-[11px] text-white/55 mb-2">Cor do Corpo</p>
-                      <div className="flex gap-2 flex-wrap">
-                        {BODY_COLORS.map((c) => (
-                          <button
-                            key={c}
-                            onClick={() => update('shu', { bodyColor: c })}
-                            className={`w-7 h-7 rounded-full border-2 cursor-pointer transition-transform ${
-                              store.shu.bodyColor === c ? 'border-white scale-110' : 'border-white/15'
-                            }`}
-                            style={{ backgroundColor: c }}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <p className="text-[11px] text-white/55 mb-2">Cor de Destaque & Olhos</p>
-                      <div className="flex gap-2 flex-wrap">
-                        {ACCENT_COLORS.map((c) => (
-                          <button
-                            key={c}
-                            onClick={() => update('shu', { accentColor: c, eyeColor: c })}
-                            className={`w-7 h-7 rounded-full border-2 cursor-pointer transition-transform ${
-                              store.shu.accentColor === c ? 'border-white scale-110' : 'border-transparent'
-                            }`}
-                            style={{ backgroundColor: c }}
-                          />
-                        ))}
-                      </div>
-                    </div>
+                </div>
+                <div className="cf-row">
+                  <div><b>Intensidade das reações</b><div className="sub">Quanto a Shu se expressa ao pensar, ouvir e concluir.</div></div>
+                  <div className="seg">
+                    {([[0.55, 'Suave'], [1, 'Normal'], [1.45, 'Expressiva']] as const).map(([v, label]) => (
+                      <button key={label} type="button" aria-pressed={(store.shu.reactionIntensity ?? 1) === v} onClick={() => update('shu', { reactionIntensity: v })}>{label}</button>
+                    ))}
                   </div>
+                </div>
+                {([
+                  ['blinkEnabled', 'Piscar', 'Os olhos piscam de vez em quando.'],
+                  ['eyeTrackingEnabled', 'Olhos seguem o mouse', 'Quando o cursor passa pela ilha.'],
+                ] as const).map(([key, title, desc]) => (
+                  <div key={key} className="cf-row">
+                    <div><b>{title}</b><div className="sub">{desc}</div></div>
+                    <button type="button" role="switch" aria-checked={store.shu[key] !== false} aria-label={title} className="switch" onClick={() => update('shu', { [key]: store.shu[key] === false })} />
+                  </div>
+                ))}
+              </div>
 
-                  {/* Accessories */}
-                  <div className="p-4 rounded-2xl bg-white/[0.035] border border-white/8">
-                    <p className="text-[11px] text-white/55 mb-2">Acessórios</p>
-                    <div className="grid grid-cols-4 gap-2">
-                      {ACCESSORIES.map((acc) => (
-                        <button
-                          key={acc.id}
-                          onClick={() => update('shu', { accessory: acc.id })}
-                          className={`py-2 px-2 rounded-xl text-xs font-medium border cursor-pointer transition-all ${
-                            store.shu.accessory === acc.id
-                              ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-200'
-                              : 'bg-white/[0.04] border-white/8 text-white/65 hover:bg-white/10'
-                          }`}
-                        >
-                          {acc.label}
-                        </button>
-                      ))}
-                    </div>
+              <div className="cf-mock">
+                <div className="cf-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
+                  <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                    <div style={{ flex: 1 }}><b>Nome da assistente</b></div>
+                    <input aria-label="Nome da assistente" value={store.shu.name} onChange={(e) => update('shu', { name: e.target.value })} className="studio-input" style={{ width: 220 }} />
+                  </div>
+                  <div>
+                    <b>Personalidade</b>
+                    <div className="sub" style={{ marginBottom: 8 }}>Como a Shu fala com você. Vai junto em toda conversa com o modelo local.</div>
+                    <textarea rows={4} aria-label="Personalidade" value={store.shu.personality} onChange={(e) => update('shu', { personality: e.target.value })} className="studio-input" style={{ width: '100%', resize: 'vertical' }} />
                   </div>
                 </div>
               </div>
@@ -558,6 +328,15 @@ export const ShuStudio: React.FC = () => {
           {/* ==================== SECTION: CÉREBRO (IA) ==================== */}
           {section === 'brain' && (
             <div className="max-w-4xl mx-auto space-y-5">
+              <div className="cf-mock">
+                <button type="button" className="cf-row" onClick={() => window.shuAPI?.openChat()}>
+                  <div>
+                    <b>Modelos locais Qwen3</b>
+                    <div className="sub">O cérebro principal da Shu, offline. Baixe e troque de modelo no Shu Chat.</div>
+                  </div>
+                  <span className="cf-status">Recomendado</span>
+                </button>
+              </div>
               <div>
                 <h2 className="text-xl font-bold text-white">Cérebro da Shu (Multi-IA)</h2>
                 <p className="text-xs text-white/50">
@@ -646,7 +425,7 @@ export const ShuStudio: React.FC = () => {
                       key={p.key}
                       className={`p-4 rounded-2xl border space-y-2.5 ${
                         isSelected && store.ai.mode === 'manual'
-                          ? 'bg-cyan-500/10 border-cyan-400/45'
+                          ? 'bg-white/[0.09] border-white/10'
                           : 'bg-white/[0.035] border-white/8'
                       }`}
                     >
@@ -674,7 +453,7 @@ export const ShuStudio: React.FC = () => {
                           update('ai', { providers: { [p.key]: { apiKey: e.target.value } } })
                         }
                         placeholder={`Chave API (${p.placeholder})`}
-                        className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white font-mono-num focus:outline-none focus:border-cyan-400/50"
+                        className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white font-mono-num focus:outline-none focus:border-white/30"
                       />
 
                       <select
@@ -682,7 +461,7 @@ export const ShuStudio: React.FC = () => {
                         onChange={(e) =>
                           update('ai', { providers: { [p.key]: { model: e.target.value } } })
                         }
-                        className="w-full bg-[#0F131C] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none"
+                        className="w-full bg-[var(--shu-surface1)] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none"
                       >
                         {p.models.map((mod) => (
                           <option key={mod} value={mod}>
@@ -780,7 +559,7 @@ export const ShuStudio: React.FC = () => {
                 </div>
 
                 {notionMsg && (
-                  <p className="text-xs text-cyan-200 bg-cyan-500/10 border border-cyan-400/25 rounded-xl p-2.5">
+                  <p className="text-xs text-white bg-white/[0.09] border border-white/10 rounded-xl p-2.5">
                     {notionMsg}
                   </p>
                 )}
@@ -871,7 +650,7 @@ export const ShuStudio: React.FC = () => {
                 </div>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-cyan-500 text-black text-xs font-bold flex items-center gap-1 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-white text-black text-xs font-bold flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Salvar
                 </button>
@@ -886,7 +665,7 @@ export const ShuStudio: React.FC = () => {
                     <div>
                       <p className="text-xs font-semibold text-white">{fn.name}</p>
                       <p className="text-[11px] text-white/50">
-                        Gatilho: <span className="text-cyan-300">&quot;{fn.trigger}&quot;</span> → {fn.target}
+                        Gatilho: <span className="text-white">&quot;{fn.trigger}&quot;</span> → {fn.target}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -931,7 +710,7 @@ export const ShuStudio: React.FC = () => {
                   )}
                   <div className="w-full">
                     <p className="text-xs font-semibold text-white">Endereço Local</p>
-                    <p className="text-[11px] font-mono-num text-cyan-300 break-all mt-0.5">
+                    <p className="text-[11px] font-mono-num text-white break-all mt-0.5">
                       {mobileInfo?.url}
                     </p>
                   </div>
@@ -989,7 +768,7 @@ export const ShuStudio: React.FC = () => {
                     <div className="flex gap-2 shrink-0">
                       <button
                         onClick={() => window.shuAPI?.pickFiles()}
-                        className="px-3.5 py-2 rounded-xl bg-cyan-500 text-black text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                        className="px-3.5 py-2 rounded-xl bg-white text-black text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                       >
                         <Upload className="w-3.5 h-3.5" /> Selecionar
                       </button>
@@ -1113,10 +892,10 @@ export const ShuStudio: React.FC = () => {
                 ))}
 
                 {/* Start with Windows */}
-                <div className="p-4 rounded-2xl bg-white/[0.04] border border-cyan-400/20 flex items-center justify-between gap-4">
+                <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-between gap-4">
                   <div>
                     <p className="text-xs font-semibold text-white flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-cyan-400" /> Iniciar junto com o Windows
+                      <Check className="w-3.5 h-3.5 text-white" /> Iniciar junto com o Windows
                     </p>
                     <p className="text-[11px] text-white/50">
                       Ativa a Shu Dynamic Island automaticamente ao ligar o computador.
@@ -1125,7 +904,7 @@ export const ShuStudio: React.FC = () => {
                   <button
                     onClick={() => window.shuAPI?.setStartup(!store.shu.startWithWindows)}
                     className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0 ${
-                      store.shu.startWithWindows ? 'bg-cyan-500' : 'bg-white/15'
+                      store.shu.startWithWindows ? 'bg-white' : 'bg-white/15'
                     }`}
                   >
                     <div
@@ -1149,7 +928,7 @@ export const ShuStudio: React.FC = () => {
                         onClick={() => update('shu', { islandSize: sz })}
                         className={`px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer ${
                           store.shu.islandSize === sz
-                            ? 'bg-cyan-500 text-black'
+                            ? 'bg-white text-black'
                             : 'bg-white/8 text-white/70'
                         }`}
                       >
@@ -1161,8 +940,9 @@ export const ShuStudio: React.FC = () => {
               </div>
             </div>
           )}
-        </main>
-      </div>
+        </div>
+        </div>
+      </main>
     </div>
   );
 };
