@@ -551,16 +551,7 @@ export const DynamicIsland: React.FC = () => {
           className={`shu-notch ${expanded ? 'expanded' : ''}`}
           data-glow={glow}
           data-mood={islandMood}
-          style={{
-            width: targetWidth,
-            height: targetHeight,
-            borderRadius: `0 0 ${targetRadius}px ${targetRadius}px`,
-            // Normal mode, hidden: fade out completely (the window is transparent, so even the shadow would show)
-            opacity: isRevealHidden ? 0 : 1,
-            transition: isRevealHidden
-              ? 'opacity 420ms var(--ease-morph), width 780ms var(--ease-morph), height 780ms var(--ease-morph), border-radius 780ms var(--ease-morph)'
-              : undefined,
-          }}
+          style={{ width: targetWidth, height: targetHeight, borderRadius: `0 0 ${targetRadius}px ${targetRadius}px` }}
           onMouseEnter={() => {
             window.shuAPI?.setIgnoreMouseEvents(false);
             setHoveringTop(true);

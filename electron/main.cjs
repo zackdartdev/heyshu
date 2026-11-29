@@ -62,22 +62,59 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 
 // Build exact Win32 SetWindowRgn rectangles matching a top-flush Dynamic Island pill
 // with curved bottom corners so Windows 11 DWM NEVER draws a ghost titlebar outside the pill
+function buildRoundedBottomRects(x, y, width, height, radius) {
+  const w = Math.max(20, Math.round(width));
+  const h = Math.max(6, Math.round(height));
+  const r = Math.min(Math.max(0, Math.round(radius)), Math.floor(w / 2), h);
+  const rects = [];
+  if (h - r > 0) {
+    rects.push({ x: Math.round(x), y: Math.round(y), width: w, height: h - r });
+  }
+  for (let i = 0; i < r; i++) {
+    const dy = i + 0.5;
+    const dx = Math.ceil(r - Math.sqrt(Math.max(0, r * r - dy * dy)));
+    const rowW = Math.max(2, w - dx * 2);
+    rects.push({
+      x: Math.round(x + dx),
+      y: Math.round(y + (h - r) + i),
+      width: rowW,
+      height: 1,
+    });
+  }
+  return rects;
+}
+
+/**
+ * Rows for the two concave "ears" at the top corners of the notch (the site's .notch-ear):
+ * each ear is an `ears`-sized square minus a quarter circle, so the notch melts into the top edge.
+ */
+function buildEarRects(x, width, ears) {
+  const e = Math.max(0, Math.round(ears || 0));
+  const rects = [];
+  for (let i = 0; i < e; i++) {
+    const d = e - (i + 0.5);
+    const inside = Math.ceil(Math.sqrt(Math.max(0, e * e - d * d)));
+    const w = e - inside;
+    if (w <= 0) continue;
+    rects.push({ x: Math.round(x - e + inside), y: i, width: w, height: 1 });
+    rects.push({ x: Math.round(x + width), y: i, width: w, height: 1 });
+  }
+  return rects;
+}
+
 let lastShapeRect = null;
 
-// The island window is transparent (per-pixel alpha), so the notch's curves are anti-aliased.
-// Clicks outside the notch pass through to the apps below: the cursor is checked every 50 ms.
-// Polling (instead of mouseleave) keeps file drag-and-drop onto the notch working.
-// Benchmark on the dev machine: idle ~0.1-0.2% CPU, morphing 1.3% (setShape was 1.7%).
-function startHitTesting() {
+// macOS has no window shapes: pass clicks through outside the pill by watching the cursor.
+// Polling (instead of mouseleave) keeps file drag-and-drop onto the pill working.
+function startMacHitTesting() {
   let ignoring = true;
   setInterval(() => {
     if (!islandWindow || islandWindow.isDestroyed() || !lastShapeRect) return;
     const p = screen.getCursorScreenPoint();
     const b = islandWindow.getBounds();
     const r = lastShapeRect;
-    const ear = r.ears || 0;
-    const inside = !r.hidden && p.x >= b.x + r.x - ear && p.x <= b.x + r.x + r.width + ear && p.y >= b.y + r.y && p.y <= b.y + r.y + r.height + 6;
-    const shouldIgnore = !inside;
+    const inside = p.x >= b.x + r.x && p.x <= b.x + r.x + r.width && p.y >= b.y + r.y && p.y <= b.y + r.y + r.height + 6;
+    const shouldIgnore = !inside && !islandExpanded;
     if (shouldIgnore !== ignoring) {
       ignoring = shouldIgnore;
       islandWindow.setIgnoreMouseEvents(shouldIgnore, { forward: true });
@@ -88,8 +125,19 @@ function startHitTesting() {
 function applyIslandShape(rect) {
   lastShapeRect = rect;
   if (!islandWindow || islandWindow.isDestroyed()) return;
-  // Nothing to clip: the window is transparent and the notch is drawn (anti-aliased) by CSS.
-  // The rect is only used for hit testing (startHitTesting).
+  try {
+    if (rect.hidden) {
+      // Normal mode, hidden: keep a single black pixel at the very top (an empty list would
+      // make the window rectangular again).
+      islandWindow.setShape([{ x: Math.round(islandWindow.getBounds().width / 2), y: 0, width: 1, height: 1 }]);
+      return;
+    }
+    const rects = [
+      ...buildRoundedBottomRects(rect.x, rect.y, rect.width, rect.height, rect.radius ?? 20),
+      ...buildEarRects(rect.x, rect.width, rect.ears),
+    ];
+    islandWindow.setShape(rects);
+  } catch {}
 }
 
 function getRendererUrl(routeHash) {
@@ -140,8 +188,8 @@ function createIslandWindow() {
     title: '',
     frame: false,
     thickFrame: false,
-    // Transparent on every OS: the notch, its ears and its shadow are drawn anti-aliased by CSS
-    transparent: true,
+    // Windows clips the window to the pill with setShape; macOS needs a transparent window instead
+    transparent: isMac,
     roundedCorners: false,
     autoHideMenuBar: true,
     resizable: false,
@@ -152,7 +200,7 @@ function createIslandWindow() {
     hasShadow: false,
     alwaysOnTop: true,
     fullscreenable: false,
-    backgroundColor: '#00000000',
+    backgroundColor: isMac ? '#00000000' : '#000000',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -161,13 +209,14 @@ function createIslandWindow() {
     },
   });
 
-  islandWindow.setIgnoreMouseEvents(true, { forward: true });
+  if (isMac) islandWindow.setIgnoreMouseEvents(true, { forward: true });
   islandWindow.setMenu(null);
   islandWindow.removeMenu();
 
   // Highest Windows Z-order layer so Dynamic Island stays above ALL apps like a native OS feature
   islandWindow.setAlwaysOnTop(true, 'screen-saver', 1);
   islandWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  if (!isMac) islandWindow.setIgnoreMouseEvents(false);
 
   // Immediately clip HWND region to the exact compact pill before showing so DWM never paints a bar
   applyIslandShape({ x: Math.round((winW - 214) / 2), y: 0, width: 214, height: 54, radius: 22, ears: 18 });
@@ -470,8 +519,17 @@ function getAiHooks() {
 }
 
 function registerIpc() {
-  // Click-through is decided by startHitTesting (cursor vs. notch rect); kept for older renderers.
-  ipcMain.on('island:ignore-mouse', () => {});
+  ipcMain.on('island:ignore-mouse', (_e, ignore) => {
+    // With native Win32 setShape clipping, outside-pill clicks already pass through natively.
+    // Keep pointer events active inside the clipped island shape.
+    if (!islandWindow || islandWindow.isDestroyed()) return;
+    if (ignore === false) {
+      islandWindow.setIgnoreMouseEvents(false);
+    } else if (isMac) {
+      // forward: true keeps mouseenter events flowing so the island can take the mouse back
+      islandWindow.setIgnoreMouseEvents(true, { forward: true });
+    }
+  });
 
   ipcMain.on('island:set-shape', (_e, rect) => {
     if (rect && typeof rect.width === 'number' && typeof rect.height === 'number') {
@@ -753,7 +811,7 @@ app.whenReady().then(async () => {
   registerGlobalShortcuts();
   startBackgroundPollers();
   startRevealWatcher();
-  startHitTesting();
+  if (isMac) startMacHitTesting();
 });
 }
 
