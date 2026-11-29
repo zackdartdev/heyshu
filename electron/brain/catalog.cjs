@@ -11,7 +11,12 @@ const MODELS = [
   { id: 'qwen3-8b', tier: 'Forte', label: 'Qwen3 8B', file: 'Qwen3-8B-Q4_K_M.gguf', bytes: 5027783488, sha256: 'd98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785', minRamGB: 16, minVramGB: 6, contextSize: 8192 },
   { id: 'qwen3-14b', tier: 'Avançado', label: 'Qwen3 14B', file: 'Qwen3-14B-Q4_K_M.gguf', bytes: 9001752960, sha256: '500a8806e85ee9c83f3ae08420295592451379b4f8cf2d0f41c15dffeb6b81f0', minRamGB: 32, minVramGB: 12, contextSize: 8192 },
   { id: 'qwen3-30b-a3b', tier: 'Máximo', label: 'Qwen3 30B-A3B', file: 'Qwen3-30B-A3B-Q4_K_M.gguf', bytes: 18556685824, sha256: '0d003f6662faee786ed5da3e31b29c978de5ae5d275c8794c606a7f3c01aa8f5', minRamGB: 48, contextSize: 8192 },
-].map((m) => ({ ...m, repo: `Qwen/${m.file.replace(/-Q\d.*$/, '')}-GGUF` }));
+].map((m) => ({
+  ...m,
+  repo: `Qwen/${m.file.replace(/-Q\d.*$/, '')}-GGUF`,
+  // brain-eval (scripts/brain-eval.cjs): 0.6B scored 1-6/8 depending on the prompt, 4B 8/8.
+  reliableTools: !['qwen3-0.6b', 'qwen3-1.7b'].includes(m.id),
+}));
 
 function getModel(id) {
   return MODELS.find((m) => m.id === id) || null;
@@ -36,7 +41,8 @@ function fits(model, { ramGB = 0, vramGB = 0 } = {}) {
 function recommendTier({ ramGB = 0, vramGB = 0 } = {}) {
   if (ramGB >= 48) return 'qwen3-30b-a3b';
   if (vramGB >= 12 || ramGB >= 48) return 'qwen3-14b';
-  if ((ramGB >= 16 && vramGB >= 6) || ramGB >= 32) return 'qwen3-8b';
+  // Without a dedicated GPU, 8B is too slow for a snappy assistant: stay on 4B (the default).
+  if (ramGB >= 16 && vramGB >= 6) return 'qwen3-8b';
   if (ramGB > 8) return 'qwen3-4b';
   if (ramGB >= 6) return 'qwen3-1.7b';
   return 'qwen3-0.6b';

@@ -34,6 +34,7 @@ import {
   SystemStats,
 } from '../types';
 import { ShuAvatar } from './ShuAvatar';
+import { t } from '../i18n';
 import { MemoryGraph } from './MemoryGraph';
 import {
   ClipboardPanel,
@@ -706,6 +707,16 @@ export const DynamicIsland: React.FC = () => {
 
                 {/* Settings & Collapse */}
                 <div className="pt-2 mt-1 border-t border-white/[0.07] space-y-1">
+                  <button
+                    onClick={() => {
+                      window.shuAPI?.openChat();
+                      setExpanded(false);
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-[11.5px] font-medium text-white/65 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    {t('chat.title')}
+                  </button>
                   <button
                     onClick={() => {
                       window.shuAPI?.openStudio('home');

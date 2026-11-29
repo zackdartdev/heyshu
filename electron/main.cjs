@@ -12,6 +12,7 @@ const {
   clipboard,
   shell,
   dialog,
+  utilityProcess,
 } = require('electron');
 
 const store = require('./services/store.cjs');
@@ -19,9 +20,15 @@ const systemBridge = require('./services/systemBridge.cjs');
 const notionBridge = require('./services/notionBridge.cjs');
 const aiBrain = require('./services/aiBrain.cjs');
 const mobileServer = require('./services/mobileServer.cjs');
+const { createEngine } = require('./brain/engine.cjs');
+const { createBrainService } = require('./brain/service.cjs');
+const { ramGBFromBytes } = require('./brain/catalog.cjs');
 
 let islandWindow = null;
 let studioWindow = null;
+let chatWindow = null;
+let brain = null;
+let llmEngine = null;
 let tray = null;
 let isQuitting = false;
 let lastClipboardText = '';
@@ -119,6 +126,9 @@ function broadcastDesktop(channel, payload) {
   }
   if (studioWindow && !studioWindow.isDestroyed()) {
     studioWindow.webContents.send(channel, payload);
+  }
+  if (chatWindow && !chatWindow.isDestroyed()) {
+    chatWindow.webContents.send(channel, payload);
   }
 }
 
@@ -243,6 +253,55 @@ function createStudioWindow(initialSection = 'home') {
   });
 }
 
+function createChatWindow() {
+  if (chatWindow && !chatWindow.isDestroyed()) {
+    chatWindow.show();
+    chatWindow.focus();
+    return;
+  }
+  chatWindow = new BrowserWindow({
+    width: 980,
+    height: 680,
+    minWidth: 720,
+    minHeight: 520,
+    frame: false,
+    titleBarStyle: 'hidden',
+    backgroundColor: '#000000',
+    icon: createTrayIcon(),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+    },
+  });
+  chatWindow.loadURL(getRendererUrl('/chat'));
+  chatWindow.on('closed', () => {
+    chatWindow = null;
+  });
+}
+
+function startBrain() {
+  const totalRamGB = ramGBFromBytes(require('os').totalmem());
+  llmEngine = createEngine({
+    spawnWorker: () => utilityProcess.fork(path.join(__dirname, 'brain', 'llmWorker.mjs'), [], { serviceName: 'HeyShu LLM' }),
+    totalRamGB,
+    runTool: (name, args) => brain.runTool(name, args),
+  });
+  brain = createBrainService({
+    store,
+    engine: llmEngine,
+    modelsDir: path.join(app.getPath('userData'), 'models'),
+    broadcast: broadcastDesktop,
+    bridge: systemBridge,
+    hooks: getAiHooks(),
+    userApps: aiBrain.userApps,
+    totalRamGB,
+    fastPath: (text) => aiBrain.tryLocalCommand(text, store, getAiHooks()),
+  });
+  brain.registerIpc(ipcMain);
+}
+
 function createTray() {
   tray = new Tray(createTrayIcon());
   tray.setToolTip('Shu Island');
@@ -255,6 +314,10 @@ function createTray() {
           islandWindow.webContents.send('island-toggle');
         }
       },
+    },
+    {
+      label: 'Abrir Shu Chat',
+      click: () => createChatWindow(),
     },
     {
       label: 'Abrir Shu Studio (Configurações)',
@@ -358,6 +421,7 @@ function startBackgroundPollers() {
 
 function getAiHooks() {
   return {
+    localBrain: brain,
     broadcast: (ch, data) => broadcastDesktop(ch, data),
     startTimer: ({ seconds, label }) => {
       broadcastDesktop('island-timer', { seconds, label });
@@ -404,6 +468,13 @@ function registerIpc() {
   });
 
   ipcMain.on('window:open-studio', (_e, section) => createStudioWindow(section || 'home'));
+  ipcMain.on('window:open-chat', () => createChatWindow());
+  ipcMain.on('window:chat-control', (_e, action) => {
+    if (!chatWindow || chatWindow.isDestroyed()) return;
+    if (action === 'close') chatWindow.close();
+    if (action === 'minimize') chatWindow.minimize();
+    if (action === 'maximize') (chatWindow.isMaximized() ? chatWindow.unmaximize() : chatWindow.maximize());
+  });
   ipcMain.on('window:close-studio', () => studioWindow?.close());
   ipcMain.on('window:minimize-studio', () => studioWindow?.minimize());
   ipcMain.on('window:maximize-studio', () => {
@@ -605,6 +676,7 @@ if (gotTheLock) {
 app.whenReady().then(async () => {
   store.init();
   registerIpc();
+  startBrain();
   // ShuDrop first, so the island's first QR already has the LAN address
   await mobileServer.start(store, {
     getSystemStats: () => systemBridge.getSystemStats(),
@@ -664,6 +736,7 @@ app.whenReady().then(async () => {
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+  llmEngine?.unload();
 });
 
 app.on('window-all-closed', () => {

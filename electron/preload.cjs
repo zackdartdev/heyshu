@@ -19,6 +19,22 @@ contextBridge.exposeInMainWorld('shuAPI', {
   askShu: (text) => ipcRenderer.invoke('ai:ask', text),
   testAi: (provider, prompt) => ipcRenderer.invoke('ai:test', { provider, prompt }),
 
+  // Local brain (Qwen3) and Shu Chat
+  openChat: () => ipcRenderer.send('window:open-chat'),
+  chatWindow: (action) => ipcRenderer.send('window:chat-control', action),
+  brainCatalog: () => ipcRenderer.invoke('brain:catalog'),
+  brainDownload: (id) => ipcRenderer.invoke('brain:download', id),
+  brainCancelDownload: (id) => ipcRenderer.invoke('brain:cancel-download', id),
+  brainDeleteModel: (id) => ipcRenderer.invoke('brain:delete-model', id),
+  brainSetActive: (id) => ipcRenderer.invoke('brain:set-active', id),
+  chatList: () => ipcRenderer.invoke('chat:list'),
+  chatGet: (id) => ipcRenderer.invoke('chat:get', id),
+  chatCreate: (opts) => ipcRenderer.invoke('chat:create', opts),
+  chatDelete: (id) => ipcRenderer.invoke('chat:delete', id),
+  chatSetModel: (chatId, model) => ipcRenderer.invoke('chat:set-model', { chatId, model }),
+  chatSend: (payload) => ipcRenderer.invoke('chat:send', payload),
+  chatAbort: (requestId) => ipcRenderer.invoke('chat:abort', requestId),
+
   // Notion
   notionTest: (token) => ipcRenderer.invoke('notion:test', token),
   notionSync: () => ipcRenderer.invoke('notion:sync'),
@@ -80,6 +96,8 @@ contextBridge.exposeInMainWorld('shuAPI', {
       'mobile-clients',
       'mobile-qr-updated',
       'studio-section',
+      'brain-progress',
+      'chat-stream',
     ];
     if (!allowed.includes(channel)) return () => {};
     const listener = (_event, data) => callback(data);

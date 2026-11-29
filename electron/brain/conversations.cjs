@@ -3,7 +3,6 @@
  * Pure functions over the store data so they are easy to test.
  */
 const crypto = require('crypto');
-const { TOOL_SPECS } = require('./tools.cjs');
 
 const MAX_CHATS = 200;
 const MAX_MESSAGES = 400;
@@ -59,27 +58,19 @@ function buildSystemPrompt(data, { now = new Date() } = {}) {
   const en = data.shu?.language === 'en';
   const memories = (data.memories || []).slice(-20).map((m) => `- ${m.text}`).join('\n');
   const tasks = (data.tasks || []).filter((t) => !t.done).slice(0, 10).map((t) => `- ${t.title}`).join('\n');
-  const tools = Object.entries(TOOL_SPECS).map(([n, s]) => `- ${n}: ${s.description}`).join('\n');
-  return `${data.shu?.personality || 'Você é a Shu, uma assistente que vive no notch do computador.'}
+  // Kept short and action-first on purpose: with the brain-eval cases, a long prompt with rules at
+  // the end (and a second listing of the functions, which node-llama-cpp already documents in
+  // Qwen's native format) made Qwen3 0.6B describe actions instead of calling them (2/8 vs 6/8).
+  const lang = en ? 'Reply in English, directly and warmly.' : 'Responda em português do Brasil, de forma direta e calorosa.';
+  return `Você é a Shu, assistente do PC. Use as funções sempre que o usuário pedir uma ação no PC. Nunca diga que fez algo sem chamar a função. ${lang}
 
-Usuário: ${data.profile?.userName || 'usuário'}
-Agora: ${now.toLocaleString(en ? 'en-US' : 'pt-BR')}
+${data.shu?.personality || ''}
 
-O que você sabe sobre o usuário:
-${memories || '(nada ainda)'}
-
+Usuário: ${data.profile?.userName || 'usuário'}. Agora: ${now.toLocaleString(en ? 'en-US' : 'pt-BR')}.
+Memórias:
+${memories || '(nenhuma)'}
 Tarefas abertas:
-${tasks || '(nenhuma)'}
-
-Ferramentas que você pode usar (só estas; nunca invente outras nem comandos de terminal):
-${tools}
-
-Regras:
-- ${en ? 'Reply in English.' : 'Responda em português do Brasil.'}
-- Seja direta e calorosa; 1 a 4 frases, a menos que peçam detalhes. Use Markdown quando ajudar.
-- Use uma ferramenta só quando o usuário pedir uma ação; depois diga o que fez.
-- Se não souber algo, diga que não sabe. Você roda offline, sem internet.
-- Opcional: termine com [mood:x], x em ${MOODS.join(', ')}.`;
+${tasks || '(nenhuma)'}`.replace(/\n{3,}/g, '\n\n');
 }
 
 module.exports = { createChat, appendMessage, listChats, deleteChat, getChat, buildSystemPrompt, MAX_CHATS, MAX_MESSAGES, MOODS };

@@ -391,6 +391,9 @@ async function executeEmbeddedActions(replyText, store, hooks) {
   return cleanText;
 }
 
+/** Model mood tags (conversations.MOODS) → island moods (src/types.ts ShuMood). */
+const LOCAL_MOODS = { feliz: 'happy', rindo: 'happy', animada: 'happy', surpresa: 'surprised', triste: 'idle', confusa: 'curious', envergonhada: 'curious', pensativa: 'thinking' };
+
 async function askShu(userText, store, hooks = {}) {
   const startedAt = Date.now();
   const data = store.getAll();
@@ -423,7 +426,30 @@ async function askShu(userText, store, hooks = {}) {
     return { ...assistantMsg, mood: local.mood || 'happy' };
   }
 
-  // 2) Call configured AI provider(s)
+  // 2) Local model (offline, preferred). Cloud providers below only run if the user saved a key.
+  if (hooks.localBrain?.activeModel()) {
+    try {
+      const local = await hooks.localBrain.ask(userText, data.chatHistory.slice(0, -1));
+      if (local?.text) {
+        const assistantMsg = {
+          id: `a_${Date.now()}`,
+          role: 'assistant',
+          text: local.text,
+          timestamp: new Date().toISOString(),
+          provider: local.provider,
+          latencyMs: Date.now() - startedAt,
+        };
+        data.chatHistory.push(assistantMsg);
+        store.save();
+        hooks.broadcast?.('chat-updated', data.chatHistory);
+        return { ...assistantMsg, mood: LOCAL_MOODS[local.mood] || 'happy' };
+      }
+    } catch (err) {
+      console.error('[Shu] local model failed:', err?.message || err);
+    }
+  }
+
+  // 3) Call configured AI provider(s)
   const ai = data.ai;
   const systemPrompt = buildSystemPrompt(store);
   const runners = {
@@ -442,9 +468,9 @@ async function askShu(userText, store, hooks = {}) {
   } else {
     // Auto Multi-IA: try every provider that has an API key, then local Ollama
     for (const p of ['groq', 'gemini', 'openai', 'claude']) {
-      if (ai.providers[p]?.apiKey) order.push(p);
+      if (ai.providers?.[p]?.apiKey) order.push(p);
     }
-    order.push('ollama');
+    if (ai.providers?.ollama?.enabled) order.push('ollama');
   }
 
   let result = null;
@@ -469,7 +495,7 @@ async function askShu(userText, store, hooks = {}) {
   } else {
     // Helpful fallback when no API key or Ollama is running yet
     mood = 'curious';
-    finalText = `Ainda não conectei uma chave de IA (Gemini, Groq, OpenAI ou Ollama local), mas já consigo controlar seu PC, abrir apps, tocar música, criar tarefas, iniciar timers e guardar memórias! Vá em Configurações → Cérebro (IA) para ativar minha conversa completa ✨`;
+    finalText = 'Ainda não tenho um modelo local para conversar, mas já abro apps, controlo música, crio tarefas, timers e memórias. Baixe um modelo em Shu Chat → Modelos (funciona offline).';
   }
 
   const assistantMsg = {
@@ -490,4 +516,6 @@ async function askShu(userText, store, hooks = {}) {
 
 module.exports = {
   askShu,
+  userApps,
+  tryLocalCommand,
 };

@@ -27,7 +27,7 @@ describe('model catalog', () => {
     expect(recommendTier({ ramGB: 8 })).toBe('qwen3-1.7b');
     expect(recommendTier({ ramGB: 16 })).toBe('qwen3-4b');
     expect(recommendTier({ ramGB: 16, vramGB: 8 })).toBe('qwen3-8b');
-    expect(recommendTier({ ramGB: 32 })).toBe('qwen3-8b');
+    expect(recommendTier({ ramGB: 32 })).toBe('qwen3-4b');
     expect(recommendTier({ ramGB: 32, vramGB: 12 })).toBe('qwen3-14b');
     expect(recommendTier({ ramGB: 64 })).toBe('qwen3-30b-a3b');
     expect(recommendTier({ ramGB: 2 })).toBe('qwen3-0.6b');

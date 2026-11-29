@@ -26,7 +26,8 @@
       "dist/**/*",
       "electron/**/*",
       "mobile/**/*",
-      "package.json"
+      "package.json",
+      "!node_modules/node-llama-cpp/llama/**/*.{c,cpp,h,hpp,cu,metal}"
     ],
     "win": {
       "signAndEditExecutable": false,
@@ -70,7 +71,12 @@
       "category": "public.app-category.productivity",
       "artifactName": "HeyShu-${version}-arm64.${ext}",
       "identity": null
-    }
+    },
+    "asarUnpack": [
+      "node_modules/node-llama-cpp/bin/**",
+      "node_modules/node-llama-cpp/llama/localBuilds/**",
+      "node_modules/@node-llama-cpp/**"
+    ]
   },
   "dependencies": {
     "cors": "^2.8.5",

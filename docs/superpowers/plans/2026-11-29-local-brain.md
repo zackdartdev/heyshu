@@ -136,7 +136,7 @@ Limits and rules:
   - title and ordering;
   - both caps;
   - `buildSystemPrompt` includes the user name, exactly the 20 newest memories, only not-done tasks, and the current language (EN when `shu.language === 'en'`);
-  - the prompt lists only `TOOL_SPECS` names.
+  - the prompt does **not** list the tools (node-llama-cpp documents them in Qwen's native format; a second listing made 0.6B narrate actions instead of calling them, see `scripts/brain-eval.cjs`).
 - [ ] Commit `feat(brain): local conversations and grounded system prompt`.
 
 ### Task 5: LLM worker and engine
@@ -226,3 +226,12 @@ Paths and askShu:
 - [ ] Rendering uses React elements only, with no `dangerouslySetInnerHTML`. Links call `shuAPI.openApp(url)`, which goes through `safeLaunch`.
 - [ ] Visual check in the running app: dark and light themes, streaming, abort, model download progress.
 - [ ] Commit `feat(chat): Shu Chat window with streaming, models panel and safe markdown`.
+
+## Outcome notes (2026-11-29)
+
+- `scripts/brain-eval.cjs` (8 cases, real prompt): Qwen3 4B 8/8, Qwen3 0.6B 1–6/8 depending on prompt wording.
+  So 0.6B/1.7B (`reliableTools: false`) run the island's direct commands first in Shu Chat, and every
+  reply that claims an action no tool performed is flagged `unverified` and labelled in the chat.
+- `recommendTier`: 8B now needs ≥ 6 GB of dedicated VRAM; a 32 GB laptop with only an integrated GPU gets 4B (the default).
+- Smoke on the dev machine (32 GB, Intel Arc B390, Vulkan): first reply with 4B ~16 s including load, then 0.7–3.5 s.
+

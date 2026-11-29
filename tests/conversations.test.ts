@@ -52,8 +52,10 @@ describe('buildSystemPrompt', () => {
     expect(p).not.toContain('memória 9\n');
     expect(p).toContain('Aberta');
     expect(p).not.toContain('Feita');
-    expect(p).toMatch(/português/i);
-    for (const name of Object.keys(TOOL_SPECS)) expect(p).toContain(name);
+    expect(p).toMatch(/português do Brasil/);
+    // node-llama-cpp documents the functions natively; a second listing made small models narrate them.
+    for (const name of Object.keys(TOOL_SPECS)) expect(p).not.toContain(name);
+    expect(p).toMatch(/Nunca diga que fez algo sem chamar a função/);
   });
 
   it('answers in English when the user chose English', () => {
