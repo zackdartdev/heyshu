@@ -31,6 +31,7 @@ import {
 } from '../types';
 import { formatBytes } from './IslandPanels';
 import { PERSONALITIES, personalityId } from '../studio/personalities';
+import { REACTION_GROUPS } from '../reactions/catalog';
 import type { VoiceStatus } from '../types';
 
 type StudioSection = 'home' | 'customize' | 'voice' | 'brain' | 'notion' | 'functions' | 'mobile' | 'visual';
@@ -307,6 +308,19 @@ export const ShuStudio: React.FC = () => {
                       <button key={id} type="button" aria-pressed={store.shu.islandSize === id} onClick={() => update('shu', { islandSize: id })}>{label}</button>
                     ))}
                   </div>
+                </div>
+                <div className="cf-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}>
+                  <div><b>Ver reações</b><div className="sub">Toque numa reação para a Shu fazer agora, lá na ilha. No dia a dia, cada uma aparece num momento real do app.</div></div>
+                  {Object.entries(REACTION_GROUPS).map(([group, items]) => (
+                    <div key={group}>
+                      <div className="sub" style={{ marginBottom: 6 }}>{group}</div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {items.map(([name, when]) => (
+                          <button key={name} type="button" className="cf-subtle" title={when} style={{ padding: '6px 12px', fontSize: 12.5 }} onClick={() => window.shuAPI?.reactOnIsland(name)}>{name}</button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                 </div>
                 <div className="cf-row">
                   <div><b>Intensidade das reações</b><div className="sub">Quanto a Shu se expressa ao pensar, ouvir e concluir.</div></div>

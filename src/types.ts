@@ -364,6 +364,7 @@ declare global {
       voiceCancelDownload: () => Promise<{ ok: boolean }>;
       voiceApplySettings: () => Promise<{ ok: boolean; wake: boolean }>;
       openChat: () => void;
+      reactOnIsland: (name: string) => void;
       chatWindow: (action: 'close' | 'minimize' | 'maximize') => void;
       brainCatalog: () => Promise<BrainCatalog>;
       brainDownload: (id: string) => Promise<{ ok: boolean; error?: string }>;
