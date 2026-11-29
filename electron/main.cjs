@@ -12,6 +12,7 @@ const {
   clipboard,
   shell,
   dialog,
+  utilityProcess,
 } = require('electron');
 
 const store = require('./services/store.cjs');
@@ -19,9 +20,16 @@ const systemBridge = require('./services/systemBridge.cjs');
 const notionBridge = require('./services/notionBridge.cjs');
 const aiBrain = require('./services/aiBrain.cjs');
 const mobileServer = require('./services/mobileServer.cjs');
+const { createEngine } = require('./brain/engine.cjs');
+const { createBrainService } = require('./brain/service.cjs');
+const { ramGBFromBytes } = require('./brain/catalog.cjs');
+const { nextReveal } = require('./services/revealZone.cjs');
 
 let islandWindow = null;
 let studioWindow = null;
+let chatWindow = null;
+let brain = null;
+let llmEngine = null;
 let tray = null;
 let isQuitting = false;
 let lastClipboardText = '';
@@ -76,6 +84,24 @@ function buildRoundedBottomRects(x, y, width, height, radius) {
   return rects;
 }
 
+/**
+ * Rows for the two concave "ears" at the top corners of the notch (the site's .notch-ear):
+ * each ear is an `ears`-sized square minus a quarter circle, so the notch melts into the top edge.
+ */
+function buildEarRects(x, width, ears) {
+  const e = Math.max(0, Math.round(ears || 0));
+  const rects = [];
+  for (let i = 0; i < e; i++) {
+    const d = e - (i + 0.5);
+    const inside = Math.ceil(Math.sqrt(Math.max(0, e * e - d * d)));
+    const w = e - inside;
+    if (w <= 0) continue;
+    rects.push({ x: Math.round(x - e + inside), y: i, width: w, height: 1 });
+    rects.push({ x: Math.round(x + width), y: i, width: w, height: 1 });
+  }
+  return rects;
+}
+
 let lastShapeRect = null;
 
 // macOS has no window shapes: pass clicks through outside the pill by watching the cursor.
@@ -100,7 +126,16 @@ function applyIslandShape(rect) {
   lastShapeRect = rect;
   if (!islandWindow || islandWindow.isDestroyed()) return;
   try {
-    const rects = buildRoundedBottomRects(rect.x, rect.y, rect.width, rect.height, rect.radius ?? 20);
+    if (rect.hidden) {
+      // Normal mode, hidden: keep a single black pixel at the very top (an empty list would
+      // make the window rectangular again).
+      islandWindow.setShape([{ x: Math.round(islandWindow.getBounds().width / 2), y: 0, width: 1, height: 1 }]);
+      return;
+    }
+    const rects = [
+      ...buildRoundedBottomRects(rect.x, rect.y, rect.width, rect.height, rect.radius ?? 20),
+      ...buildEarRects(rect.x, rect.width, rect.ears),
+    ];
     islandWindow.setShape(rects);
   } catch {}
 }
@@ -119,6 +154,9 @@ function broadcastDesktop(channel, payload) {
   }
   if (studioWindow && !studioWindow.isDestroyed()) {
     studioWindow.webContents.send(channel, payload);
+  }
+  if (chatWindow && !chatWindow.isDestroyed()) {
+    chatWindow.webContents.send(channel, payload);
   }
 }
 
@@ -181,7 +219,7 @@ function createIslandWindow() {
   if (!isMac) islandWindow.setIgnoreMouseEvents(false);
 
   // Immediately clip HWND region to the exact compact pill before showing so DWM never paints a bar
-  applyIslandShape({ x: Math.round((winW - 196) / 2), y: 0, width: 196, height: 38, radius: 20 });
+  applyIslandShape({ x: Math.round((winW - 214) / 2), y: 0, width: 214, height: 54, radius: 22, ears: 18 });
 
   islandWindow.once('ready-to-show', () => {
     if (!islandWindow || islandWindow.isDestroyed()) return;
@@ -243,7 +281,94 @@ function createStudioWindow(initialSection = 'home') {
   });
 }
 
+function createChatWindow() {
+  if (chatWindow && !chatWindow.isDestroyed()) {
+    chatWindow.show();
+    chatWindow.focus();
+    return;
+  }
+  chatWindow = new BrowserWindow({
+    width: 980,
+    height: 680,
+    minWidth: 720,
+    minHeight: 520,
+    frame: false,
+    titleBarStyle: 'hidden',
+    backgroundColor: '#000000',
+    icon: createTrayIcon(),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+    },
+  });
+  chatWindow.loadURL(getRendererUrl('/chat'));
+  chatWindow.on('closed', () => {
+    chatWindow = null;
+  });
+}
+
+function startBrain() {
+  const totalRamGB = ramGBFromBytes(require('os').totalmem());
+  llmEngine = createEngine({
+    spawnWorker: () => utilityProcess.fork(path.join(__dirname, 'brain', 'llmWorker.mjs'), [], { serviceName: 'HeyShu LLM' }),
+    totalRamGB,
+    runTool: (name, args) => brain.runTool(name, args),
+  });
+  brain = createBrainService({
+    store,
+    engine: llmEngine,
+    modelsDir: path.join(app.getPath('userData'), 'models'),
+    broadcast: broadcastDesktop,
+    bridge: systemBridge,
+    hooks: getAiHooks(),
+    userApps: aiBrain.userApps,
+    totalRamGB,
+    fastPath: (text) => aiBrain.tryLocalCommand(text, store, getAiHooks()),
+  });
+  brain.registerIpc(ipcMain);
+}
+
+/** Normal mode: watch the cursor and tell the island when to appear (see revealZone.cjs). */
+function startRevealWatcher() {
+  let state = { revealed: false, lastInsideAt: 0 };
+  let sent = null;
+  setInterval(() => {
+    if (!islandWindow || islandWindow.isDestroyed()) return;
+    const mode = store.getAll().shu.islandMode || 'overlay';
+    if (mode !== 'reveal') {
+      if (sent !== true) {
+        sent = true;
+        islandWindow.webContents.send('island-reveal', true);
+      }
+      state = { revealed: false, lastInsideAt: 0 };
+      return;
+    }
+    state = nextReveal({
+      cursor: screen.getCursorScreenPoint(),
+      bounds: islandWindow.getBounds(),
+      shape: lastShapeRect && !lastShapeRect.hidden ? lastShapeRect : null,
+      revealed: state.revealed || islandExpanded,
+      lastInsideAt: islandExpanded ? Date.now() : state.lastInsideAt,
+      now: Date.now(),
+    });
+    if (state.revealed !== sent) {
+      sent = state.revealed;
+      islandWindow.webContents.send('island-reveal', state.revealed);
+    }
+  }, 50);
+}
+
+function setIslandMode(mode) {
+  store.updateSection('shu', { islandMode: mode });
+  broadcastDesktop('store-updated', store.getAll());
+  createTray();
+}
+
 function createTray() {
+  if (tray && !tray.isDestroyed()) tray.destroy();
+  const mode = store.getAll().shu.islandMode || 'overlay';
   tray = new Tray(createTrayIcon());
   tray.setToolTip('Shu Island');
   const menu = Menu.buildFromTemplate([
@@ -255,6 +380,23 @@ function createTray() {
           islandWindow.webContents.send('island-toggle');
         }
       },
+    },
+    {
+      label: 'Ilha sempre visível (sobre todos os apps)',
+      type: 'radio',
+      checked: mode === 'overlay',
+      click: () => setIslandMode('overlay'),
+    },
+    {
+      label: 'Ilha aparece ao aproximar o mouse',
+      type: 'radio',
+      checked: mode === 'reveal',
+      click: () => setIslandMode('reveal'),
+    },
+    { type: 'separator' },
+    {
+      label: 'Abrir Shu Chat',
+      click: () => createChatWindow(),
     },
     {
       label: 'Abrir Shu Studio (Configurações)',
@@ -358,6 +500,7 @@ function startBackgroundPollers() {
 
 function getAiHooks() {
   return {
+    localBrain: brain,
     broadcast: (ch, data) => broadcastDesktop(ch, data),
     startTimer: ({ seconds, label }) => {
       broadcastDesktop('island-timer', { seconds, label });
@@ -404,6 +547,13 @@ function registerIpc() {
   });
 
   ipcMain.on('window:open-studio', (_e, section) => createStudioWindow(section || 'home'));
+  ipcMain.on('window:open-chat', () => createChatWindow());
+  ipcMain.on('window:chat-control', (_e, action) => {
+    if (!chatWindow || chatWindow.isDestroyed()) return;
+    if (action === 'close') chatWindow.close();
+    if (action === 'minimize') chatWindow.minimize();
+    if (action === 'maximize') (chatWindow.isMaximized() ? chatWindow.unmaximize() : chatWindow.maximize());
+  });
   ipcMain.on('window:close-studio', () => studioWindow?.close());
   ipcMain.on('window:minimize-studio', () => studioWindow?.minimize());
   ipcMain.on('window:maximize-studio', () => {
@@ -417,6 +567,7 @@ function registerIpc() {
   ipcMain.handle('store:update', (_e, { section, patch }) => {
     const updated = store.updateSection(section, patch);
     broadcastDesktop('store-updated', store.getAll());
+    if (section === 'shu' && patch && 'islandMode' in patch) createTray();
     mobileServer.broadcastAll({ type: 'store-updated', tasks: store.getAll().tasks, schedule: store.getAll().schedule });
     return updated;
   });
@@ -605,6 +756,7 @@ if (gotTheLock) {
 app.whenReady().then(async () => {
   store.init();
   registerIpc();
+  startBrain();
   // ShuDrop first, so the island's first QR already has the LAN address
   await mobileServer.start(store, {
     getSystemStats: () => systemBridge.getSystemStats(),
@@ -658,12 +810,14 @@ app.whenReady().then(async () => {
   createTray();
   registerGlobalShortcuts();
   startBackgroundPollers();
+  startRevealWatcher();
   if (isMac) startMacHitTesting();
 });
 }
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+  llmEngine?.unload();
 });
 
 app.on('window-all-closed', () => {

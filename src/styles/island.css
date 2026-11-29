@@ -1,0 +1,415 @@
+/*
+ * The island, built from the site's notch (site/index.html, "ENGINE DE METAMORFOSE LÍQUIDA DO NOTCH").
+ * Same sizes, ears, eyes, toolbar, chips, player, grid and cards. Only the eye colour is
+ * user-defined (--shu-eye / --shu-eye-glow from applyTheme); the notch itself is always black,
+ * exactly like the site, because it merges with the screen's top edge.
+ */
+.isl {
+  --notch-bg: #050507;
+  --ease-morph: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-morph: 780ms;
+  --dur-content: 600ms;
+  --eye: var(--shu-eye, #ffffff);
+  --eye-glow: var(--shu-eye-glow, rgba(255, 255, 255, 0.45));
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #fff;
+  -webkit-font-smoothing: antialiased;
+}
+
+.isl-anchor {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.shu-notch {
+  position: relative;
+  background: var(--notch-bg);
+  color: #fff;
+  border-radius: 0 0 22px 22px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  transition:
+    width var(--dur-morph) var(--ease-morph),
+    height var(--dur-morph) var(--ease-morph),
+    border-radius var(--dur-morph) var(--ease-morph);
+  will-change: width, height, border-radius;
+  pointer-events: auto;
+}
+.shu-notch.expanded {
+  border-radius: 0 0 28px 28px;
+}
+.shu-notch > .clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+/* The concave "ears" that melt the notch into the top edge */
+.notch-ear {
+  position: absolute;
+  top: 0;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+.notch-ear.left {
+  left: -18px;
+  background: radial-gradient(circle at 0 100%, transparent 18px, var(--notch-bg) 18.5px);
+}
+.notch-ear.right {
+  right: -18px;
+  background: radial-gradient(circle at 100% 100%, transparent 18px, var(--notch-bg) 18.5px);
+}
+
+.notch-ambient-glow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 920ms var(--ease-morph), background 920ms var(--ease-morph);
+}
+.shu-notch[data-glow='music'] .notch-ambient-glow {
+  opacity: 1;
+  background: radial-gradient(circle at 22% 65%, rgba(245, 158, 11, 0.44), rgba(180, 83, 9, 0.22) 38%, rgba(5, 5, 7, 0) 72%);
+}
+.shu-notch[data-glow='timer'] .notch-ambient-glow {
+  opacity: 0.72;
+  background: radial-gradient(circle at 24% 60%, rgba(59, 130, 246, 0.36), rgba(5, 5, 7, 0) 68%);
+}
+.shu-notch[data-glow='system'] .notch-ambient-glow {
+  opacity: 0.65;
+  background: radial-gradient(circle at 50% 80%, rgba(34, 197, 94, 0.26), rgba(5, 5, 7, 0) 70%);
+}
+.shu-notch[data-glow='listening'] .notch-ambient-glow {
+  opacity: 0.8;
+  background: radial-gradient(circle at 50% 120%, var(--eye-glow), rgba(5, 5, 7, 0) 70%);
+}
+
+/* Views cross-fade like the site's .notch-view */
+.notch-view {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  animation: notch-view-in var(--dur-content) var(--ease-spring) 100ms both;
+}
+@keyframes notch-view-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); filter: blur(5px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+.notch-camera-dot {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #171a21;
+  box-shadow: inset 0 0 2px rgba(255, 255, 255, 0.16);
+  z-index: 3;
+}
+
+/* Eyes (.shu-eye) with blink, tracking and a few moods */
+.shu-eye {
+  display: inline-block;
+  background: var(--eye);
+  border-radius: 999px;
+  box-shadow: 0 0 10px var(--eye-glow);
+  transform-origin: center;
+  transition:
+    background-color 650ms var(--ease-morph),
+    box-shadow 650ms var(--ease-morph),
+    height 420ms var(--ease-morph),
+    width 420ms var(--ease-morph),
+    border-radius 420ms var(--ease-morph);
+  animation: shu-blink 5.4s infinite;
+}
+@keyframes shu-blink {
+  0%, 44%, 48%, 94%, 98%, 100% { transform: scaleY(1); }
+  46%, 96% { transform: scaleY(0.08); }
+}
+.isl.no-blink .shu-eye { animation: none; }
+.eye-track-wrap {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  transition: transform 260ms var(--ease-spring);
+  will-change: transform;
+}
+.hero-eye { width: 12px; height: 18px; }
+.compact-eyes { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.compact-eyes .shu-eye { width: 6px; height: 11px; }
+.home-avatar .shu-eye { width: 7px; height: 14px; }
+
+[data-mood='thinking'] .shu-eye,
+[data-mood='working'] .shu-eye { animation: shu-think 1.1s var(--ease-morph) infinite; }
+[data-mood='thinking'] .shu-eye:nth-child(2),
+[data-mood='working'] .shu-eye:nth-child(2) { animation-delay: 0.18s; }
+@keyframes shu-think {
+  0%, 100% { transform: translateY(-2px) scaleY(0.62); opacity: 1; }
+  50% { transform: translateY(2px) scaleY(0.62); opacity: 0.6; }
+}
+[data-mood='listening'] .shu-eye { transform: scale(1.15); animation: none; }
+[data-mood='happy'] .shu-eye,
+[data-mood='speaking'] .shu-eye { border-radius: 999px 999px 3px 3px; transform: scaleY(0.5); animation: none; }
+[data-mood='sleepy'] .shu-eye { transform: scaleY(0.25); animation: none; }
+[data-mood='surprised'] .shu-eye { transform: scale(1.2); animation: none; }
+[data-mood='curious'] .shu-eye:first-child { transform: scaleY(0.7); }
+
+/* Idle */
+.notch-idle-view {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* Compact bar (listening / toast / music / timer / drop) */
+.notch-compact-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  padding: 0 22px;
+  gap: 14px;
+  cursor: pointer;
+}
+.compact-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.compact-text {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.94);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.compact-sub { font-size: 12px; color: rgba(255, 255, 255, 0.55); }
+.compact-mono { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; }
+.eq-bars { display: inline-flex; align-items: center; gap: 3px; height: 18px; flex-shrink: 0; }
+.eq-bars span {
+  width: 2.5px;
+  height: 6px;
+  border-radius: 999px;
+  background: #fff;
+  animation: eq-bounce 1s ease-in-out infinite;
+}
+.eq-bars span:nth-child(2) { animation-delay: 0.14s; }
+.eq-bars span:nth-child(3) { animation-delay: 0.28s; }
+.eq-bars span:nth-child(4) { animation-delay: 0.42s; }
+.eq-bars span:nth-child(5) { animation-delay: 0.56s; }
+@keyframes eq-bounce {
+  0%, 100% { height: 5px; opacity: 0.55; }
+  50% { height: 18px; opacity: 1; }
+}
+
+/* Expanded shell + toolbar */
+.notch-expanded-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 12px 18px 18px;
+  text-align: left;
+}
+.notch-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  flex-shrink: 0;
+}
+.toolbar-group { display: flex; align-items: center; gap: 6px; }
+.tb-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 12.5px;
+  transition: all 360ms var(--ease-morph);
+}
+.tb-btn:hover,
+.tb-btn.active {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+  transform: scale(1.06);
+}
+.notch-clock { font-size: 11.5px; color: rgba(255, 255, 255, 0.58); font-weight: 500; margin-right: 4px; }
+.notch-title { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.86); margin-left: 6px; }
+.notch-body { flex: 1; min-height: 0; overflow-y: auto; }
+
+/* Home */
+.notch-home-body { display: flex; align-items: center; gap: 18px; flex: 1; min-height: 0; }
+.home-avatar {
+  width: 74px;
+  height: 74px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.home-title { font-size: 15.5px; font-weight: 600; color: #fff; margin-bottom: 12px; }
+.home-reply {
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.78);
+  margin: -6px 0 12px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.home-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.n-chip {
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 380ms var(--ease-morph);
+}
+.n-chip:hover { background: rgba(255, 255, 255, 0.22); transform: translateY(-1px); color: #fff; }
+.n-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 4px 4px 4px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: border-color 380ms var(--ease-morph);
+}
+.n-input:focus-within { border-color: rgba(255, 255, 255, 0.28); }
+.n-input input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 0;
+}
+.n-input input::placeholder { color: rgba(255, 255, 255, 0.42); }
+.tb-btn.solid { background: #fff; color: #000; }
+.tb-btn.solid:hover { background: #fff; color: #000; }
+.tb-btn.rec { background: #ef4444; color: #fff; }
+
+/* Music */
+.music-main { display: flex; align-items: center; gap: 16px; flex: 1; }
+.album-art {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: linear-gradient(160deg, #43326b 0%, #6b4c7a 45%, #e59866 100%);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38);
+  display: grid;
+  place-items: center;
+}
+.music-info { flex: 1; min-width: 0; }
+.music-title { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.music-artist { font-size: 12.5px; color: rgba(255, 255, 255, 0.65); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.music-app { font-size: 12.5px; color: #fde68a; font-weight: 500; }
+.music-controls { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.mc-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  transition: all 340ms var(--ease-morph);
+}
+.mc-btn:hover { background: rgba(255, 255, 255, 0.22); transform: scale(1.08); }
+.mc-btn.play { width: 40px; height: 40px; background: rgba(255, 255, 255, 0.16); }
+.music-volume { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 11px; color: rgba(255, 255, 255, 0.56); font-family: 'JetBrains Mono', monospace; }
+.isl-range { flex: 1; height: 4px; accent-color: #fff; cursor: pointer; }
+
+/* App grid (.notch-grid / .grid-tile) */
+.notch-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; flex: 1; }
+.grid-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 6px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.84);
+  text-align: center;
+  transition: all 360ms var(--ease-morph);
+}
+.grid-tile:hover { background: rgba(255, 255, 255, 0.16); transform: translateY(-2px); color: #fff; }
+.grid-tile.danger { color: #f87171; }
+.grid-tile .badge {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+/* Rows and cards (.history-row / .sys-card / .shelf-drop) */
+.history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.9);
+  transition: all 360ms var(--ease-morph);
+}
+.shelf-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  border: 1.5px dashed rgba(255, 255, 255, 0.48);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/*
+ * Panels rendered inside the island (IslandPanels.tsx). They keep their layout; these rules give
+ * them the site's notch surfaces so cards read like .sys-card / .history-row.
+ */
+.isl-panel { height: 100%; font-size: 12.5px; }
+.isl-panel h2,
+.isl-panel h3 { font-family: 'Inter', sans-serif; letter-spacing: -0.01em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .isl *, .isl *::before { animation: none !important; transition: none !important; }
+}

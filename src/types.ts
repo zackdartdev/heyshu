@@ -34,6 +34,8 @@ export interface ShuConfig {
   visorStyle: ShuVisorStyle;
   accessory: ShuAccessory;
   islandSize: 'small' | 'medium' | 'large';
+  /** overlay: always visible over every app. reveal: hidden until the mouse nears the notch. */
+  islandMode?: 'overlay' | 'reveal';
   animationsEnabled: boolean;
   blinkEnabled: boolean;
   eyeTrackingEnabled: boolean;
@@ -224,11 +226,86 @@ export interface MobileConnectionInfo {
   transfersDir: string;
 }
 
+export type ModelFit = 'ok' | 'tight' | 'too-big';
+
+export interface ModelEntry {
+  id: string;
+  tier: string;
+  label: string;
+  bytes: number;
+  installed: boolean;
+  partialBytes: number;
+  downloading: boolean;
+  fits: ModelFit;
+  recommended: boolean;
+}
+
+export interface BrainCatalog {
+  ramGB: number;
+  vramGB: number;
+  gpu: string | false | null;
+  activeModel: string | null;
+  recommended: string;
+  models: ModelEntry[];
+}
+
+export interface BrainProgress {
+  id: string;
+  received?: number;
+  total?: number;
+  state: 'downloading' | 'done' | 'cancelled' | 'error';
+  error?: 'checksum' | 'network' | 'disk' | 'aborted';
+}
+
+export interface ToolCall {
+  name: string;
+  args: Record<string, unknown>;
+  result: { ok: boolean; result?: string; error?: string };
+}
+
+export interface ShuChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  timestamp: string;
+  thought?: string;
+  tools?: ToolCall[];
+  model?: string;
+  mood?: string;
+  aborted?: boolean;
+  unverified?: boolean;
+  latencyMs?: number;
+}
+
+export interface ShuChatSummary {
+  id: string;
+  title: string;
+  updatedAt: string;
+  model: string | null;
+}
+
+export interface ShuChatThread extends ShuChatSummary {
+  think: boolean;
+  createdAt: string;
+  messages: ShuChatMessage[];
+}
+
+export interface ChatStreamEvent {
+  chatId: string;
+  requestId: string;
+  kind: 'start' | 'token' | 'thought' | 'tool' | 'done' | 'error';
+  text?: string;
+  tool?: ToolCall;
+  message?: ShuChatMessage;
+  userMessage?: ShuChatMessage;
+  model?: string;
+}
+
 declare global {
   interface Window {
     shuAPI?: {
       setIgnoreMouseEvents: (ignore: boolean) => void;
-      setIslandShape: (rect: { x: number; y: number; width: number; height: number; radius?: number }) => void;
+      setIslandShape: (rect: { x: number; y: number; width: number; height: number; radius?: number; ears?: number; hidden?: boolean }) => void;
       openStudio: (section?: string) => void;
       closeStudio: () => void;
       minimizeStudio: () => void;
@@ -264,6 +341,20 @@ declare global {
       getPathForFile: (file: File) => string;
       openTransfersFolder: () => Promise<string>;
       runRoutine: (routineId: string) => Promise<{ ok: boolean }>;
+      openChat: () => void;
+      chatWindow: (action: 'close' | 'minimize' | 'maximize') => void;
+      brainCatalog: () => Promise<BrainCatalog>;
+      brainDownload: (id: string) => Promise<{ ok: boolean; error?: string }>;
+      brainCancelDownload: (id: string) => Promise<{ ok: boolean }>;
+      brainDeleteModel: (id: string) => Promise<{ ok: boolean; error?: string }>;
+      brainSetActive: (id: string) => Promise<{ ok: boolean; error?: string }>;
+      chatList: () => Promise<ShuChatSummary[]>;
+      chatGet: (id: string) => Promise<ShuChatThread | null>;
+      chatCreate: (opts?: { model?: string; think?: boolean }) => Promise<ShuChatThread>;
+      chatDelete: (id: string) => Promise<{ ok: boolean }>;
+      chatSetModel: (chatId: string, model: string) => Promise<{ ok: boolean }>;
+      chatSend: (payload: { chatId: string; text: string; think: boolean; attachments?: { name: string; text: string }[] }) => Promise<{ ok: boolean; error?: string; requestId?: string }>;
+      chatAbort: (requestId: string) => Promise<{ ok: boolean }>;
       on: (channel: string, callback: (data: any) => void) => () => void;
     };
   }

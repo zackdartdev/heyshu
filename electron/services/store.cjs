@@ -35,10 +35,11 @@ const DEFAULT_DATA = {
       'Você é a Shu, uma assistente pessoal brasileira inteligente, carismática, objetiva e levemente bem-humorada. Você vive no notch no topo da tela do computador da pessoa e roda 100% local. Responda em português do Brasil de forma concisa, natural e útil. Quando executar uma ação no PC, confirme de forma leve e clara.',
     bodyColor: '#0F172A',
     accentColor: '#38BDF8',
-    eyeColor: '#38BDF8',
+    eyeColor: '#FFFFFF', // white with glow, as on the site
     visorStyle: 'cyber', // cyber | kawaii | minimal | aurora
     accessory: 'halo', // none | halo | headphones | cat-ears | crown | visor-cap | spark
     islandSize: 'medium', // small | medium | large
+    islandMode: 'overlay', // overlay: always visible over every app | reveal: hidden until the mouse nears the notch
     animationsEnabled: true,
     blinkEnabled: true,
     eyeTrackingEnabled: true,
@@ -238,6 +239,11 @@ const DEFAULT_DATA = {
       provider: 'Shu Core',
     },
   ],
+  brain: {
+    activeModel: null, // id from electron/brain/catalog.cjs, set after the first download
+    think: false,
+  },
+  chats: [],
   clipboardHistory: [],
   transfers: [],
   mobile: {
