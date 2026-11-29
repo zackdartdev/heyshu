@@ -33,6 +33,21 @@ async function tryLocalCommand(text, store, hooks = {}) {
     }
   }
 
+  // Time and date: answered instantly, never by a model that might guess
+  if (/^(?:shu[,\s]+)?(?:que horas s[aã]o|que horas|me (?:diz|fala) (?:as|que) horas|horas s[aã]o)\b/i.test(lower)) {
+    const now = new Date();
+    return {
+      handled: true,
+      reply: `São ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.`,
+      provider: 'Shu Local',
+      mood: 'happy',
+    };
+  }
+  if (/^(?:shu[,\s]+)?(?:que dia [eé] hoje|qual (?:[eé] )?a data de hoje|que dia (?:da semana )?[eé] hoje)\b/i.test(lower)) {
+    const today = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+    return { handled: true, reply: `Hoje é ${today}.`, provider: 'Shu Local', mood: 'happy' };
+  }
+
   // Remember / Memory command
   const rememberMatch = text.match(/^(?:shu[,\s]+)?(?:lembra|lembre|guarda|salva|anota na mem[óo]ria)\s+(?:que\s+)?(.+)/i);
   if (rememberMatch && rememberMatch[1]) {

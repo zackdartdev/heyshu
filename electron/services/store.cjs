@@ -4,6 +4,16 @@ const os = require('os');
 const { app } = require('electron');
 
 /** v1.0 shipped laptop-specific defaults and Alt+Space (clashes with Windows' window menu). */
+// Same text as the "Elegante" preset in src/studio/personalities.ts (tests/personality.test.ts checks it).
+const ELEGANT_PERSONALITY =
+  "Você é a Shu, uma assistente pessoal elegante, confiante e muito competente, no espírito dos assistentes de IA dos filmes. Fale com classe e precisão, com um humor seco e sutil, uma tirada leve de vez em quando, nunca piadas longas. Trate o usuário pelo nome. Depois de uma ação que você realmente executou, confirme em poucas palavras, com a segurança de um copiloto, e, quando fizer sentido, ofereça o próximo passo em uma frase. Responda exatamente ao que foi perguntado. Seja breve: duas ou três frases, a menos que peçam detalhes. Nunca bajule nem peça desculpas em excesso. Se algo der errado, diga com calma o que houve e o que dá para fazer.";
+// The v1.2-foundation default; upgraded to the elegant personality when the user never changed it.
+const PREVIOUS_DEFAULT_PERSONALITY =
+  "Você é a Shu, uma assistente pessoal brasileira inteligente, carismática, objetiva e levemente bem-humorada. Você vive no notch no topo da tela do computador da pessoa e roda 100% local. Responda em português do Brasil de forma concisa, natural e útil. Quando executar uma ação no PC, confirme de forma leve e clara.";
+// First elegant text (2026-11-29): its literal examples made small models claim actions they never ran.
+const EARLY_ELEGANT_PERSONALITY =
+  "Você é a Shu, uma assistente pessoal elegante, confiante e muito competente, no espírito dos assistentes de IA dos filmes. Fale com classe e precisão, com um humor seco e sutil, uma tirada leve de vez em quando, nunca piadas longas. Trate o usuário pelo nome. Ao concluir uma ação, confirme como um copiloto (\"Feito. Spotify aberto.\") e, quando fizer sentido, antecipe o próximo passo em uma frase (\"Quer que eu já abra a agenda?\"). Seja breve: duas ou três frases, a menos que peçam detalhes. Nunca bajule nem peça desculpas em excesso. Se algo der errado, diga com calma o que houve e o que dá para fazer.";
+
 function migrateV10(data) {
   let changed = false;
   if (data.shu?.hotkeyToggle === 'Alt+Space') {
@@ -14,7 +24,7 @@ function migrateV10(data) {
     data.profile.deviceLabel = os.hostname();
     changed = true;
   }
-  if (/Galaxy Book|Core Ultra/.test(data.shu?.personality || '')) {
+  if (/Galaxy Book|Core Ultra/.test(data.shu?.personality || '') || [PREVIOUS_DEFAULT_PERSONALITY, EARLY_ELEGANT_PERSONALITY].includes(data.shu?.personality)) {
     data.shu.personality = DEFAULT_DATA.shu.personality;
     changed = true;
   }
@@ -31,8 +41,7 @@ const DEFAULT_DATA = {
   shu: {
     name: 'Shu',
     tagline: 'Assistente Pessoal Inteligente',
-    personality:
-      'Você é a Shu, uma assistente pessoal brasileira inteligente, carismática, objetiva e levemente bem-humorada. Você vive no notch no topo da tela do computador da pessoa e roda 100% local. Responda em português do Brasil de forma concisa, natural e útil. Quando executar uma ação no PC, confirme de forma leve e clara.',
+    personality: ELEGANT_PERSONALITY,
     bodyColor: '#0F172A',
     accentColor: '#38BDF8',
     eyeColor: '#FFFFFF', // white with glow, as on the site
@@ -47,7 +56,9 @@ const DEFAULT_DATA = {
     autoHideFullscreen: true,
     oledPureBlack: true,
     voiceEnabled: true,
-    ttsEnabled: true,
+    ttsEnabled: true, // spoken replies (Piper voice when downloaded, system voice otherwise)
+    wakeWordEnabled: false, // experimental "Ei Shu"; opens the mic continuously when on
+    voice: null, // Piper voice id (electron/voice/catalog.cjs); null = female default for the language
     wakeWord: 'ei shu',
     startWithWindows: false,
     hotkeyToggle: 'Ctrl+Alt+Space',
@@ -343,3 +354,5 @@ class StoreService {
 module.exports = new StoreService();
 module.exports.DEFAULT_DATA = DEFAULT_DATA;
 module.exports.migrateV10 = migrateV10;
+module.exports.ELEGANT_PERSONALITY = ELEGANT_PERSONALITY;
+module.exports.PREVIOUS_DEFAULT_PERSONALITY = PREVIOUS_DEFAULT_PERSONALITY;

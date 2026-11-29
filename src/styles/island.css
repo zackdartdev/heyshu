@@ -205,6 +205,16 @@
   50% { height: 18px; opacity: 1; }
 }
 
+/* Privacy: red dot whenever the microphone is open */
+.mic-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
+  flex-shrink: 0;
+}
+
 /* Expanded shell + toolbar */
 .notch-expanded-shell {
   display: flex;

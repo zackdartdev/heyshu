@@ -42,6 +42,9 @@ function cleanDictation(raw, lang = 'pt-BR') {
   for (const [re, rep] of SPOKEN[l]) text = text.replace(re, rep);
   text = text
     .replace(/[ \t]+([,.;:!?])/g, '$1')
+    // Whisper adds its own period after a spoken one ("ponto final." -> "..")
+    .replace(/([.!?;:])\.+/g, '$1')
+    .replace(/,\.(?=\s|$)/g, '.')
     .replace(/([,.;:!?])(?=[^\s\n,.;:!?])/g, '$1 ')
     .replace(/[ \t]*\n[ \t]*/g, '\n')
     .replace(/[ \t]{2,}/g, ' ')

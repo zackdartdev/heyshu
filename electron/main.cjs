@@ -24,12 +24,21 @@ const { createEngine } = require('./brain/engine.cjs');
 const { createBrainService } = require('./brain/service.cjs');
 const { ramGBFromBytes } = require('./brain/catalog.cjs');
 const { nextReveal } = require('./services/revealZone.cjs');
+const { createVoiceService } = require('./voice/service.cjs');
+const { createVoiceWorkerClient } = require('./voice/workerClient.cjs');
+const { createCtrlGesture } = require('./voice/hotkeys.cjs');
+const { pasteText } = require('./voice/paste.cjs');
+const voiceModels = require('./voice/models.cjs');
+const { asrForRam, voiceFor, VOICE_MODELS } = require('./voice/catalog.cjs');
 
 let islandWindow = null;
 let studioWindow = null;
 let chatWindow = null;
 let brain = null;
 let llmEngine = null;
+let voice = null;
+let voiceWorker = null;
+let voiceDownload = null; // AbortController of the running voice model download
 let tray = null;
 let isQuitting = false;
 let lastClipboardText = '';
@@ -364,6 +373,139 @@ function setIslandMode(mode) {
   store.updateSection('shu', { islandMode: mode });
   broadcastDesktop('store-updated', store.getAll());
   createTray();
+}
+
+/** Voice: Right Ctrl dictation, double tap / Alt+V commands, wake word, spoken replies. */
+function startVoice() {
+  const root = path.join(app.getPath('userData'), 'voice');
+  const ramGB = ramGBFromBytes(require('os').totalmem());
+  const settings = () => {
+    const s = store.getAll().shu;
+    return { language: s.language, speakReplies: s.ttsEnabled !== false, wakeWord: !!s.wakeWordEnabled, voice: s.voice };
+  };
+  const sendIsland = (ch, payload) => {
+    if (islandWindow && !islandWindow.isDestroyed()) islandWindow.webContents.send(ch, payload);
+  };
+  voiceWorker = createVoiceWorkerClient({
+    fork: () => utilityProcess.fork(path.join(__dirname, 'voice', 'voiceWorker.cjs'), [], { serviceName: 'HeyShu Voice' }),
+    root,
+    ramGB,
+    settings,
+    onListenDone: (text) => voice.onListenDone(text),
+    onWake: (text) => voice.onWake(text),
+    log: (...a) => console.log(...a),
+  });
+  let uiohook = null;
+  try {
+    uiohook = require('uiohook-napi');
+  } catch (err) {
+    console.error('[voice] global key hook unavailable:', err.message);
+  }
+
+  async function speakText(text) {
+    const clean = String(text || '').replace(/[*_`#>]/g, '').slice(0, 600);
+    if (voiceWorker.ready().tts) {
+      try {
+        const audio = await voiceWorker.tts(clean);
+        return sendIsland('voice-play', { samples: audio.samples, sampleRate: audio.sampleRate });
+      } catch (err) {
+        console.error('[voice] tts failed, using the system voice:', err.message);
+      }
+    }
+    sendIsland('voice-say', { text: clean, lang: settings().language });
+  }
+
+  voice = createVoiceService({
+    worker: voiceWorker,
+    mic: { start: () => sendIsland('voice-mic', { on: true }), stop: () => sendIsland('voice-mic', { on: false }) },
+    paste: (text) =>
+      pasteText(text, {
+        clipboard,
+        sendPaste: () => {
+          if (!uiohook) throw new Error('no-hook');
+          const { uIOhook, UiohookKey } = uiohook;
+          uIOhook.keyTap(UiohookKey.V, [isMac ? UiohookKey.Meta : UiohookKey.Ctrl]);
+        },
+      }),
+    ask: (text) => aiBrain.askShu(text, store, getAiHooks()),
+    notify: (event) => {
+      if (process.env.SHU_VOICE_DEBUG) console.log('[voice]', JSON.stringify(event));
+      broadcastDesktop('voice-state', event);
+    },
+    speak: (text) => speakText(text),
+    settings,
+  });
+
+  voiceWorker.reload();
+  voice.setWake(settings().wakeWord);
+
+  if (uiohook) {
+    const { uIOhook, UiohookKey } = uiohook;
+    const gesture = createCtrlGesture({ rightCtrl: UiohookKey.CtrlRight });
+    gesture.on('dictation-start', () => voice.startDictation());
+    gesture.on('dictation-stop', () => voice.stopDictation());
+    gesture.on('dictation-cancel', () => voice.cancelDictation());
+    gesture.on('command', () => voice.command());
+    uIOhook.on('keydown', (e) => gesture.keyDown(e.keycode));
+    uIOhook.on('keyup', (e) => gesture.keyUp(e.keycode));
+    try {
+      uIOhook.start();
+    } catch (err) {
+      console.error('[voice] could not start the key hook:', err.message);
+    }
+    app.on('will-quit', () => {
+      try { uIOhook.stop(); } catch {}
+    });
+  }
+
+  ipcMain.on('voice:pcm', (_e, samples) => {
+    if (samples instanceof Float32Array) voice.onPcm(samples);
+    else if (samples && samples.length) voice.onPcm(Float32Array.from(samples));
+  });
+  ipcMain.on('voice:mic-error', (_e, message) => voice.onMicError(String(message || '')));
+  ipcMain.handle('voice:command', () => voice.command());
+  ipcMain.handle('voice:speak', (_e, text) => speakText(String(text || '')));
+  ipcMain.handle('voice:status', () => {
+    const s = settings();
+    const chosenVoice = s.voice || voiceFor(s.language);
+    const ids = [asrForRam(ramGB), 'whisper-tiny', 'vad', chosenVoice];
+    return {
+      ramGB,
+      asr: asrForRam(ramGB),
+      voice: chosenVoice,
+      voices: Object.entries(VOICE_MODELS)
+        .filter(([id]) => id.startsWith('piper-'))
+        .map(([id, m]) => ({ id, label: m.label, installed: voiceModels.isInstalled(id, root), bytes: m.files.reduce((n, f) => n + f.bytes, 0) })),
+      models: Object.fromEntries(ids.map((id) => [id, voiceModels.isInstalled(id, root)])),
+      sizes: Object.fromEntries(ids.map((id) => [id, VOICE_MODELS[id].files.reduce((n, f) => n + f.bytes, 0)])),
+      ready: voiceWorker.ready(),
+      downloading: !!voiceDownload,
+      hook: !!uiohook,
+    };
+  });
+  ipcMain.handle('voice:download', async (_e, ids) => {
+    if (voiceDownload) return { ok: true, running: true };
+    const list = (Array.isArray(ids) ? ids : []).filter((id) => VOICE_MODELS[id]);
+    voiceDownload = new AbortController();
+    broadcastDesktop('voice-progress', { state: 'downloading', received: 0, total: 1 });
+    const res = await voiceModels.downloadModels(list, root, {
+      signal: voiceDownload.signal,
+      onProgress: (p) => broadcastDesktop('voice-progress', { state: 'downloading', ...p }),
+    });
+    voiceDownload = null;
+    voiceWorker.reload();
+    voice.setWake(settings().wakeWord);
+    broadcastDesktop('voice-progress', res.ok ? { state: 'done' } : { state: res.error === 'aborted' ? 'cancelled' : 'error', error: res.error });
+    return res;
+  });
+  ipcMain.handle('voice:cancel-download', () => {
+    voiceDownload?.abort();
+    return { ok: true };
+  });
+  ipcMain.handle('voice:apply-settings', () => {
+    voiceWorker.reload();
+    return { ok: true, wake: voice.setWake(settings().wakeWord) };
+  });
 }
 
 function createTray() {
@@ -736,12 +878,12 @@ function registerGlobalShortcuts() {
   if (!globalShortcut.register(toggleKey, toggleIsland) && toggleKey !== 'Ctrl+Alt+Space') {
     globalShortcut.register('Ctrl+Alt+Space', toggleIsland);
   }
-  globalShortcut.register('Alt+V', () => {
+  globalShortcut.register(store.getAll().shu?.hotkeyVoice || 'Alt+V', () => {
     if (islandWindow && !islandWindow.isDestroyed()) {
       islandWindow.show();
       islandWindow.setAlwaysOnTop(true, 'screen-saver', 1);
-      islandWindow.webContents.send('island-voice');
     }
+    voice?.command();
   });
   globalShortcut.register('Alt+D', () => {
     if (islandWindow && !islandWindow.isDestroyed()) {
@@ -757,6 +899,7 @@ app.whenReady().then(async () => {
   store.init();
   registerIpc();
   startBrain();
+  startVoice();
   // ShuDrop first, so the island's first QR already has the LAN address
   await mobileServer.start(store, {
     getSystemStats: () => systemBridge.getSystemStats(),
@@ -818,6 +961,7 @@ app.whenReady().then(async () => {
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   llmEngine?.unload();
+  voiceWorker?.kill();
 });
 
 app.on('window-all-closed', () => {

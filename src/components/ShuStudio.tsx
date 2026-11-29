@@ -30,8 +30,10 @@ import {
   StoreData,
 } from '../types';
 import { formatBytes } from './IslandPanels';
+import { PERSONALITIES, personalityId } from '../studio/personalities';
+import type { VoiceStatus } from '../types';
 
-type StudioSection = 'home' | 'customize' | 'brain' | 'notion' | 'functions' | 'mobile' | 'visual';
+type StudioSection = 'home' | 'customize' | 'voice' | 'brain' | 'notion' | 'functions' | 'mobile' | 'visual';
 
 /** The site's seven eye colours (site/index.html, #make-it-yours). */
 const EYE_COLORS = [
@@ -54,6 +56,8 @@ export const ShuStudio: React.FC = () => {
   const [section, setSection] = useState<StudioSection>(initialSec);
   const [store, setStore] = useState<StoreData | null>(null);
   const [mobileInfo, setMobileInfo] = useState<MobileConnectionInfo | null>(null);
+  const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
+  const [voiceProgress, setVoiceProgress] = useState<{ state: string; received?: number; total?: number; error?: string } | null>(null);
 
   // AI Test
   const [testPrompt, setTestPrompt] = useState('Oi Shu! Me conte uma curiosidade rápida.');
@@ -79,11 +83,16 @@ export const ShuStudio: React.FC = () => {
       setNotionToken(d.notion.token || '');
     });
     api.getMobileInfo().then(setMobileInfo);
+    api.voiceStatus?.().then(setVoiceStatus);
 
     const unsubs = [
       api.on('mobile-qr-updated', (info) => setMobileInfo(info as MobileConnectionInfo)),
       api.on('store-updated', (d) => setStore({ ...d })),
       api.on('studio-section', (sec) => setSection(sec as StudioSection)),
+      api.on('voice-progress', (p) => {
+        setVoiceProgress(p);
+        if (p.state !== 'downloading') api.voiceStatus?.().then(setVoiceStatus);
+      }),
       api.on('mobile-clients', (count) =>
         setMobileInfo((prev) => (prev ? { ...prev, connectedClients: count } : prev))
       ),
@@ -149,6 +158,7 @@ export const ShuStudio: React.FC = () => {
   const NAV: Array<{ id: StudioSection; label: string; hint?: string }> = [
     { id: 'home', label: 'Painel' },
     { id: 'customize', label: 'Aparência', hint: store.shu.theme === 'light' ? 'Claro' : store.shu.theme === 'graphite' ? 'Grafite' : 'AMOLED' },
+    { id: 'voice', label: 'Voz e ditado', hint: voiceStatus?.ready.asr ? 'Pronta' : undefined },
     { id: 'brain', label: 'Cérebro (IA)', hint: 'Local' },
     { id: 'notion', label: 'Notion e agenda', hint: store.notion.connected ? 'Conectado' : undefined },
     { id: 'functions', label: 'Funções e comandos', hint: store.customFunctions.length ? String(store.customFunctions.length) : undefined },
@@ -326,6 +336,11 @@ export const ShuStudio: React.FC = () => {
                   <div>
                     <b>Personalidade</b>
                     <div className="sub" style={{ marginBottom: 8 }}>Como a Shu fala com você. Vai junto em toda conversa com o modelo local.</div>
+                    <div className="seg" style={{ marginBottom: 10, flexWrap: 'wrap' }}>
+                      {PERSONALITIES.map((pr) => (
+                        <button key={pr.id} type="button" title={pr.hint} aria-pressed={personalityId(store.shu.personality) === pr.id} onClick={() => update('shu', { personality: pr.text })}>{pr.label}</button>
+                      ))}
+                    </div>
                     <textarea rows={4} aria-label="Personalidade" value={store.shu.personality} onChange={(e) => update('shu', { personality: e.target.value })} className="studio-input" style={{ width: '100%', resize: 'vertical' }} />
                   </div>
                 </div>
@@ -334,6 +349,100 @@ export const ShuStudio: React.FC = () => {
           )}
 
           {/* ==================== SECTION: CÉREBRO (IA) ==================== */}
+          {section === 'voice' && (() => {
+            const vs = voiceStatus;
+            const needed = vs ? [vs.asr, 'vad', vs.voice, ...(store.shu.wakeWordEnabled ? ['whisper-tiny'] : [])] : [];
+            const missing = vs ? needed.filter((id) => !vs.models[id] && !(id === vs.voice && vs.voices.find((v) => v.id === id)?.installed)) : [];
+            const missingBytes = vs ? missing.reduce((n, id) => n + (vs.sizes[id] || vs.voices.find((v) => v.id === id)?.bytes || 0), 0) : 0;
+            const downloading = voiceProgress?.state === 'downloading';
+            const pct = downloading && voiceProgress?.total ? Math.min(100, ((voiceProgress.received || 0) / voiceProgress.total) * 100) : 0;
+            const setShu = async (patch: Record<string, unknown>) => {
+              await update('shu', patch);
+              await window.shuAPI?.voiceApplySettings();
+              window.shuAPI?.voiceStatus().then(setVoiceStatus);
+            };
+            return (
+              <div className="cf-pane">
+                <span className="cf-status">Funciona offline</span>
+                <h3>Fale com a Shu.</h3>
+                <p className="lead">Segure o Ctrl direito para ditar em qualquer app, ou toque duas vezes para dar um comando. Tudo é transcrito neste computador; o áudio nunca é salvo.</p>
+
+                <div className="cf-mock">
+                  {!vs ? (
+                    <span className="sub">Carregando…</span>
+                  ) : (
+                    <>
+                      <div className="cf-row">
+                        <div>
+                          <b>{missing.length ? 'Baixar a voz da Shu' : 'Tudo pronto'}</b>
+                          <div className="sub">
+                            {missing.length
+                              ? `Transcrição (Whisper ${vs.asr.replace('whisper-', '')}), detector de fala e a voz escolhida: ${formatBytes(missingBytes)}, uma vez só.`
+                              : `Whisper ${vs.asr.replace('whisper-', '')} para ouvir, ${vs.voices.find((v) => v.id === vs.voice)?.label || 'voz'} para falar.`}
+                          </div>
+                        </div>
+                        {missing.length > 0 && !downloading && (
+                          <button type="button" className="cf-primary" onClick={() => window.shuAPI?.voiceDownload(missing)}>Baixar {formatBytes(missingBytes)}</button>
+                        )}
+                        {downloading && <button type="button" className="cf-ghost" onClick={() => window.shuAPI?.voiceCancelDownload()}>Cancelar</button>}
+                        {!missing.length && <span className="cf-status">Pronta</span>}
+                      </div>
+                      {downloading && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 4px' }}>
+                          <div className="cf-bar" style={{ flex: 1 }}><div style={{ width: `${pct}%` }} /></div>
+                          <span className="sub" style={{ width: 40, textAlign: 'right' }}>{pct.toFixed(0)}%</span>
+                        </div>
+                      )}
+                      {voiceProgress?.state === 'error' && <p className="cf-note warn">O download falhou ({voiceProgress.error}). Tente de novo: ele continua de onde parou.</p>}
+                      {!vs.hook && <p className="cf-note warn">Os atalhos do Ctrl direito não estão disponíveis neste sistema. Use Alt+V para comandos.</p>}
+                    </>
+                  )}
+                </div>
+
+                {vs && (
+                  <div className="cf-mock">
+                    <div className="cf-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
+                      <div><b>Voz da Shu</b><div className="sub">Vozes locais (Piper). A Dii é a padrão em português.</div></div>
+                      {vs.voices.map((v) => (
+                        <div key={v.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <button type="button" role="radio" aria-checked={vs.voice === v.id} className="swatch-btn" aria-label={v.label}
+                            style={{ width: 18, height: 18, background: vs.voice === v.id ? 'var(--shu-text)' : 'transparent', border: '2px solid var(--shu-text-muted)' }}
+                            onClick={() => setShu({ voice: v.id })} />
+                          <span style={{ flex: 1 }}>{v.label}</span>
+                          {v.installed ? (
+                            <button type="button" className="cf-ghost" onClick={async () => { await setShu({ voice: v.id }); window.shuAPI?.voiceSpeak('Olá. Eu sou a Shu. Tudo pronto por aqui; é só me chamar.'); }}>Ouvir</button>
+                          ) : (
+                            <button type="button" className="cf-subtle" disabled={downloading} onClick={() => window.shuAPI?.voiceDownload([v.id])}>Baixar {formatBytes(v.bytes)}</button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    {([
+                      ['ttsEnabled', 'Responder falando', 'A Shu lê as respostas dos comandos de voz em voz alta.', store.shu.ttsEnabled !== false],
+                      ['wakeWordEnabled', '“Ei Shu” (experimental)', 'Deixa o microfone aberto e acorda ao ouvir “Ei Shu”. Usa um pouco de CPU só quando alguém fala.', !!store.shu.wakeWordEnabled],
+                    ] as const).map(([key, title, desc, value]) => (
+                      <div key={key} className="cf-row">
+                        <div><b>{title}</b><div className="sub">{desc}</div></div>
+                        <button type="button" role="switch" aria-checked={value} aria-label={title} className="switch" onClick={() => setShu({ [key]: !value })} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="cf-mock">
+                  {[
+                    ['Segure o Ctrl direito', 'Dita no app aberto; solte para colar'],
+                    ['Ctrl direito duas vezes', 'Comando de voz'],
+                    [store.shu.hotkeyVoice || 'Alt+V', 'Comando de voz'],
+                    ['Diga “vírgula”, “ponto final”, “nova linha”', 'Pontuação no ditado'],
+                  ].map(([k, v]) => (
+                    <div key={k} className="cf-row"><b>{k}</b><span className="sub">{v}</span></div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+
           {section === 'brain' && (
             <div className="max-w-4xl mx-auto space-y-5">
               <div className="cf-mock">

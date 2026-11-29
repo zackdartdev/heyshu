@@ -33,6 +33,8 @@ describe('dictation cleanup', () => {
     expect(cleanDictation('oi nova linha tudo bem', 'pt-BR')).toBe('Oi\nTudo bem');
     expect(cleanDictation('primeiro novo parágrafo segundo', 'pt-BR')).toBe('Primeiro\n\nSegundo');
     expect(cleanDictation('hello comma world period', 'en')).toBe('Hello, world.');
+    // what Whisper returned in the real dictation test
+    expect(cleanDictation('Teste de ditado vírgula tudo certo por aqui ponto final.', 'pt-BR')).toBe('Teste de ditado, tudo certo por aqui.');
   });
 
   it('keeps clean text as it is and handles empty input', () => {

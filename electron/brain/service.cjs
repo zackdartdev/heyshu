@@ -80,6 +80,12 @@ function createBrainService({ store, engine, modelsDir, broadcast, bridge, hooks
   function activeModel() {
     const m = getModel(store.getAll().brain?.activeModel);
     if (m && isInstalled(m)) return m;
+    // Nothing chosen (or the choice was deleted): prefer the recommended tier, then the biggest
+    // installed model that calls tools reliably, and only then a small one.
+    const rec = getModel(recommendTier(hw));
+    if (rec && isInstalled(rec)) return rec;
+    const reliable = MODELS.filter((x) => x.reliableTools && isInstalled(x));
+    if (reliable.length) return reliable[reliable.length - 1];
     return MODELS.find(isInstalled) || null;
   }
 

@@ -64,6 +64,17 @@ const VOICE_MODELS = {
       { name: 'tokens.txt', bytes: 907, sha256: '2619c1a9de1bcf928162f40c583caf39368cfd6b2340c7bcad51dc634411ec36' },
     ],
   },
+  // Deep male PT-BR voice (median pitch 97 Hz), for a more "movie AI butler" feel.
+  'piper-pt_BR-miro': {
+    label: 'Miro (masculina grave, português)',
+    repo: 'csukuangfj/vits-piper-pt_BR-miro-high',
+    espeak: true,
+    model: 'pt_BR-miro-high.onnx',
+    files: [
+      { name: 'pt_BR-miro-high.onnx', bytes: 63511201, sha256: '8e5d0cc2b9f7b90256aeab20205771a42811f23bcba6bd2c7270a65c681996fa' },
+      { name: 'tokens.txt', bytes: 954, sha256: '620e1aecf1a68fea3ba5850d137b0138fa2037c9b372dad13b95a2a215d0849a' },
+    ],
+  },
   'piper-en_US-amy': {
     label: 'Amy (female, English)',
     repo: 'csukuangfj/vits-piper-en_US-amy-medium',
