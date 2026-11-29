@@ -36,6 +36,8 @@ export interface ShuConfig {
   islandSize: 'small' | 'medium' | 'large';
   /** overlay: always visible over every app. reveal: hidden until the mouse nears the notch. */
   islandMode?: 'overlay' | 'reveal';
+  wakeWordEnabled?: boolean;
+  voice?: string | null;
   animationsEnabled: boolean;
   blinkEnabled: boolean;
   eyeTrackingEnabled: boolean;
@@ -301,6 +303,18 @@ export interface ChatStreamEvent {
   model?: string;
 }
 
+export interface VoiceStatus {
+  ramGB: number;
+  asr: string;
+  voice: string;
+  voices: { id: string; label: string; installed: boolean; bytes: number }[];
+  models: Record<string, boolean>;
+  sizes: Record<string, number>;
+  ready: { asr: boolean; wake: boolean; vad: boolean; tts: boolean };
+  downloading: boolean;
+  hook: boolean;
+}
+
 declare global {
   interface Window {
     shuAPI?: {
@@ -341,6 +355,14 @@ declare global {
       getPathForFile: (file: File) => string;
       openTransfersFolder: () => Promise<string>;
       runRoutine: (routineId: string) => Promise<{ ok: boolean }>;
+      sendPcm: (samples: Float32Array) => void;
+      voiceMicError: (message: string) => void;
+      voiceCommand: () => Promise<boolean>;
+      voiceSpeak: (text: string) => Promise<void>;
+      voiceStatus: () => Promise<VoiceStatus>;
+      voiceDownload: (ids: string[]) => Promise<{ ok: boolean; error?: string }>;
+      voiceCancelDownload: () => Promise<{ ok: boolean }>;
+      voiceApplySettings: () => Promise<{ ok: boolean; wake: boolean }>;
       openChat: () => void;
       chatWindow: (action: 'close' | 'minimize' | 'maximize') => void;
       brainCatalog: () => Promise<BrainCatalog>;

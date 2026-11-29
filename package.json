@@ -91,6 +91,8 @@
     "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "sherpa-onnx-node": "1.13.8",
+    "uiohook-napi": "1.5.5",
     "ws": "^8.18.0"
   },
   "devDependencies": {

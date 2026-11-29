@@ -45,6 +45,7 @@ import {
   RoutinesPanel,
 } from './IslandPanels';
 import '../styles/island.css';
+import { startMic, stopMic, playSamples, saySystem } from '../voice/mic';
 
 /** Views of the expanded notch. "home", "music" and "grid" are the site's own views. */
 type IslandTab =
@@ -118,6 +119,8 @@ export const DynamicIsland: React.FC = () => {
   const [hoveringTop, setHoveringTop] = useState(false);
   /** Normal mode: main says when the mouse is near the notch (always true in overlay mode). */
   const [revealed, setRevealed] = useState(true);
+  /** The microphone is open (dictation, command or wake word): shown as a red dot, always. */
+  const [micOpen, setMicOpen] = useState(false);
   const [look, setLook] = useState({ x: 0, y: 0 });
 
   // Active Countdown Timer
@@ -125,7 +128,6 @@ export const DynamicIsland: React.FC = () => {
   const [timerLabel, setTimerLabel] = useState('');
   const [timerRunning, setTimerRunning] = useState(false);
 
-  const speechRef = useRef<any>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -199,6 +201,75 @@ export const DynamicIsland: React.FC = () => {
         });
       }),
       api.on('island-reveal', (value) => setRevealed(!!value)),
+      api.on('voice-mic', ({ on }) => {
+        setMicOpen(!!on);
+        if (on) {
+          startMic((chunk) => window.shuAPI?.sendPcm(chunk))
+            // only now is it worth speaking: switch "Um instante…" to the real label
+            .then(() => setLiveTranscript((t) => (t === 'Um instante…' ? 'Ouvindo…' : t === 'Um instante… (ditado)' ? 'Ditando… solte o Ctrl direito para colar' : t)))
+            .catch((err) => window.shuAPI?.voiceMicError(String(err?.name || err)));
+        } else {
+          stopMic();
+        }
+      }),
+      api.on('voice-state', (ev) => {
+        const LABEL: Record<string, string> = {
+          listening: 'Um instante…',
+          dictating: 'Um instante… (ditado)',
+          transcribing: 'Transcrevendo…',
+        };
+        if (ev.state === 'woke') {
+          setMood('surprised');
+          return;
+        }
+        if (ev.state in LABEL) {
+          setListening(true);
+          setLiveTranscript(LABEL[ev.state]);
+          setMood('listening');
+          return;
+        }
+        if (ev.state === 'thinking') {
+          setListening(true);
+          setLiveTranscript(ev.text ? `“${ev.text}”` : 'Pensando…');
+          setMood('thinking');
+          return;
+        }
+        setListening(false);
+        setLiveTranscript('');
+        if (ev.error) {
+          const ERR: Record<string, [string, string?]> = {
+            'no-model': ['Baixe a voz da Shu', 'ShuStudio → Voz e ditado'],
+            mic: ['Não consegui usar o microfone', 'Verifique a permissão do microfone no Windows'],
+            empty: ['Não ouvi nada'],
+            paste: ['Ditado copiado', 'Cole com Ctrl+V'],
+          };
+          const [title, subtitle] = ERR[ev.error] || ['A voz falhou', ev.error];
+          setMood('curious');
+          showToast({ title, subtitle });
+          setTimeout(() => setMood('idle'), 2400);
+          return;
+        }
+        if (ev.reply) {
+          setHomeReply({ text: ev.reply });
+          setMood(ev.mood || 'happy');
+          showToast({ title: ev.reply.length > 60 ? `${ev.reply.slice(0, 58)}…` : ev.reply });
+          setTimeout(() => setMood('idle'), 3200);
+        } else if (ev.text) {
+          showToast({ title: 'Ditado colado', subtitle: ev.text.length > 40 ? `${ev.text.slice(0, 38)}…` : ev.text });
+          setMood('happy');
+          setTimeout(() => setMood('idle'), 1800);
+        } else {
+          setMood('idle');
+        }
+      }),
+      api.on('voice-play', ({ samples, sampleRate }) => {
+        setMood('speaking');
+        playSamples(samples, sampleRate).finally(() => setMood('idle'));
+      }),
+      api.on('voice-say', ({ text, lang }) => {
+        setMood('speaking');
+        saySystem(text, lang).finally(() => setMood('idle'));
+      }),
       api.on('island-voice', () => {
         startVoiceCapture();
       }),
@@ -270,18 +341,10 @@ export const DynamicIsland: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [expanded]);
 
+  /** Spoken reply: main uses the local Piper voice, or the system voice as a fallback. */
   const speakText = (text: string) => {
-    if (!store?.shu.ttsEnabled || !('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text.replace(/[*_`#]/g, ''));
-      utter.lang = 'pt-BR';
-      utter.rate = 1.08;
-      utter.pitch = 1.06;
-      utter.onstart = () => setMood('speaking');
-      utter.onend = () => setMood('idle');
-      window.speechSynthesis.speak(utter);
-    } catch {}
+    if (store?.shu.ttsEnabled === false) return;
+    window.shuAPI?.voiceSpeak(text);
   };
 
   const handleSendToShu = async (customText?: string) => {
@@ -294,8 +357,8 @@ export const DynamicIsland: React.FC = () => {
       const reply = await window.shuAPI.askShu(msg);
       setHomeReply({ text: reply.text });
       setMood(reply.mood || 'happy');
-      if (store?.shu.ttsEnabled) speakText(reply.text);
-      else setTimeout(() => setMood('idle'), 2600);
+      if (store?.shu.ttsEnabled !== false) speakText(reply.text);
+      setTimeout(() => setMood('idle'), 2600);
     } catch {
       setMood('curious');
     } finally {
@@ -303,61 +366,9 @@ export const DynamicIsland: React.FC = () => {
     }
   };
 
+  /** Voice command with the local Whisper pipeline (same as double-tapping Right Ctrl). */
   const startVoiceCapture = () => {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      showToast({ title: 'Voz indisponível', subtitle: 'Use a entrada de texto ou Alt+Space.' });
-      return;
-    }
-    if (listening) {
-      speechRef.current?.stop();
-      setListening(false);
-      setMood('idle');
-      return;
-    }
-    try {
-      const rec = new SpeechRecognition();
-      rec.lang = 'pt-BR';
-      rec.interimResults = true;
-      rec.maxAlternatives = 1;
-      speechRef.current = rec;
-      setListening(true);
-      setLiveTranscript('Fale com a Shu...');
-      setMood('listening');
-
-      let finalSpeech = '';
-      rec.onresult = (event: any) => {
-        let interim = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const t = event.results[i][0].transcript;
-          if (event.results[i].isFinal) finalSpeech += t;
-          else interim += t;
-        }
-        setLiveTranscript(finalSpeech || interim || 'Ouvindo...');
-      };
-
-      rec.onerror = () => {
-        setListening(false);
-        setMood('idle');
-        setLiveTranscript('');
-      };
-
-      rec.onend = () => {
-        setListening(false);
-        const clean = finalSpeech.trim();
-        setLiveTranscript('');
-        if (clean) {
-          handleSendToShu(clean);
-        } else {
-          setMood('idle');
-        }
-      };
-
-      rec.start();
-    } catch {
-      setListening(false);
-      setMood('idle');
-    }
+    window.shuAPI?.voiceCommand();
   };
 
   const handleUpdateSection = async (sec: string, patch: unknown) => {
@@ -577,7 +588,8 @@ export const DynamicIsland: React.FC = () => {
             {!expanded && !isSleekHidden && (
               <div key={`c-${compact}`} className="notch-view" onClick={() => open('home')}>
                 {compact === 'idle' ? (
-                  <div className="notch-idle-view" style={{ height: '100%' }}>
+                  <div className="notch-idle-view" style={{ height: '100%', position: 'relative' }}>
+                    {micOpen && <span className="mic-dot" aria-label="Microfone aberto" style={{ position: 'absolute', right: 20, top: '50%', transform: 'translateY(-50%)' }} />}
                     <div className="eye-track-wrap" style={eyeShift}>
                       <Eyes cls="hero-eye" />
                     </div>
@@ -585,6 +597,7 @@ export const DynamicIsland: React.FC = () => {
                 ) : (
                   <div className="notch-compact-bar">
                     <div className="compact-left">
+                      {micOpen && <span className="mic-dot" aria-label="Microfone aberto" />}
                       <span className="compact-eyes"><Eyes /></span>
                       {compact === 'drop' && <span className="compact-text">Solte para enviar ao celular</span>}
                       {compact === 'listening' && <span className="compact-text">{liveTranscript || 'Ouvindo…'}</span>}

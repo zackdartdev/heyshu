@@ -100,6 +100,11 @@ describe('brain service', () => {
     expect((await svc.catalog()).activeModel).toBe('qwen3-1.7b');
   });
 
+  it('with nothing chosen, prefers a model that uses tools reliably over the smallest one', async () => {
+    const { svc } = setup({ installed: ['qwen3-0.6b', 'qwen3-4b'], active: null as any });
+    expect(svc.activeModel()?.id).toBe('qwen3-4b');
+  });
+
   it('deleting the active model switches to another installed one', async () => {
     const { svc, data, modelsDir } = setup({ installed: ['qwen3-0.6b', 'qwen3-4b'], active: 'qwen3-4b' });
     expect(svc.deleteModel('qwen3-4b')).toEqual({ ok: true });

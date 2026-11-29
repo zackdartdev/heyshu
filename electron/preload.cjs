@@ -19,6 +19,16 @@ contextBridge.exposeInMainWorld('shuAPI', {
   askShu: (text) => ipcRenderer.invoke('ai:ask', text),
   testAi: (provider, prompt) => ipcRenderer.invoke('ai:test', { provider, prompt }),
 
+  // Voice (local Whisper / Piper)
+  sendPcm: (samples) => ipcRenderer.send('voice:pcm', samples),
+  voiceMicError: (message) => ipcRenderer.send('voice:mic-error', message),
+  voiceCommand: () => ipcRenderer.invoke('voice:command'),
+  voiceSpeak: (text) => ipcRenderer.invoke('voice:speak', text),
+  voiceStatus: () => ipcRenderer.invoke('voice:status'),
+  voiceDownload: (ids) => ipcRenderer.invoke('voice:download', ids),
+  voiceCancelDownload: () => ipcRenderer.invoke('voice:cancel-download'),
+  voiceApplySettings: () => ipcRenderer.invoke('voice:apply-settings'),
+
   // Local brain (Qwen3) and Shu Chat
   openChat: () => ipcRenderer.send('window:open-chat'),
   chatWindow: (action) => ipcRenderer.send('window:chat-control', action),
@@ -96,6 +106,11 @@ contextBridge.exposeInMainWorld('shuAPI', {
       'mobile-clients',
       'mobile-qr-updated',
       'island-reveal',
+      'voice-state',
+      'voice-mic',
+      'voice-play',
+      'voice-say',
+      'voice-progress',
       'studio-section',
       'brain-progress',
       'chat-stream',
