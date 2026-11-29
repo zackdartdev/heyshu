@@ -460,6 +460,8 @@ export const DynamicIsland: React.FC = () => {
           setHoveringTop(true);
         }}
         onMouseLeave={() => {
+          // macOS has no window shape clipping: let clicks outside the pill reach the apps below
+          window.shuAPI?.setIgnoreMouseEvents(true);
           setHoveringTop(false);
           setLook({ x: 0, y: 0 });
         }}

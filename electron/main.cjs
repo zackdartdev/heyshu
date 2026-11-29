@@ -28,6 +28,7 @@ let lastClipboardText = '';
 let islandExpanded = false;
 
 const isDev = process.env.SHU_DEV === '1';
+const isMac = process.platform === 'darwin';
 const DEV_URL = 'http://localhost:5177';
 
 // Single-instance lock: prevent duplicate Dynamic Islands & EADDRINUSE conflicts
@@ -128,7 +129,8 @@ function createIslandWindow() {
     title: '',
     frame: false,
     thickFrame: false,
-    transparent: false,
+    // Windows clips the window to the pill with setShape; macOS needs a transparent window instead
+    transparent: isMac,
     roundedCorners: false,
     autoHideMenuBar: true,
     resizable: false,
@@ -139,7 +141,7 @@ function createIslandWindow() {
     hasShadow: false,
     alwaysOnTop: true,
     fullscreenable: false,
-    backgroundColor: '#000000',
+    backgroundColor: isMac ? '#00000000' : '#000000',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -148,13 +150,14 @@ function createIslandWindow() {
     },
   });
 
+  if (isMac) islandWindow.setIgnoreMouseEvents(true, { forward: true });
   islandWindow.setMenu(null);
   islandWindow.removeMenu();
 
   // Highest Windows Z-order layer so Dynamic Island stays above ALL apps like a native OS feature
   islandWindow.setAlwaysOnTop(true, 'screen-saver', 1);
   islandWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  islandWindow.setIgnoreMouseEvents(false);
+  if (!isMac) islandWindow.setIgnoreMouseEvents(false);
 
   // Immediately clip HWND region to the exact compact pill before showing so DWM never paints a bar
   applyIslandShape({ x: Math.round((winW - 196) / 2), y: 0, width: 196, height: 38, radius: 20 });
@@ -355,8 +358,12 @@ function registerIpc() {
   ipcMain.on('island:ignore-mouse', (_e, ignore) => {
     // With native Win32 setShape clipping, outside-pill clicks already pass through natively.
     // Keep pointer events active inside the clipped island shape.
-    if (islandWindow && !islandWindow.isDestroyed() && ignore === false) {
+    if (!islandWindow || islandWindow.isDestroyed()) return;
+    if (ignore === false) {
       islandWindow.setIgnoreMouseEvents(false);
+    } else if (isMac) {
+      // forward: true keeps mouseenter events flowing so the island can take the mouse back
+      islandWindow.setIgnoreMouseEvents(true, { forward: true });
     }
   });
 
