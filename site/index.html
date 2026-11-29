@@ -1,0 +1,4338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shu Island — Assistente de voz no notch para Windows e Mac</title>
+  <meta name="description" content="A Shu vive em um pequeno notch preto no topo da sua tela. Ditado gratuito, ações por voz e IA 100% locais para Windows e Mac." />
+
+  <!-- Fontes: Inter, Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ========================================================================
+       1. DESIGN TOKENS & CURVAS DE ANIMAÇÃO FLUIDAS
+       ======================================================================== */
+    :root {
+      --bg: #ffffff;
+      --bg-soft: #f6f7f9;
+      --bg-card: #ffffff;
+      --ink: #0a0b0e;
+      --ink-2: #525866;
+      --ink-3: #868c98;
+      --border: rgba(10, 11, 14, 0.08);
+      --border-strong: rgba(10, 11, 14, 0.14);
+      --accent-blue: #2563eb;
+      --green: #16a34a;
+      --notch-bg: #050507;
+
+      /* Cor global dos olhos — sincronizada em toda a página via #make-it-yours */
+      --eye-color: #ffffff;
+      --eye-glow: rgba(255, 255, 255, 0.45);
+
+      /* Curvas de mola e durações refinadas */
+      --ease-morph: cubic-bezier(0.32, 0.72, 0, 1);
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --dur-morph: 780ms;
+      --dur-content: 600ms;
+      --dur-ui: 520ms;
+      --dur-reveal: 860ms;
+      --dur-eye-color: 650ms;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.55;
+      overflow-x: clip;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-blue);
+      margin-bottom: 14px;
+    }
+
+    /* ========================================================================
+       2. SCROLL REVEAL BIDIRECIONAL (SEMPRE VISÍVEL POR PADRÃO — ZERO TELA BRANCA)
+       ======================================================================== */
+    [data-reveal-section] {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      filter: blur(0px);
+      will-change: transform, opacity, filter;
+      transition:
+        opacity var(--dur-reveal) var(--ease-spring),
+        transform var(--dur-reveal) var(--ease-spring),
+        filter var(--dur-reveal) var(--ease-spring);
+    }
+
+    [data-reveal-section].is-hidden-below {
+      opacity: 0;
+      transform: translate3d(0, 44px, 0) scale(0.985);
+      filter: blur(4px);
+    }
+
+    [data-reveal-section].is-hidden-above {
+      opacity: 0;
+      transform: translate3d(0, -44px, 0) scale(0.985);
+      filter: blur(4px);
+    }
+
+    [data-reveal-section].is-revealed {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      filter: blur(0px);
+    }
+
+    /* Itens internos em cascata (stagger que inverte automaticamente na subida) */
+    [data-reveal-item] {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      filter: blur(0px);
+      will-change: transform, opacity, filter;
+      transition:
+        opacity 760ms var(--ease-spring) var(--stagger-delay, 0ms),
+        transform 760ms var(--ease-spring) var(--stagger-delay, 0ms),
+        filter 760ms var(--ease-spring) var(--stagger-delay, 0ms);
+    }
+
+    [data-reveal-section].is-hidden-below [data-reveal-item] {
+      opacity: 0;
+      transform: translate3d(0, 26px, 0);
+      filter: blur(2.5px);
+    }
+
+    [data-reveal-section].is-hidden-above [data-reveal-item] {
+      opacity: 0;
+      transform: translate3d(0, -26px, 0);
+      filter: blur(2.5px);
+    }
+
+    [data-reveal-section].is-revealed [data-reveal-item] {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      filter: blur(0px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      [data-reveal-section], [data-reveal-item] {
+        opacity: 1 !important;
+        transform: none !important;
+        filter: none !important;
+      }
+    }
+
+    /* ========================================================================
+       3. STICKY NAVBAR + PROGRESSO DE SCROLL
+       ======================================================================== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      transition: background var(--dur-ui) var(--ease-spring), box-shadow var(--dur-ui) var(--ease-spring);
+    }
+
+    .navbar.scrolled {
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 8px 30px rgba(10, 11, 14, 0.045);
+    }
+
+    .scroll-progress-bar {
+      position: absolute;
+      left: 0;
+      bottom: -1px;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--ink), var(--accent-blue));
+      transition: width 120ms linear;
+      pointer-events: none;
+    }
+
+    .nav-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      font-size: 17px;
+      letter-spacing: -0.03em;
+    }
+
+    .mini-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 38px;
+      height: 22px;
+      background: var(--notch-bg);
+      border-radius: 999px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+      transition: transform var(--dur-ui) var(--ease-morph);
+      flex-shrink: 0;
+    }
+
+    .brand:hover .mini-pill {
+      transform: scale(1.07);
+    }
+
+    /* OLHOS GLOBAIS DA SHU ISLAND */
+    .shu-eye {
+      display: inline-block;
+      background: var(--eye-color);
+      border-radius: 999px;
+      box-shadow: 0 0 10px var(--eye-glow);
+      transition:
+        background-color var(--dur-eye-color) var(--ease-morph),
+        box-shadow var(--dur-eye-color) var(--ease-morph),
+        height 420ms var(--ease-morph),
+        width 420ms var(--ease-morph);
+      transform-origin: center;
+      animation: shu-blink 5.4s infinite;
+    }
+
+    .mini-pill .shu-eye {
+      width: 5px;
+      height: 8px;
+    }
+
+    @keyframes shu-blink {
+      0%, 44%, 48%, 94%, 98%, 100% { transform: scaleY(1); }
+      46%, 96% { transform: scaleY(0.08); }
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+
+    .nav-links a {
+      position: relative;
+      padding: 6px 0;
+      transition: color 360ms var(--ease-spring);
+    }
+
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 1.5px;
+      background: var(--ink);
+      transform: scaleX(0);
+      transform-origin: right;
+      transition: transform 460ms var(--ease-morph);
+    }
+
+    .nav-links a:hover {
+      color: var(--ink);
+    }
+
+    .nav-links a:hover::after {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-ghost-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-2);
+      border: 1px solid var(--border);
+      background: #fff;
+      transition: all var(--dur-ui) var(--ease-morph);
+    }
+
+    .btn-ghost-pill:hover {
+      color: var(--ink);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+    }
+
+    .icon-circle-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink-2);
+      transition: all var(--dur-ui) var(--ease-morph);
+    }
+
+    .icon-circle-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+      color: var(--ink);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.07);
+    }
+
+    .btn-dark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(10, 11, 14, 0.16);
+      transition: transform var(--dur-ui) var(--ease-morph), box-shadow var(--dur-ui) var(--ease-morph), background var(--dur-ui) var(--ease-morph);
+    }
+
+    .btn-dark:hover {
+      background: #1b1d24;
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(10, 11, 14, 0.22);
+    }
+
+    .btn-dark.lg {
+      padding: 13px 24px;
+      font-size: 14.5px;
+      border-radius: 14px;
+    }
+
+    .btn-subtle.lg {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 22px;
+      border-radius: 14px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      transition: all var(--dur-ui) var(--ease-morph);
+    }
+
+    .btn-subtle.lg:hover {
+      background: #eceef3;
+      transform: translateY(-2px);
+    }
+
+    .mobile-menu-btn {
+      display: none;
+    }
+
+    .mobile-drawer {
+      display: none;
+      padding: 14px 24px 20px;
+      border-top: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.98);
+      flex-direction: column;
+      gap: 12px;
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+
+    .mobile-drawer.open {
+      display: flex;
+    }
+
+    /* ========================================================================
+       4. HERO SECTION & PALCO DO NOTCH DINÂMICO
+       ======================================================================== */
+    .hero {
+      padding: 68px 0 42px;
+      text-align: center;
+    }
+
+    .hero h1 {
+      font-size: clamp(42px, 6.2vw, 72px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      margin-bottom: 16px;
+    }
+
+    .hero-sub {
+      font-size: clamp(16px, 2vw, 19px);
+      color: var(--ink-2);
+      max-width: 560px;
+      margin: 0 auto 28px;
+    }
+
+    .hero-cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .hero-meta {
+      font-size: 12.5px;
+      color: var(--ink-3);
+      margin-bottom: 8px;
+    }
+
+    .hero-counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+      margin-bottom: 44px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.5);
+      animation: pulse-dot 2.4s infinite;
+    }
+
+    @keyframes pulse-dot {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+      70% { box-shadow: 0 0 0 9px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+
+    .screen-stage-wrap {
+      position: relative;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .screen-frame {
+      position: relative;
+      height: 510px;
+      border-radius: 28px 28px 18px 18px;
+      border: 10px solid #07080a;
+      border-bottom: none;
+      overflow: hidden;
+      background: linear-gradient(155deg, #e8f0fe 0%, #c8ddfb 45%, #8cb5f5 100%);
+      box-shadow: 0 28px 80px rgba(10, 11, 14, 0.14);
+      user-select: none;
+    }
+
+    .wallpaper-arc {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      right: -140px;
+      bottom: -240px;
+      transition: transform 1200ms var(--ease-spring);
+    }
+    .wallpaper-arc.a1 { width: 760px; height: 760px; background: rgba(59, 130, 246, 0.22); }
+    .wallpaper-arc.a2 { width: 590px; height: 590px; background: rgba(37, 99, 235, 0.30); right: -95px; bottom: -210px; }
+    .wallpaper-arc.a3 { width: 430px; height: 430px; background: rgba(29, 78, 216, 0.44); right: -55px; bottom: -180px; }
+    .wallpaper-arc.a4 { width: 280px; height: 280px; background: rgba(30, 64, 175, 0.58); right: -20px; bottom: -155px; }
+
+    .screen-fade-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 112px;
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.96) 82%, #ffffff 100%);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .hint-pill {
+      position: absolute;
+      left: 50%;
+      top: 192px;
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 4;
+      pointer-events: none;
+      transition: opacity 640ms var(--ease-morph), transform 640ms var(--ease-morph);
+    }
+
+    .hint-pill.hidden {
+      opacity: 0;
+      transform: translate(-50%, 14px) scale(0.95);
+    }
+
+    /* ========================================================================
+       5. ENGINE DE METAMORFOSE LÍQUIDA DO NOTCH (#shuNotch)
+       ======================================================================== */
+    .notch-anchor {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      justify-content: center;
+    }
+
+    .shu-notch {
+      position: relative;
+      background: var(--notch-bg);
+      color: #fff;
+      width: 214px;
+      height: 54px;
+      border-radius: 0 0 22px 22px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+      cursor: pointer;
+      transition:
+        width var(--dur-morph) var(--ease-morph),
+        height var(--dur-morph) var(--ease-morph),
+        border-radius var(--dur-morph) var(--ease-morph),
+        box-shadow var(--dur-morph) var(--ease-morph),
+        transform var(--dur-morph) var(--ease-morph);
+      will-change: width, height, border-radius, transform;
+    }
+
+    .notch-ear {
+      position: absolute;
+      top: 0;
+      width: 18px;
+      height: 18px;
+      pointer-events: none;
+    }
+    .notch-ear.left {
+      left: -18px;
+      background: radial-gradient(circle at 0 100%, transparent 18px, var(--notch-bg) 18.5px);
+    }
+    .notch-ear.right {
+      right: -18px;
+      background: radial-gradient(circle at 100% 100%, transparent 18px, var(--notch-bg) 18.5px);
+    }
+
+    .notch-ambient-glow {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 22% 65%, rgba(245, 158, 11, 0.44), rgba(180, 83, 9, 0.22) 38%, rgba(5, 5, 7, 0) 72%);
+      transition: opacity 920ms var(--ease-morph), background 920ms var(--ease-morph);
+      z-index: 0;
+    }
+
+    .shu-notch[data-state="music"] .notch-ambient-glow {
+      opacity: 1;
+    }
+
+    .shu-notch[data-state="timer"] .notch-ambient-glow {
+      opacity: 0.72;
+      background: radial-gradient(circle at 24% 60%, rgba(59, 130, 246, 0.36), rgba(5, 5, 7, 0) 68%);
+    }
+
+    .shu-notch[data-state="system"] .notch-ambient-glow {
+      opacity: 0.65;
+      background: radial-gradient(circle at 50% 80%, rgba(34, 197, 94, 0.26), rgba(5, 5, 7, 0) 70%);
+    }
+
+    /* Dimensões por estado */
+    .shu-notch[data-state="idle"] { width: 214px; height: 54px; border-radius: 0 0 22px 22px; }
+    .shu-notch[data-state="idle"]:hover { width: 232px; height: 58px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34); }
+    .shu-notch[data-state="listening"] { width: 396px; height: 54px; border-radius: 0 0 22px 22px; box-shadow: 0 16px 42px rgba(0, 0, 0, 0.36); }
+    .shu-notch[data-state="toast"] { width: 382px; height: 54px; border-radius: 0 0 22px 22px; box-shadow: 0 16px 42px rgba(0, 0, 0, 0.36); }
+    .shu-notch[data-state="home"] { width: 530px; height: 204px; border-radius: 0 0 28px 28px; box-shadow: 0 26px 64px rgba(0, 0, 0, 0.42); cursor: default; }
+    .shu-notch[data-state="music"] { width: 530px; height: 236px; border-radius: 0 0 28px 28px; box-shadow: 0 28px 68px rgba(0, 0, 0, 0.46); cursor: default; }
+    .shu-notch[data-state="timer"] { width: 510px; height: 214px; border-radius: 0 0 28px 28px; box-shadow: 0 26px 64px rgba(0, 0, 0, 0.42); cursor: default; }
+    .shu-notch[data-state="note"] { width: 530px; height: 226px; border-radius: 0 0 28px 28px; box-shadow: 0 26px 64px rgba(0, 0, 0, 0.42); cursor: default; }
+    .shu-notch[data-state="shelf"] { width: 530px; height: 230px; border-radius: 0 0 28px 28px; box-shadow: 0 26px 64px rgba(0, 0, 0, 0.42); cursor: default; }
+    .shu-notch[data-state="history"] { width: 530px; height: 238px; border-radius: 0 0 28px 28px; box-shadow: 0 26px 64px rgba(0, 0, 0, 0.42); cursor: default; }
+    .shu-notch[data-state="grid"] { width: 550px; height: 268px; border-radius: 0 0 28px 28px; box-shadow: 0 28px 68px rgba(0, 0, 0, 0.46); cursor: default; }
+    .shu-notch[data-state="teleprompter"] { width: 540px; height: 234px; border-radius: 0 0 28px 28px; box-shadow: 0 28px 68px rgba(0, 0, 0, 0.46); cursor: default; }
+    .shu-notch[data-state="system"] { width: 530px; height: 234px; border-radius: 0 0 28px 28px; box-shadow: 0 28px 68px rgba(0, 0, 0, 0.46); cursor: default; }
+
+    .notch-view {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px) scale(0.97);
+      filter: blur(5px);
+      transition:
+        opacity 420ms var(--ease-morph),
+        transform 520ms var(--ease-morph),
+        filter 480ms var(--ease-morph);
+    }
+
+    .notch-view.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+      filter: blur(0px);
+      transition:
+        opacity var(--dur-content) var(--ease-spring) 105ms,
+        transform var(--dur-content) var(--ease-spring) 100ms,
+        filter var(--dur-content) var(--ease-spring) 100ms;
+    }
+
+    .notch-idle-view {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+    }
+
+    .notch-camera-dot {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #171a21;
+      box-shadow: inset 0 0 2px rgba(255, 255, 255, 0.16);
+      z-index: 3;
+    }
+
+    .eye-track-wrap {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      will-change: transform;
+    }
+
+    .hero-eye {
+      width: 12px;
+      height: 18px;
+    }
+
+    .notch-compact-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      gap: 14px;
+    }
+
+    .compact-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .compact-eyes {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .compact-eyes .shu-eye {
+      width: 6px;
+      height: 11px;
+    }
+
+    .compact-text {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.94);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .eq-bars {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .eq-bars span {
+      width: 2.5px;
+      height: 6px;
+      border-radius: 999px;
+      background: #fff;
+      animation: eq-bounce 1s ease-in-out infinite;
+    }
+    .eq-bars span:nth-child(2) { animation-delay: 0.14s; }
+    .eq-bars span:nth-child(3) { animation-delay: 0.28s; }
+    .eq-bars span:nth-child(4) { animation-delay: 0.42s; }
+    .eq-bars span:nth-child(5) { animation-delay: 0.56s; }
+
+    @keyframes eq-bounce {
+      0%, 100% { height: 5px; opacity: 0.55; }
+      50% { height: 18px; opacity: 1; }
+    }
+
+    .notch-expanded-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding: 12px 18px 18px;
+    }
+
+    .notch-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tb-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.65);
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 12.5px;
+      transition: all 360ms var(--ease-morph);
+    }
+
+    .tb-btn:hover, .tb-btn.active {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.18);
+      transform: scale(1.06);
+    }
+
+    .notch-clock {
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.58);
+      font-weight: 500;
+      margin-right: 4px;
+    }
+
+    .notch-home-body {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex: 1;
+      text-align: left;
+    }
+
+    .home-avatar {
+      width: 74px;
+      height: 74px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .home-avatar .shu-eye {
+      width: 7px;
+      height: 14px;
+    }
+
+    .home-title {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+
+    .home-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .n-chip {
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: all 380ms var(--ease-morph);
+    }
+
+    .n-chip:hover {
+      background: rgba(255, 255, 255, 0.22);
+      transform: translateY(-1px);
+      color: #fff;
+    }
+
+    /* MUSIC PLAYER */
+    .music-main {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-align: left;
+      flex: 1;
+    }
+
+    .album-art {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      border-radius: 16px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: linear-gradient(160deg, #43326b 0%, #6b4c7a 45%, #e59866 100%);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38);
+    }
+
+    .album-badge {
+      position: absolute;
+      right: 5px;
+      bottom: 5px;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: #f59e0b;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+
+    .music-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .music-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 2px;
+    }
+
+    .music-artist {
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, 0.65);
+      margin-bottom: 8px;
+    }
+
+    .music-lyric {
+      font-size: 12.5px;
+      color: #fde68a;
+      font-weight: 500;
+      min-height: 19px;
+      transition: opacity 420ms var(--ease-morph), transform 420ms var(--ease-morph);
+    }
+
+    .music-lyric.switching {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+
+    .music-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .mc-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+      transition: all 340ms var(--ease-morph);
+    }
+
+    .mc-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+      transform: scale(1.08);
+    }
+
+    .mc-btn.play {
+      width: 40px;
+      height: 40px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .music-progress-wrap {
+      margin-top: 14px;
+    }
+
+    .wave-scrubber {
+      position: relative;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .wave-scrubber svg {
+      width: 100%;
+      height: 14px;
+      overflow: visible;
+    }
+
+    .music-times {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.56);
+      font-family: 'JetBrains Mono', monospace;
+      margin-top: 4px;
+    }
+
+    /* TIMER */
+    .timer-body {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex: 1;
+      text-align: left;
+    }
+
+    .timer-digits {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 40px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+
+    .timer-label {
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, 0.62);
+      margin-bottom: 4px;
+    }
+
+    /* NOTE */
+    .note-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .note-textarea {
+      width: 100%;
+      flex: 1;
+      resize: none;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 12px 14px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.5;
+      outline: none;
+    }
+
+    .note-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    /* SHELF */
+    .shelf-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .shelf-drop {
+      border: 1.5px dashed rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      transition: all 400ms var(--ease-morph);
+    }
+
+    .shelf-drop:hover {
+      border-color: rgba(255, 255, 255, 0.48);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .shelf-files {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .shelf-file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.09);
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.9);
+      animation: fade-pop 480ms var(--ease-spring);
+    }
+
+    @keyframes fade-pop {
+      from { opacity: 0; transform: translateY(6px) scale(0.94); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* HISTORY */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .history-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.9);
+      transition: all 360ms var(--ease-morph);
+      cursor: pointer;
+    }
+
+    .history-row:hover {
+      background: rgba(255, 255, 255, 0.14);
+      transform: translateX(3px);
+    }
+
+    .history-row span:last-child {
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.48);
+    }
+
+    /* APP GRID */
+    .notch-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      flex: 1;
+    }
+
+    .grid-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 6px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 10.5px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.84);
+      text-align: center;
+      transition: all 360ms var(--ease-morph);
+    }
+
+    .grid-tile:hover {
+      background: rgba(255, 255, 255, 0.16);
+      transform: translateY(-2px);
+      color: #fff;
+    }
+
+    .grid-tile.danger {
+      color: #f87171;
+    }
+
+    /* TELEPROMPTER & SYSTEM CHECK */
+    .tele-window {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 12px 16px;
+      text-align: left;
+      mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
+      -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
+    }
+
+    .tele-track {
+      font-size: 14.5px;
+      line-height: 1.75;
+      color: rgba(255, 255, 255, 0.92);
+      animation: tele-scroll 16s linear infinite;
+    }
+
+    .tele-track.paused {
+      animation-play-state: paused;
+    }
+
+    @keyframes tele-scroll {
+      0% { transform: translateY(20px); }
+      100% { transform: translateY(-195px); }
+    }
+
+    .sys-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      flex: 1;
+      text-align: left;
+    }
+
+    .sys-card {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .sys-card small {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .sys-card strong {
+      font-size: 14px;
+      color: #4ade80;
+      margin-top: 6px;
+    }
+
+    .hero-demo-pills {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .demo-pill-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      transition: all 440ms var(--ease-morph);
+    }
+
+    .demo-pill-btn:hover, .demo-pill-btn.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      transform: translateY(-1px);
+    }
+
+    /* ========================================================================
+       6. APPS MARQUEE (ÍCONES OFICIAIS INLINE SVG)
+       ======================================================================== */
+    .marquee-section {
+      padding: 46px 0 64px;
+      text-align: center;
+    }
+
+    .marquee-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      margin-bottom: 22px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .marquee-label::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent-blue);
+    }
+
+    .marquee-mask {
+      overflow: hidden;
+      mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+    }
+
+    .marquee-track {
+      display: flex;
+      gap: 14px;
+      width: max-content;
+      animation: marquee-run 42s linear infinite;
+    }
+
+    .marquee-track:hover {
+      animation-play-state: paused;
+    }
+
+    @keyframes marquee-run {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .app-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      white-space: nowrap;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+      transition: transform 360ms var(--ease-morph), border-color 360ms var(--ease-morph), box-shadow 360ms var(--ease-morph);
+    }
+
+    .app-chip:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+      color: var(--ink);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+    }
+
+    .brand-icon {
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-icon svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+
+    .brand-icon.sm, .brand-icon.sm svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    /* ========================================================================
+       7. SEÇÕES PADRÃO, BENTO 0.5.0 & 3 PILARES
+       ======================================================================== */
+    section.pad {
+      padding: 92px 0;
+    }
+
+    .section-head {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 54px;
+    }
+
+    .section-head h2 {
+      font-size: clamp(32px, 4.4vw, 52px);
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+
+    .section-head p {
+      font-size: 16.5px;
+      color: var(--ink-2);
+    }
+
+    .bento-9 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .bento-card {
+      padding: 28px;
+      border-radius: 22px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      transition: transform var(--dur-ui) var(--ease-morph), background var(--dur-ui) var(--ease-morph), box-shadow var(--dur-ui) var(--ease-morph);
+    }
+
+    .bento-card:hover {
+      background: #fff;
+      transform: translateY(-4px);
+      box-shadow: 0 18px 40px rgba(10, 11, 14, 0.06);
+    }
+
+    .bento-card h3 {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .bento-card p {
+      font-size: 14px;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .pillar-card {
+      border-radius: 24px;
+      border: 1px solid var(--border);
+      background: #fff;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(10, 11, 14, 0.035);
+      transition: transform var(--dur-ui) var(--ease-morph), box-shadow var(--dur-ui) var(--ease-morph);
+    }
+
+    .pillar-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 22px 44px rgba(10, 11, 14, 0.08);
+    }
+
+    .pillar-preview {
+      height: 136px;
+      border-radius: 16px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kbd-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .pillar-card h3 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      line-height: 1.45;
+    }
+
+    .pillar-card p {
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+
+    /* ========================================================================
+       8. RECIBOS — VOCÊ NÃO DEVERIA PAGAR PARA DITAR
+       ======================================================================== */
+    .receipt-split {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    .receipt-copy h2 {
+      font-size: clamp(34px, 4.4vw, 52px);
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+
+    .receipt-copy p {
+      font-size: 16px;
+      color: var(--ink-2);
+      margin-bottom: 22px;
+      line-height: 1.65;
+    }
+
+    .receipts-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      position: relative;
+    }
+
+    .receipt-paper {
+      position: relative;
+      width: 230px;
+      padding: 26px 20px 28px;
+      background: #fff;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 50px rgba(10, 11, 14, 0.08);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      transition: transform 640ms var(--ease-morph), box-shadow 640ms var(--ease-morph);
+    }
+
+    .receipt-paper::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -8px;
+      height: 8px;
+      background: radial-gradient(circle at 6px 8px, transparent 5px, #fff 5.5px) repeat-x;
+      background-size: 12px 8px;
+    }
+
+    .receipt-paper.old {
+      transform: rotate(-4deg);
+      color: var(--ink-3);
+      background: #fafafa;
+    }
+
+    .receipt-paper.old::after {
+      background: radial-gradient(circle at 6px 8px, transparent 5px, #fafafa 5.5px) repeat-x;
+      background-size: 12px 8px;
+    }
+
+    .receipt-paper.old:hover {
+      transform: rotate(-2deg) translateY(-4px);
+    }
+
+    .receipt-paper.shu {
+      transform: rotate(1.5deg);
+      border-color: rgba(10, 11, 14, 0.14);
+    }
+
+    .receipt-paper.shu:hover {
+      transform: rotate(0deg) translateY(-6px);
+      box-shadow: 0 26px 60px rgba(10, 11, 14, 0.13);
+    }
+
+    .stamp-cancelled {
+      position: absolute;
+      top: -12px;
+      left: -14px;
+      padding: 4px 10px;
+      border: 2px solid #ef4444;
+      color: #ef4444;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      transform: rotate(-11deg);
+      background: rgba(255, 255, 255, 0.94);
+      border-radius: 4px;
+    }
+
+    .receipt-header {
+      text-align: center;
+      font-weight: 700;
+      font-size: 13px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px dashed var(--border-strong);
+      color: var(--ink);
+    }
+
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 9px;
+      gap: 8px;
+    }
+
+    .receipt-total {
+      display: flex;
+      justify-content: space-between;
+      padding-top: 10px;
+      margin-top: 10px;
+      border-top: 1px dashed var(--border-strong);
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .receipt-paper.shu .receipt-total span:last-child {
+      color: var(--green);
+    }
+
+    /* ========================================================================
+       9. SIMULADOR UNIVERSAL DE DITADO ("ELA DIGITA ONDE VOCÊ ESTIVER")
+       ======================================================================== */
+    .dictation-shell {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    .app-tabs-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .app-tabs {
+      position: relative;
+      display: inline-flex;
+      padding: 5px;
+      border-radius: 999px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      gap: 4px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .app-tab-btn {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: color 420ms var(--ease-morph), background 420ms var(--ease-morph), transform 420ms var(--ease-morph), box-shadow 420ms var(--ease-morph);
+    }
+
+    .app-tab-btn:hover {
+      color: var(--ink);
+    }
+
+    .app-tab-btn.active {
+      background: #0a0b0e;
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(10, 11, 14, 0.16);
+    }
+
+    .sim-window-frame {
+      position: relative;
+      border-radius: 26px;
+      padding: 48px 34px 36px;
+      background: linear-gradient(180deg, #eef2f7 0%, #f8fafc 100%);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .sim-mini-notch {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--notch-bg);
+      color: #fff;
+      padding: 7px 18px;
+      border-radius: 0 0 16px 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+      white-space: nowrap;
+    }
+
+    .sim-app-card {
+      background: #fff;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 46px rgba(10, 11, 14, 0.08);
+      overflow: hidden;
+      transition: opacity 480ms var(--ease-morph), transform 560ms var(--ease-morph), background 500ms var(--ease-morph);
+    }
+
+    .sim-app-card.switching {
+      opacity: 0;
+      transform: translateY(10px) scale(0.985);
+    }
+
+    .sim-app-card.dark-app {
+      background: #14171f;
+      color: #e2e8f0;
+      border-color: rgba(255, 255, 255, 0.09);
+    }
+
+    .sim-topbar {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      gap: 12px;
+    }
+
+    .sim-topbar-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .sim-app-card.dark-app .sim-topbar {
+      border-bottom-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .sim-body {
+      padding: 22px 24px 28px;
+      min-height: 205px;
+      text-align: left;
+      font-size: 14.5px;
+      line-height: 1.7;
+    }
+
+    .sim-meta-row {
+      font-size: 12.5px;
+      color: var(--ink-3);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sim-app-card.dark-app .sim-meta-row {
+      border-bottom-color: rgba(255, 255, 255, 0.08);
+      color: #94a3b8;
+    }
+
+    .typing-caret {
+      display: inline-block;
+      width: 2px;
+      height: 16px;
+      background: var(--accent-blue);
+      vertical-align: -3px;
+      margin-left: 2px;
+      animation: caret-blink 0.9s infinite;
+    }
+
+    @keyframes caret-blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    /* ========================================================================
+       10. TABELA DE PRIVACIDADE & COMPARATIVO DE VALOR
+       ======================================================================== */
+    .compare-card {
+      max-width: 860px;
+      margin: 0 auto;
+      border-radius: 26px;
+      border: 1px solid var(--border);
+      background: #fff;
+      overflow-x: auto;
+      box-shadow: 0 14px 44px rgba(10, 11, 14, 0.045);
+    }
+
+    .compare-table {
+      width: 100%;
+      min-width: 580px;
+      border-collapse: collapse;
+    }
+
+    .compare-table th, .compare-table td {
+      padding: 18px 24px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .compare-table th {
+      background: var(--bg-soft);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .compare-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .compare-table td:first-child {
+      font-weight: 600;
+      color: var(--ink);
+      width: 22%;
+    }
+
+    .compare-table td:nth-child(2) {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .compare-table td:nth-child(3) {
+      color: var(--ink-3);
+    }
+
+    .value-list {
+      max-width: 780px;
+      margin: 0 auto;
+      border-radius: 24px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .value-row {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 0.9fr 0.7fr;
+      align-items: center;
+      padding: 17px 24px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      gap: 12px;
+    }
+
+    .value-row.total-shu {
+      background: #f0fdf4;
+      border-bottom: none;
+      padding: 22px 24px;
+    }
+
+    .badge-included {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #dcfce7;
+      color: #15803d;
+      text-align: center;
+    }
+
+    /* ========================================================================
+       11. PERSONALIZADOR GLOBAL DE COR DOS OLHOS (#make-it-yours)
+       ======================================================================== */
+    .eye-customizer {
+      text-align: center;
+    }
+
+    .giant-notch-stage {
+      max-width: 560px;
+      margin: 0 auto 24px;
+      border-top: 8px solid #0a0b0e;
+      border-radius: 22px 22px 0 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .giant-notch {
+      width: 290px;
+      height: 82px;
+      background: var(--notch-bg);
+      border-radius: 0 0 32px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 44px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.28);
+      position: relative;
+      transition: transform 600ms var(--ease-morph), box-shadow 650ms var(--ease-morph);
+    }
+
+    .giant-notch:hover {
+      transform: scale(1.03);
+    }
+
+    .giant-notch .shu-eye {
+      width: 18px;
+      height: 28px;
+    }
+
+    .eye-color-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      margin-top: 22px;
+    }
+
+    .swatch-dot-mini {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--eye-color);
+      border: 1px solid rgba(0, 0, 0, 0.16);
+      transition: background-color var(--dur-eye-color) var(--ease-morph);
+    }
+
+    .swatch-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin: 24px 0 16px;
+      flex-wrap: wrap;
+    }
+
+    .swatch-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: 2px solid rgba(0, 0, 0, 0.12);
+      position: relative;
+      transition: transform 480ms var(--ease-morph), box-shadow 480ms var(--ease-morph);
+    }
+
+    .swatch-btn:hover {
+      transform: scale(1.16);
+    }
+
+    .swatch-btn.active {
+      transform: scale(1.18);
+      box-shadow: 0 0 0 4px #fff, 0 0 0 6.5px var(--ink);
+    }
+
+    /* ========================================================================
+       12. SHOWCASE DE 8 PASSOS (COMO FUNCIONA)
+       ======================================================================== */
+    .how-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .how-screen {
+      position: relative;
+      height: 390px;
+      border-radius: 24px;
+      border: 8px solid #090a0d;
+      background: linear-gradient(155deg, #e8f0fe 0%, #c6dbfb 52%, #8bb4f4 100%);
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(10, 11, 14, 0.12);
+    }
+
+    .how-notch {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--notch-bg);
+      color: #fff;
+      min-width: 250px;
+      max-width: 90%;
+      padding: 13px 22px;
+      border-radius: 0 0 22px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      font-size: 13.5px;
+      font-weight: 500;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.34);
+      transition:
+        top 780ms var(--ease-morph),
+        border-radius 780ms var(--ease-morph),
+        padding 700ms var(--ease-morph),
+        min-width 740ms var(--ease-morph),
+        transform 780ms var(--ease-morph),
+        box-shadow 780ms var(--ease-morph);
+    }
+
+    .how-notch.floating {
+      top: 128px;
+      border-radius: 26px;
+      padding: 18px 28px;
+      min-width: 310px;
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.44);
+    }
+
+    #howNotchText {
+      transition: opacity 280ms var(--ease-morph);
+    }
+
+    .how-taskbar {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 18px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    .how-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+      gap: 14px;
+    }
+
+    .how-progress-track {
+      flex: 1;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--bg-soft);
+      overflow: hidden;
+    }
+
+    .how-progress-fill {
+      height: 100%;
+      width: 12.5%;
+      background: var(--ink);
+      border-radius: 999px;
+      transition: width 680ms var(--ease-morph);
+    }
+
+    .steps-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 440px;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
+    .step-item {
+      padding: 14px 18px;
+      border-radius: 16px;
+      border: 1px solid transparent;
+      text-align: left;
+      transition: all 480ms var(--ease-morph);
+    }
+
+    .step-item:hover {
+      background: var(--bg-soft);
+    }
+
+    .step-item.active {
+      background: #fff;
+      border-color: var(--border-strong);
+      box-shadow: 0 10px 26px rgba(10, 11, 14, 0.06);
+      transform: translateX(4px);
+    }
+
+    .step-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-blue);
+      margin-bottom: 4px;
+    }
+
+    .step-item h4 {
+      font-size: 15.5px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .step-item p {
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    /* ========================================================================
+       13. SEU PC — CALCULADORA DE COMPATIBILIDADE (RAM / VRAM)
+       ======================================================================== */
+    .pc-summary-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .pc-box {
+      padding: 24px;
+      border-radius: 20px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+    }
+
+    .pc-box h4 {
+      font-size: 15px;
+      margin-bottom: 6px;
+    }
+
+    .pc-box p {
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+
+    .pc-calc-card {
+      padding: 30px;
+      border-radius: 26px;
+      border: 1px solid var(--border);
+      background: #fff;
+      box-shadow: 0 14px 40px rgba(10, 11, 14, 0.04);
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .slider-block {
+      margin-bottom: 22px;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .slider-label span:last-child {
+      color: var(--accent-blue);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .spec-pills {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .spec-pill {
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: all 420ms var(--ease-morph);
+    }
+
+    .spec-pill.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      transform: translateY(-1px);
+    }
+
+    .model-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .model-row {
+      padding: 16px 18px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      transition: all 520ms var(--ease-morph);
+    }
+
+    .model-row.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    .model-row.warn {
+      background: #fffbeb;
+      border-color: #fde68a;
+    }
+
+    .model-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      gap: 8px;
+    }
+
+    .model-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .model-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--green);
+      transition: width 680ms var(--ease-morph), background-color 520ms var(--ease-morph);
+    }
+
+    .model-meta {
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    /* ========================================================================
+       14. FAQ ACCORDION & FOOTER
+       ======================================================================== */
+    .faq-list {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .faq-item {
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: #fff;
+      overflow: hidden;
+      transition: border-color 480ms var(--ease-morph), box-shadow 480ms var(--ease-morph);
+    }
+
+    .faq-item.open {
+      border-color: var(--border-strong);
+      box-shadow: 0 12px 30px rgba(10, 11, 14, 0.05);
+    }
+
+    .faq-trigger {
+      width: 100%;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 15.5px;
+      font-weight: 600;
+      text-align: left;
+      gap: 16px;
+    }
+
+    .faq-plus {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--bg-soft);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 560ms var(--ease-morph), background 420ms var(--ease-morph), color 420ms var(--ease-morph);
+    }
+
+    .faq-item.open .faq-plus {
+      transform: rotate(45deg);
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .faq-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 580ms var(--ease-morph);
+    }
+
+    .faq-item.open .faq-panel {
+      grid-template-rows: 1fr;
+    }
+
+    .faq-panel-inner {
+      overflow: hidden;
+    }
+
+    .faq-panel-inner p {
+      padding: 0 24px 22px;
+      font-size: 14.5px;
+      color: var(--ink-2);
+      line-height: 1.65;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 520ms var(--ease-spring), transform 520ms var(--ease-spring);
+    }
+
+    .faq-item.open .faq-panel-inner p {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 56px 0 42px;
+      background: var(--bg-soft);
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      flex-wrap: wrap;
+    }
+
+    .footer-links a {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 300ms ease;
+    }
+
+    .footer-links a:hover {
+      color: var(--ink);
+    }
+
+    /* ========================================================================
+       15. MODAIS & TOAST GLOBAL
+       ======================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(10, 11, 14, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 480ms var(--ease-morph);
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 460px;
+      background: #fff;
+      border-radius: 26px;
+      padding: 30px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.26);
+      transform: translateY(20px) scale(0.95);
+      transition: transform 560ms var(--ease-morph);
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .star-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 22px 0;
+    }
+
+    .star-btn {
+      font-size: 32px;
+      color: #d1d5db;
+      transition: transform 360ms var(--ease-morph), color 360ms var(--ease-morph);
+    }
+
+    .star-btn.lit {
+      color: #f59e0b;
+      transform: scale(1.12);
+    }
+
+    .toast-global {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 300;
+      padding: 13px 20px;
+      border-radius: 16px;
+      background: var(--notch-bg);
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 500;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.3);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      transform: translateY(18px) scale(0.96);
+      pointer-events: none;
+      transition: all 520ms var(--ease-morph);
+    }
+
+    .toast-global.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* ========================================================================
+       16. RESPONSIVIDADE
+       ======================================================================== */
+    @media (max-width: 960px) {
+      .nav-links, .nav-desktop-only { display: none; }
+      .mobile-menu-btn { display: inline-flex; }
+      .bento-9, .pillars-grid, .pc-summary-3 { grid-template-columns: 1fr; }
+      .receipt-split, .how-grid, .pc-calc-card { grid-template-columns: 1fr; }
+      .screen-frame { height: 460px; }
+      .shu-notch[data-state="listening"],
+      .shu-notch[data-state="toast"],
+      .shu-notch[data-state="home"],
+      .shu-notch[data-state="music"],
+      .shu-notch[data-state="timer"],
+      .shu-notch[data-state="note"],
+      .shu-notch[data-state="shelf"],
+      .shu-notch[data-state="history"],
+      .shu-notch[data-state="grid"],
+      .shu-notch[data-state="teleprompter"],
+      .shu-notch[data-state="system"] {
+        width: calc(100vw - 74px);
+        max-width: 530px;
+      }
+      .notch-grid { grid-template-columns: repeat(4, 1fr); }
+      .value-row { grid-template-columns: 1.4fr 0.9fr 0.8fr; }
+      .value-row > :nth-child(2) { display: none; }
+      .sim-window-frame { padding: 48px 16px 24px; }
+      .spec-pills { grid-template-columns: repeat(2, 1fr); }
+    }
+  
+    .soon-tag {
+      display: inline-block; vertical-align: 3px; margin-left: 6px;
+      padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      color: var(--ink-2); background: #fff; border: 1px solid var(--border-strong);
+    }
+
+    /* ========================================================================
+       CHEGANDO NA SHU — MINI APP DO SHUSTUDIO
+       ======================================================================== */
+    .coming-app {
+      display: grid; grid-template-columns: 250px 1fr; min-height: 430px;
+      max-width: 980px; margin: 0 auto; border-radius: 24px; overflow: hidden;
+      background: #000; color: #f5f5f7; border: 1px solid #1c1c21;
+      box-shadow: 0 30px 80px rgba(10, 11, 14, 0.22);
+    }
+    .coming-side { background: #0b0b0d; border-right: 1px solid rgba(255,255,255,.07); padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .coming-side .win-dots { display: flex; gap: 6px; padding: 0 8px 14px; }
+    .coming-side .win-dots i { width: 10px; height: 10px; border-radius: 50%; background: #2a2a30; }
+    .coming-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 14px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; letter-spacing: -0.02em; }
+    .coming-brand .mini-pill { width: 34px; height: 20px; }
+    .cf-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; padding: 10px 12px; border-radius: 12px; font-size: 13.5px; font-weight: 600; color: rgba(245,245,247,.64); transition: background 380ms var(--ease-morph), color 380ms var(--ease-morph); }
+    .cf-btn:hover { color: #f5f5f7; background: rgba(255,255,255,.05); }
+    .cf-btn[aria-selected="true"] { color: #fff; background: #1c1c21; }
+    .cf-btn small { font-size: 10.5px; font-weight: 700; color: rgba(245,245,247,.42); }
+    .cf-btn[aria-selected="true"] small { color: #86efac; }
+    .coming-main { position: relative; padding: 30px 34px; display: flex; flex-direction: column; gap: 18px; background: radial-gradient(120% 80% at 100% 0%, #141417 0%, #000 60%); }
+    .cf-pane { display: none; flex-direction: column; gap: 18px; animation: cf-in 520ms var(--ease-spring); }
+    .cf-pane.active { display: flex; }
+    @keyframes cf-in { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+    .cf-status { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(134,239,172,.1); color: #86efac; }
+    .cf-status.soon { background: rgba(253,224,71,.1); color: #fde047; }
+    .cf-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .cf-pane h3 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 28px; letter-spacing: -0.03em; line-height: 1.1; color: #fff; }
+    .cf-pane p { font-size: 15px; color: rgba(245,245,247,.68); max-width: 520px; }
+    .cf-mock { margin-top: auto; border-radius: 16px; background: #0b0b0d; border: 1px solid rgba(255,255,255,.08); padding: 16px; font-size: 13px; color: rgba(245,245,247,.86); display: flex; flex-direction: column; gap: 10px; }
+    .cf-bubble { max-width: 78%; padding: 9px 13px; border-radius: 14px; background: #1c1c21; line-height: 1.45; }
+    .cf-bubble.me { align-self: flex-end; background: #f5f5f7; color: #0a0b0e; }
+    .cf-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px; border-radius: 10px; background: #141417; }
+    .cf-row b { font-weight: 600; color: #fff; }
+    .cf-row span { color: rgba(245,245,247,.5); font-size: 12px; }
+    .cf-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .cf-kpi { padding: 12px; border-radius: 12px; background: #141417; }
+    .cf-kpi strong { display: block; font-size: 20px; color: #fff; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .cf-kpi span { font-size: 11.5px; color: rgba(245,245,247,.5); }
+    .cf-steps { display: flex; flex-direction: column; gap: 6px; }
+    .cf-steps div { display: flex; gap: 10px; align-items: center; }
+    .cf-steps i { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-style: normal; font-size: 11px; background: #1c1c21; color: rgba(245,245,247,.6); flex-shrink: 0; }
+    .cf-steps i.done { background: #16a34a; color: #fff; }
+    .cf-steps i.now { background: #f5f5f7; color: #000; }
+    .coming-foot { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
+    @media (max-width: 760px) {
+      .coming-app { grid-template-columns: 1fr; }
+      .coming-side { flex-direction: row; overflow-x: auto; scrollbar-width: none; padding: 12px; border-right: 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+      .coming-side .win-dots, .coming-brand { display: none; }
+      .cf-btn { flex-shrink: 0; }
+      .cf-btn small { display: none; }
+      .coming-main { padding: 22px 20px; }
+      .cf-kpis { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       1. STICKY NAVBAR + GITHUB @zackdartdev + PROGRESSO DE SCROLL
+       ======================================================================== -->
+  <header class="navbar" id="navbar">
+    <div class="nav-inner">
+      <a href="#hero" class="brand">
+        <span class="mini-pill" aria-hidden="true">
+          <span class="shu-eye"></span>
+          <span class="shu-eye"></span>
+        </span>
+        <span>Shu Island</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navegação principal">
+        <a href="#what-it-does">O que ela faz</a>
+        <a href="#why-shu">Por que a Shu</a>
+        <a href="#make-it-yours">Personalize</a>
+        <a href="#your-pc">Seu PC</a>
+        <a href="#coming">Chegando</a>
+        <a href="#how-it-works">Explorar</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="btn-ghost-pill nav-desktop-only" id="openRateBtn">★ Avaliar a Shu</button>
+
+        <!-- Link direto para o GitHub @zackdartdev (substituindo Discord) -->
+        <a class="icon-circle-btn nav-desktop-only"
+           href="https://github.com/zackdartdev"
+           target="_blank"
+           rel="noopener noreferrer"
+           title="GitHub @zackdartdev"
+           aria-label="GitHub @zackdartdev">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+          </svg>
+        </a>
+
+        <button class="icon-circle-btn nav-desktop-only" title="YouTube" aria-label="YouTube" onclick="showToast('Abrindo canal oficial da Shu Island...')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/>
+          </svg>
+        </button>
+
+        <button class="btn-dark" id="openDownloadNav">↓ Baixar</button>
+        <button class="icon-circle-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu">☰</button>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobileDrawer">
+      <a href="#what-it-does" onclick="toggleMobileDrawer()">O que ela faz</a>
+      <a href="#why-shu" onclick="toggleMobileDrawer()">Por que a Shu</a>
+      <a href="#make-it-yours" onclick="toggleMobileDrawer()">Personalize</a>
+      <a href="#your-pc" onclick="toggleMobileDrawer()">Seu PC</a>
+      <a href="#coming" onclick="toggleMobileDrawer()">Chegando</a>
+      <a href="#how-it-works" onclick="toggleMobileDrawer()">Explorar</a>
+      <a href="#faq" onclick="toggleMobileDrawer()">FAQ</a>
+      <a href="https://github.com/zackdartdev" target="_blank" rel="noopener noreferrer">GitHub @zackdartdev ↗</a>
+      <button style="text-align:left;color:var(--accent-blue);font-weight:600;" onclick="toggleMobileDrawer(); document.getElementById('rateModal').classList.add('open');">★ Avaliar a Shu</button>
+    </div>
+
+    <div class="scroll-progress-bar" id="scrollProgress"></div>
+  </header>
+
+  <main>
+    <!-- ======================================================================
+         2. HERO SECTION + PALCO DO NOTCH DINÂMICO INTERATIVO
+         ====================================================================== -->
+    <section class="hero is-revealed" id="hero" data-reveal-section>
+      <div class="container">
+        <div class="eyebrow" data-reveal-item>Uma assistente de voz para Windows e Mac</div>
+        <h1 data-reveal-item>Conheça a Shu Island.</h1>
+        <p class="hero-sub" data-reveal-item>A Shu vive em um pequeno notch preto no topo da sua tela.</p>
+
+        <div class="hero-cta" data-reveal-item>
+          <button class="btn-dark lg" id="openDownloadHero">⊞ Baixar para Windows</button>
+          <a href="#what-it-does" class="btn-subtle lg">Veja o que ela faz</a>
+        </div>
+
+        <div class="hero-meta" data-reveal-item>Windows · Mac beta · Gratuita para sempre · Voz e IA 100% locais</div>
+        <div class="hero-counter" data-reveal-item>
+          <span class="live-dot"></span>
+          <span><strong id="dlCount">7.870</strong> downloads da Shu Island</span>
+        </div>
+
+        <div class="screen-stage-wrap" data-reveal-item>
+          <div class="screen-frame" id="screenFrame">
+            <div class="wallpaper-arc a1"></div>
+            <div class="wallpaper-arc a2"></div>
+            <div class="wallpaper-arc a3"></div>
+            <div class="wallpaper-arc a4"></div>
+
+            <div class="hint-pill" id="hintPill">↑ Passe o mouse ou clique no notch</div>
+
+            <div class="notch-anchor">
+              <div class="notch-ear left"></div>
+              <div class="notch-ear right"></div>
+
+              <div class="shu-notch" id="shuNotch" data-state="idle">
+                <div class="notch-ambient-glow"></div>
+                <div class="notch-camera-dot"></div>
+
+                <!-- VIEW 1: IDLE -->
+                <div class="notch-view notch-idle-view active" data-view="idle">
+                  <div class="eye-track-wrap" id="heroEyeTrack">
+                    <span class="shu-eye hero-eye"></span>
+                    <span class="shu-eye hero-eye"></span>
+                  </div>
+                </div>
+
+                <!-- VIEW 2: LISTENING -->
+                <div class="notch-view notch-compact-bar" data-view="listening">
+                  <div class="compact-left">
+                    <span class="compact-eyes">
+                      <span class="shu-eye"></span>
+                      <span class="shu-eye"></span>
+                    </span>
+                    <span class="compact-text" id="listeningText">Tocar alguma música</span>
+                  </div>
+                  <div class="eq-bars" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span><span></span>
+                  </div>
+                </div>
+
+                <!-- VIEW 3: TOAST -->
+                <div class="notch-view notch-compact-bar" data-view="toast">
+                  <div class="compact-left">
+                    <span style="font-size:15px;">🔔</span>
+                    <span class="compact-text" id="toastNotchText">Timer definido para 5 minutos.</span>
+                  </div>
+                  <span style="color:#4ade80;font-weight:700;">✓</span>
+                </div>
+
+                <!-- VIEW 4: HOME -->
+                <div class="notch-view notch-expanded-shell" data-view="home">
+                  <div class="notch-toolbar">
+                    <div class="toolbar-group">
+                      <button class="tb-btn active" title="Início" onclick="setNotchState('home')">↖</button>
+                      <button class="tb-btn" title="Comando de voz" onclick="runVoiceSequence('Qual a previsão do tempo amanhã?', 'history')">🎙</button>
+                      <button class="tb-btn" title="Shelf de arquivos" onclick="setNotchState('shelf')">📎</button>
+                    </div>
+                    <div class="toolbar-group">
+                      <span class="notch-clock" data-live-clock>Sáb 28 Nov 23:14</span>
+                      <button class="tb-btn" title="Recolher" onclick="setNotchState('idle')">–</button>
+                      <button class="tb-btn" title="Histórico" onclick="setNotchState('history')">🕒</button>
+                      <button class="tb-btn" title="Grade de apps" onclick="setNotchState('grid')">⊞</button>
+                    </div>
+                  </div>
+                  <div class="notch-home-body">
+                    <div class="home-avatar">
+                      <span class="shu-eye"></span>
+                      <span class="shu-eye"></span>
+                    </div>
+                    <div>
+                      <div class="home-title">Pronta. Diga Hey Shu.</div>
+                      <div class="home-chips">
+                        <button class="n-chip" onclick="runVoiceSequence('Tocar alguma música', 'music')">Tocar música</button>
+                        <button class="n-chip" onclick="runTimerSequence()">Criar timer</button>
+                        <button class="n-chip" onclick="runVoiceSequence('Criar nota rápida', 'note')">Fazer uma nota</button>
+                        <button class="n-chip" onclick="setNotchState('shelf')">Enviar arquivo</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- VIEW 5: MUSIC -->
+                <div class="notch-view notch-expanded-shell" data-view="music">
+                  <div class="notch-toolbar">
+                    <div class="toolbar-group">
+                      <button class="tb-btn" title="Início" onclick="setNotchState('home')">↖</button>
+                      <button class="tb-btn" title="Voz" onclick="runVoiceSequence('Próxima faixa', 'music')">🎙</button>
+                      <button class="tb-btn" title="Shelf" onclick="setNotchState('shelf')">📎</button>
+                    </div>
+                    <div class="toolbar-group">
+                      <span class="notch-clock" data-live-clock>Sáb 28 Nov 23:14</span>
+                      <button class="tb-btn" title="Recolher" onclick="setNotchState('idle')">–</button>
+                      <button class="tb-btn" title="Histórico" onclick="setNotchState('history')">🕒</button>
+                      <button class="tb-btn" title="Grade" onclick="setNotchState('grid')">⊞</button>
+                    </div>
+                  </div>
+                  <div class="music-main">
+                    <div class="album-art">
+                      <svg viewBox="0 0 80 80" width="72" height="72" aria-hidden="true">
+                        <circle cx="40" cy="46" r="17" fill="#fcd34d"/>
+                        <path d="M0 58 Q25 46 46 56 T80 54 L80 80 L0 80 Z" fill="#1e1b4b"/>
+                      </svg>
+                      <span class="album-badge">♪</span>
+                    </div>
+                    <div class="music-info">
+                      <div class="music-title">Paper Sky</div>
+                      <div class="music-artist">Lumen Coast</div>
+                      <div class="music-lyric" id="musicLyric">And send them through the sky</div>
+                    </div>
+                    <div class="music-controls">
+                      <button class="mc-btn" title="Voltar 15s" onclick="seekMusic(-15)">⏮</button>
+                      <button class="mc-btn play" id="musicPlayBtn" title="Pausar/Tocar" onclick="toggleMusicPlay()">❚❚</button>
+                      <button class="mc-btn" title="Avançar 15s" onclick="seekMusic(15)">⏭</button>
+                    </div>
+                  </div>
+                  <div class="music-progress-wrap">
+                    <div class="wave-scrubber" id="waveScrubber" title="Clique para navegar na música">
+                      <svg viewBox="0 0 460 16" preserveAspectRatio="none">
+                        <path d="M0 8 L460 8" stroke="rgba(255,255,255,0.22)" stroke-width="2.5" stroke-linecap="round"/>
+                        <path id="wavePlayed" d="M0 8 Q8 2 16 8 T32 8" fill="none" stroke="#f59e0b" stroke-width="2.8" stroke-linecap="round"/>
+                        <circle id="waveThumb" cx="192" cy="8" r="5" fill="#fff"/>
+                      </svg>
+                    </div>
+                    <div class="music-times">
+                      <span id="musicElapsed">1:02</span>
+                      <span id="musicRemain">-2:31</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- VIEW 6: TIMER -->
+                <div class="notch-view notch-expanded-shell" data-view="timer">
+                  <div class="notch-toolbar">
+                    <div class="toolbar-group">
+                      <button class="tb-btn" title="Início" onclick="setNotchState('home')">↖</button>
+                      <button class="tb-btn" title="Música" onclick="setNotchState('music')">♪</button>
+                      <button class="tb-btn" title="Shelf" onclick="setNotchState('shelf')">📎</button>
+                    </div>
+                    <div class="toolbar-group">
+                      <span class="notch-clock" data-live-clock>Sáb 28 Nov 23:14</span>
+                      <button class="tb-btn" title="Recolher" onclick="setNotchState('idle')">–</button>
+                      <button class="tb-btn" title="Histórico" onclick="setNotchState('history')">🕒</button>
+                      <button class="tb-btn" title="Grade" onclick="setNotchState('grid')">⊞</button>
+                    </div>
+                  </div>
+                  <div class="timer-body">
+                    <div>
+                      <div class="timer-label">Timer de Foco · Shu Island</div>
+                      <div class="timer-digits" id="timerDigits">05:00</div>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                      <button class="n-chip" id="timerToggleBtn" onclick="toggleTimer()">Pausar</button>
+                      <button class="n-chip" onclick="resetTimer()">Reiniciar</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- VIEW 7: NOTE -->
+                <div class="notch-view notch-expanded-shell" data-view="note">
+                  <div class="notch-toolbar">
+                    <div class="toolbar-group">
+                      <button class="tb-btn" title="Início" onclick="setNotchState('home')">↖</button>
+                      <button class="tb-btn" title="Shelf" onclick="setNotchState('shelf')">📎</button>
+                    </div>
+                    <div class="toolbar-group">
+                      <span class="notch-clock" data-live-clock>Sáb 28 Nov 23:14</span>
+                      <button class="tb-btn" title="Recolher" onclick="setNotchState('idle')">–</button>
+                      <button class="tb-btn" title="Grade" onclick="setNotchState('grid')">⊞</button>
+                    </div>
+                  </div>
+                  <div class="note-box">
+                    <textarea class="note-textarea" id="noteInput" aria-label="Nota rápida">• Enviar proposta atualizada antes das 18h&#10;• Revisar animações de transição da Shu Island&#10;• Confirmar reunião de sexta com o time</textarea>
+                    <div class="note-footer">
+                      <span>Salva localmente no seu PC</span>
+                      <button class="n-chip" onclick="saveNotchNote()">Salvar nota ✓</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- VIEW 8: SHELF -->
+                <div class="notch-view notch-expanded-shell" data-view="shelf">
+                  <div class="notch-toolbar">
+                    <div class="toolbar-group">
+                      <button class="tb-btn" title="Início" onclick="setNotchState('home')">↖</button>
+                      <button class="tb-btn active" title="Shelf" onclick="setNotchState('shelf')">📎</button>
+                    </div>
+                    <div class="toolbar-group">
+                      <span class="notch-clock" data-live-clock>Sáb 28 Nov 23:14</span>
+                      <button class="tb-btn" title="Recolher" onclick="setNotchState('idle')">–</button>
+                      <button class="tb-btn" title="Histórico" onclick="setNotchState('history')">🕒</button>
+                      <button class="tb-btn" title="Grade" onclick="setNotchState('grid')">⊞</button>
+                    </div>
+                  </div>
+                  <div class="shelf-body">
+                    <div class="shelf-drop">
+                      <div>
+                        <strong style="font-size:13px;display:block;">Shelf inteligente</strong>
+                        <span style="font-size:11.5px;color:rgba(255,255,255,0.58);">Arraste arquivos ou clique para fixar aqui</span>
+                      </div>
+                      <button class="n-chip" onclick="addSampleShelfFile()">+ Soltar arquivo</button>
+                    </div>
+                    <div class="shelf-files" id="shelfFiles">
+                      <span class="shelf-file-pill">📄 Briefing_Q4.pdf</span>
+                      <span class="shelf-file-pill">🖼 Banner_Hero.png</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- VIEW 9: HISTORY -->
+                <div class="notch-view notch-expanded-shell" data-view="history">
+                  <div class="notch-toolbar">
+                    <div class="toolbar-group">
+                      <button class="tb-btn" title="Início" onclick="setNotchState('home')">↖</button>
+                      <button class="tb-btn" title="Shelf" onclick="setNotchState('shelf')">📎</button>
+                    </div>
+                    <div class="toolbar-group">
+                      <span class="notch-clock" data-live-clock>Sáb 28 Nov 23:14</span>
+                      <button class="tb-btn" title="Recolher" onclick="setNotchState('idle')">–</button>
+                      <button class="tb-btn active" title="Histórico" onclick="setNotchState('history')">🕒</button>
+                      <button class="tb-btn" title="Grade" onclick="setNotchState('grid')">⊞</button>
+                    </div>
+                  </div>
+                  <div style="font-size:12.5px;font-weight:700;text-align:left;margin-bottom:8px;color:rgba(255,255,255,0.7);">Histórico</div>
+                  <div class="history-list">
+                    <div class="history-row" onclick="runVoiceSequence('Tocar alguma música', 'music')">
+                      <span>Tocar alguma música</span>
+                      <span>Agora</span>
+                    </div>
+                    <div class="history-row" onclick="runTimerSequence()">
+                      <span>Timer de 5 minutos</span>
+                      <span>09:12</span>
+                    </div>
+                    <div class="history-row" onclick="setNotchState('teleprompter')">
+                      <span>Abrir Teleprompter</span>
+                      <span>Ontem</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- VIEW 10: APP GRID -->
+                <div class="notch-view notch-expanded-shell" data-view="grid">
+                  <div class="notch-toolbar">
+                    <div class="toolbar-group">
+                      <button class="tb-btn" title="Início" onclick="setNotchState('home')">↖</button>
+                      <button class="tb-btn" title="Shelf" onclick="setNotchState('shelf')">📎</button>
+                    </div>
+                    <div class="toolbar-group">
+                      <span class="notch-clock" data-live-clock>Sáb 28 Nov 23:14</span>
+                      <button class="tb-btn" title="Recolher" onclick="setNotchState('idle')">–</button>
+                      <button class="tb-btn" title="Histórico" onclick="setNotchState('history')">🕒</button>
+                      <button class="tb-btn active" title="Grade" onclick="setNotchState('grid')">⊞</button>
+                    </div>
+                  </div>
+                  <div class="notch-grid">
+                    <button class="grid-tile" onclick="setNotchState('history')"><span>🕒</span>Histórico</button>
+                    <button class="grid-tile" onclick="setNotchState('note')"><span>✎</span>Nova nota</button>
+                    <button class="grid-tile" onclick="setNotchState('teleprompter')"><span>☰</span>Teleprompter</button>
+                    <button class="grid-tile" onclick="setNotchState('home')"><span>✦</span>O que ela faz</button>
+                    <button class="grid-tile" onclick="setNotchState('music')"><span>♪</span>Música</button>
+                    <button class="grid-tile" onclick="setNotchState('timer')"><span>⏱</span>Timer</button>
+                    <button class="grid-tile" onclick="setNotchState('shelf')"><span>📎</span>Shelf</button>
+                    <button class="grid-tile" onclick="setNotchState('system')"><span>✓</span>Check PC</button>
+                    <button class="grid-tile" onclick="showToast('100% local — nenhum dado sai do seu PC.')"><span>🛡</span>Privacidade</button>
+                    <button class="grid-tile" onclick="showToast('Abra uma issue em github.com/zackdartdev!')"><span>⚑</span>Reportar</button>
+                    <button class="grid-tile" onclick="document.getElementById('make-it-yours').scrollIntoView({behavior:'smooth'})"><span>⚙</span>Ajustes</button>
+                    <button class="grid-tile danger" onclick="setNotchState('idle')"><span>⏻</span>Recolher</button>
+                  </div>
+                </div>
+
+                <!-- VIEW 11: TELEPROMPTER -->
+                <div class="notch-view notch-expanded-shell" data-view="teleprompter">
+                  <div class="notch-toolbar">
+                    <div class="toolbar-group">
+                      <button class="tb-btn" title="Voltar" onclick="setNotchState('grid')">←</button>
+                      <span style="font-size:12px;font-weight:600;margin-left:4px;">Teleprompter ao vivo</span>
+                    </div>
+                    <div class="toolbar-group">
+                      <button class="n-chip" style="padding:4px 10px;font-size:11px;" id="telePauseBtn" onclick="toggleTeleprompter()">Pausar</button>
+                      <button class="tb-btn" title="Recolher" onclick="setNotchState('idle')">–</button>
+                    </div>
+                  </div>
+                  <div class="tele-window">
+                    <div class="tele-track" id="teleTrack">
+                      Olá pessoal, hoje eu quero mostrar como a Shu Island transforma o topo da sua tela em uma central silenciosa de produtividade.<br><br>
+                      Enquanto você fala olhando direto para a câmera, o texto desliza suavemente dentro do notch — sem perder o contato visual.<br><br>
+                      Tudo roda localmente no seu computador, com zero assinaturas e privacidade total.
+                    </div>
+                  </div>
+                </div>
+
+                <!-- VIEW 12: SYSTEM CHECK -->
+                <div class="notch-view notch-expanded-shell" data-view="system">
+                  <div class="notch-toolbar">
+                    <div class="toolbar-group">
+                      <button class="tb-btn" title="Voltar" onclick="setNotchState('grid')">←</button>
+                      <span style="font-size:12px;font-weight:600;margin-left:4px;">Check do Sistema</span>
+                    </div>
+                    <div class="toolbar-group">
+                      <button class="tb-btn" title="Recolher" onclick="setNotchState('idle')">–</button>
+                    </div>
+                  </div>
+                  <div class="sys-grid">
+                    <div class="sys-card">
+                      <small>Motor Whisper Local</small>
+                      <strong>Ativo · PT-BR e EN</strong>
+                    </div>
+                    <div class="sys-card">
+                      <small>Latência de Voz</small>
+                      <strong>42 ms (Offline)</strong>
+                    </div>
+                    <div class="sys-card">
+                      <small>Consumo em Idle</small>
+                      <strong>0.3% CPU · 78 MB</strong>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <div class="screen-fade-bottom"></div>
+          </div>
+
+          <div class="hero-demo-pills" id="heroDemoPills">
+            <button class="demo-pill-btn active" data-target="idle">Repouso</button>
+            <button class="demo-pill-btn" data-target="home">Painel</button>
+            <button class="demo-pill-btn" data-target="music">Música + Letras</button>
+            <button class="demo-pill-btn" data-target="timer">Timer</button>
+            <button class="demo-pill-btn" data-target="shelf">Shelf</button>
+            <button class="demo-pill-btn" data-target="history">Histórico</button>
+            <button class="demo-pill-btn" data-target="grid">Grade</button>
+            <button class="demo-pill-btn" data-target="teleprompter">Teleprompter</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         3. APPS MARQUEE (POPULADO COM SVGs OFICIAIS INLINE E CORES EXATAS)
+         ====================================================================== -->
+    <section class="marquee-section" data-reveal-section>
+      <div class="marquee-label" data-reveal-item>Funciona nos apps que você já usa</div>
+      <div class="marquee-mask" data-reveal-item>
+        <div class="marquee-track" id="marqueeTrack">
+          <!-- Renderizado instantaneamente via inline SVG brand map + fallback estático -->
+          <div class="app-chip"><span class="brand-icon"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="3" fill="#2B579A"/><text x="12" y="16" text-anchor="middle" fill="#fff" font-size="11" font-weight="800" font-family="Inter,sans-serif">W</text></svg></span>Word</div>
+          <div class="app-chip"><span class="brand-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="#fff" stroke="#111" stroke-width="1.8"/><path d="M8.5 16.5V7.5L15.5 16.5V7.5" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Notion</div>
+          <div class="app-chip"><span class="brand-icon"><svg viewBox="0 0 24 24"><path d="M17.5 2L22 4.3v15.4L17.5 22 7.2 13.7 3.8 16.3 2 15.1V8.9l1.8-1.2 3.4 2.6L17.5 2z" fill="#007ACC"/><path d="M17.5 6.8L11.2 12l6.3 5.2V6.8z" fill="#fff"/></svg></span>VS Code</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         4. "NOVO NA 0.5.0" — BENTO GRID (9 CARDS)
+         ====================================================================== -->
+    <section class="pad" id="what-it-does" data-reveal-section>
+      <div class="container">
+        <div class="section-head" data-reveal-item>
+          <div class="eyebrow">Novo na 1.2</div>
+          <h2>Mais no notch, e agora no Mac.</h2>
+          <p>Continua gratuita. Continua 100% no seu computador.</p>
+        </div>
+
+        <div class="bento-9">
+          <div class="bento-card" data-reveal-item>
+            <h3>Widgets</h3>
+            <p>Outros fusos horários, sua lista de tarefas, bateria e previsão do tempo direto dentro do notch.</p>
+          </div>
+          <div class="bento-card" data-reveal-item>
+            <h3>Controles <span class="soon-tag">Em breve</span></h3>
+            <p>Volume, brilho, Wi-Fi, Bluetooth, luz noturna e bloqueio rápido com um único toque.</p>
+          </div>
+          <div class="bento-card" data-reveal-item>
+            <h3>Seus apps</h3>
+            <p>Fixe até oito apps favoritos no notch. Um clique ou comando de voz abre qualquer um deles.</p>
+          </div>
+          <div class="bento-card" data-reveal-item>
+            <h3>Uma Shelf que lembra</h3>
+            <p>O que você copia fica ao lado dos arquivos soltos no notch. Clique para reutilizar quando precisar.</p>
+          </div>
+          <div class="bento-card" data-reveal-item>
+            <h3>Player de música mais rico</h3>
+            <p>Absorve as cores da capa do álbum com brilho ambiente e barra ondulada interativa. Letras sincronizadas em breve.</p>
+          </div>
+          <div class="bento-card" data-reveal-item>
+            <h3>Visual sob medida</h3>
+            <p>Escolha o formato do notch, a cor dos olhos e o comportamento das animações nos ajustes.</p>
+          </div>
+          <div class="bento-card" data-reveal-item>
+            <h3>Fala português e inglês</h3>
+            <p>Ditado em PT-BR e inglês com Whisper local, com limpeza automática de vícios de linguagem. Tudo sem nuvem.</p>
+          </div>
+          <div class="bento-card" data-reveal-item>
+            <h3>Imagens por voz <span class="soon-tag">Em breve</span></h3>
+            <p>Solte uma imagem no notch e diga "Deixe menor" ou "Converta para PNG" em segundos.</p>
+          </div>
+          <div class="bento-card" data-reveal-item>
+            <h3>Agora no Mac <span class="soon-tag">Beta</span></h3>
+            <p>Beta experimental para Apple Silicon, com o mesmo visual fluido do Windows. Ainda sem assinatura da Apple.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         4B. TRÊS FORMAS DE USAR A SHU
+         ====================================================================== -->
+    <section class="pad" style="padding-top:16px;" data-reveal-section>
+      <div class="container">
+        <div class="pillars-grid">
+          <div class="pillar-card" data-reveal-item>
+            <div class="pillar-preview">
+              <div style="background:#050507;color:#fff;padding:10px 14px;border-radius:14px;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;">
+                <span>✦ Abrir Spotify e ajustar volume</span>
+                <span style="color:#4ade80;">✓</span>
+              </div>
+            </div>
+            <h3>Diga <span class="kbd-pill">Hey Shu</span> ou toque 2x em <span class="kbd-pill">Ctrl Dir</span></h3>
+            <p>Abre apps enquanto você fala, cria timers, reduz o volume e localiza arquivos instantaneamente.</p>
+          </div>
+
+          <div class="pillar-card" data-reveal-item>
+            <div class="pillar-preview">
+              <div style="font-size:12px;color:#868c98;text-decoration:line-through;margin-bottom:6px;">"tipo, na verdade, faz disso uma lista..."</div>
+              <div style="font-size:13px;font-weight:600;color:#0a0b0e;">• Revisar cronograma<br>• Publicar versão 1.2</div>
+            </div>
+            <h3>Segure <span class="kbd-pill">Ctrl Dir</span> e fale</h3>
+            <p>Remove vícios de linguagem, corrige pausas e transforma "tópico" em lista formatada localmente.</p>
+          </div>
+
+          <div class="pillar-card" data-reveal-item>
+            <div class="pillar-preview">
+              <div style="font-size:12.5px;color:#0a0b0e;background:#fff;padding:10px 12px;border-radius:10px;border:1px solid rgba(0,0,0,0.06);">
+                "Oi Marina, segue o resumo da reunião com os próximos passos combinados."
+              </div>
+            </div>
+            <h3>Toque na <span class="kbd-pill">caneta</span> ou diga <span class="kbd-pill">escreva...</span></h3>
+            <p>Notas, respostas, e-mails e textos redigidos por IA rodando diretamente no seu computador.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         5. RECIBOS — VOCÊ NÃO DEVERIA PAGAR PARA DITAR
+         ====================================================================== -->
+    <section class="pad" id="why-shu" data-reveal-section>
+      <div class="container">
+        <div class="receipt-split">
+          <div class="receipt-copy" data-reveal-item>
+            <div class="eyebrow">Ainda pagando para falar com seu PC?</div>
+            <h2>Você não deveria pagar para ditar.</h2>
+            <p>Ferramentas pagas de ditado na nuvem cobram mais de $144 por ano e travam o plano gratuito em 2.000 palavras por semana. O ditado da Shu Island é gratuito, sem limite de palavras e roda no seu próprio computador — o que você fala nunca sai da sua máquina.</p>
+            <a href="#how-it-works" class="btn-subtle lg">Veja como funciona →</a>
+          </div>
+
+          <div class="receipts-stage" data-reveal-item>
+            <div class="receipt-paper old">
+              <span class="stamp-cancelled">CANCELADO</span>
+              <div class="receipt-header">DITADO NA NUVEM</div>
+              <div class="receipt-row"><span>ASSINATURA</span><span>$144.00</span></div>
+              <div class="receipt-row"><span>PLANO GRÁTIS</span><span>2.000/sem</span></div>
+              <div class="receipt-row"><span>RODA EM</span><span>NUVEM</span></div>
+              <div class="receipt-total"><span>TOTAL</span><span>$144.00/ANO</span></div>
+            </div>
+
+            <div class="receipt-paper shu">
+              <div class="receipt-header" style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+                <span class="mini-pill"><span class="shu-eye"></span><span class="shu-eye"></span></span>
+                <span>SHU ISLAND</span>
+              </div>
+              <div class="receipt-row"><span>DITADO</span><span>R$ 0,00</span></div>
+              <div class="receipt-row"><span>LIMITE</span><span>ILIMITADO</span></div>
+              <div class="receipt-row"><span>RODA EM</span><span>SEU PC</span></div>
+              <div class="receipt-total"><span>TOTAL</span><span>R$ 0,00</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         6. SIMULADOR UNIVERSAL DE DITADO ("ELA DIGITA ONDE VOCÊ ESTIVER")
+         ====================================================================== -->
+    <section class="pad" data-reveal-section>
+      <div class="container">
+        <div class="section-head" data-reveal-item>
+          <div class="eyebrow">Ditado universal</div>
+          <h2>Ela digita onde você estiver.</h2>
+          <p>Alterne entre os aplicativos abaixo para ver a Shu Island transcrevendo em tempo real em qualquer campo de texto.</p>
+        </div>
+
+        <div class="dictation-shell" data-reveal-item>
+          <div class="app-tabs-wrap">
+            <div class="app-tabs" id="simTabs">
+              <button class="app-tab-btn active" data-app="outlook"><span class="brand-icon sm" data-brand-slot="outlook"></span>Outlook</button>
+              <button class="app-tab-btn" data-app="word"><span class="brand-icon sm" data-brand-slot="word"></span>Word</button>
+              <button class="app-tab-btn" data-app="vscode"><span class="brand-icon sm" data-brand-slot="vscode"></span>VS Code</button>
+              <button class="app-tab-btn" data-app="discord"><span class="brand-icon sm" data-brand-slot="discord"></span>Discord</button>
+              <button class="app-tab-btn" data-app="chrome"><span class="brand-icon sm" data-brand-slot="chrome"></span>Chrome</button>
+            </div>
+          </div>
+
+          <div class="sim-window-frame">
+            <div class="sim-mini-notch">
+              <span class="compact-eyes"><span class="shu-eye"></span><span class="shu-eye"></span></span>
+              <span>Ditando localmente...</span>
+            </div>
+
+            <div class="sim-app-card" id="simAppCard">
+              <div class="sim-topbar">
+                <div class="sim-topbar-title">
+                  <span class="brand-icon sm" id="simTopbarIcon"></span>
+                  <span id="simWinTitle">Nova mensagem — Outlook</span>
+                </div>
+                <span style="opacity:0.55;font-size:11.5px;">Shu Dictation · PT-BR</span>
+              </div>
+              <div class="sim-body">
+                <div class="sim-meta-row" id="simMetaRow">Para: Marina Costa · Assunto: Notas de lançamento</div>
+                <div id="simTypedOutput"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         7. TABELA DE PRIVACIDADE + COMPARATIVO 5-EM-1
+         ====================================================================== -->
+    <section class="pad" data-reveal-section>
+      <div class="container">
+        <div class="section-head" data-reveal-item>
+          <div class="eyebrow">Gratuita para sempre</div>
+          <h2>Ditado que nunca sai do seu PC.</h2>
+          <p>A maioria dos apps envia sua voz para servidores externos e cobra mensalidade. A Shu faz tudo na sua máquina, em português e inglês, até com o Wi-Fi desligado.</p>
+        </div>
+
+        <div class="compare-card" data-reveal-item>
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>Critério</th>
+                <th>
+                  <span style="display:inline-flex;align-items:center;gap:8px;">
+                    <span class="mini-pill" style="width:30px;height:18px;"><span class="shu-eye" style="width:4px;height:6px;"></span><span class="shu-eye" style="width:4px;height:6px;"></span></span>
+                    Shu Island · No seu PC
+                  </span>
+                </th>
+                <th>Ditado na nuvem</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Sua voz</td>
+                <td>Convertida em texto direto no seu PC. Nunca sai da sua máquina.</td>
+                <td>Enviada para servidores externos para transcrição.</td>
+              </tr>
+              <tr>
+                <td>Sem internet</td>
+                <td>Continua funcionando perfeitamente em aviões, viagens ou offline.</td>
+                <td>Para de funcionar imediatamente.</td>
+              </tr>
+              <tr>
+                <td>Idiomas</td>
+                <td>PT-BR e inglês testados. O Whisper local entende dezenas de outros idiomas.</td>
+                <td>Processados remotamente em nuvem.</td>
+              </tr>
+              <tr>
+                <td>Polimento</td>
+                <td>Remove hesitações, corrige repetições e pontua localmente.</td>
+                <td>Depende de APIs externas pagas.</td>
+              </tr>
+              <tr>
+                <td>Privacidade</td>
+                <td>Zero vazamento: não existe cópia dos seus áudios fora do disco.</td>
+                <td>Armazenados sob políticas de terceiros.</td>
+              </tr>
+              <tr>
+                <td>Preço</td>
+                <td>Gratuita para sempre. Sem limite de palavras.</td>
+                <td>Assinatura mensal ou teto semanal rígido.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="pad" style="padding-top:20px;" data-reveal-section>
+      <div class="container">
+        <div class="section-head" data-reveal-item>
+          <div class="eyebrow">Tudo em um só lugar</div>
+          <h2>Cinco ferramentas. Um único notch.</h2>
+        </div>
+
+        <div class="value-list" data-reveal-item>
+          <div class="value-row">
+            <strong>Um teleprompter no topo da tela</strong>
+            <span style="color:var(--ink-3);">PromptSmart Starter</span>
+            <span style="color:var(--ink-2);">$99.99/ano</span>
+            <span class="badge-included">Incluído</span>
+          </div>
+          <div class="value-row">
+            <strong>Lembretes, notas e timer de foco</strong>
+            <span style="color:var(--ink-3);">TickTick Premium</span>
+            <span style="color:var(--ink-2);">$35.99/ano</span>
+            <span class="badge-included">Incluído</span>
+          </div>
+          <div class="value-row">
+            <strong>Letras sincronizadas na tela</strong>
+            <span style="color:var(--ink-3);">Lyricify</span>
+            <span style="color:var(--ink-2);">$5.99</span>
+            <span class="badge-included">Incluído</span>
+          </div>
+          <div class="value-row">
+            <strong>Ditado por voz ilimitado com IA</strong>
+            <span style="color:var(--ink-3);">Cloud Dictation Pro</span>
+            <span style="color:var(--ink-2);">$144.00/ano</span>
+            <span class="badge-included">Incluído</span>
+          </div>
+          <div class="value-row total-shu">
+            <div>
+              <strong style="font-size:17px;">Shu Island</strong>
+              <div style="font-size:12.5px;color:var(--ink-2);">Versão gratuita para sempre · Roda no seu PC</div>
+            </div>
+            <span></span>
+            <span></span>
+            <strong style="font-size:26px;color:var(--green);text-align:right;">R$ 0</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         8. PERSONALIZADOR GLOBAL DE COR DOS OLHOS (#make-it-yours)
+         ====================================================================== -->
+    <section class="pad eye-customizer" id="make-it-yours" data-reveal-section>
+      <div class="container">
+        <div class="section-head" data-reveal-item>
+          <div class="eyebrow">Deixe com a sua cara</div>
+          <h2>Um notch preto.<br />Sua escolha de olhos.</h2>
+          <p>Escolha uma das sete cores abaixo e veja os olhos da Shu Island mudarem suavemente em toda a página.</p>
+        </div>
+
+        <div class="giant-notch-stage" data-reveal-item>
+          <div class="giant-notch" id="giantNotchPreview">
+            <span class="shu-eye"></span>
+            <span class="shu-eye"></span>
+          </div>
+          <div class="eye-color-tag">
+            <span class="swatch-dot-mini"></span>
+            <span>Olhos · <strong id="eyeColorName">Branco</strong></span>
+          </div>
+        </div>
+
+        <div class="swatch-row" id="swatchRow" data-reveal-item>
+          <button class="swatch-btn active" aria-label="Branco" data-name="Branco" data-color="#ffffff" data-glow="rgba(255,255,255,0.45)" style="background:#ffffff;"></button>
+          <button class="swatch-btn" aria-label="Azul" data-name="Azul" data-color="#38bdf8" data-glow="rgba(56,189,248,0.62)" style="background:#38bdf8;"></button>
+          <button class="swatch-btn" aria-label="Verde" data-name="Verde" data-color="#22c55e" data-glow="rgba(34,197,94,0.62)" style="background:#22c55e;"></button>
+          <button class="swatch-btn" aria-label="Vermelho" data-name="Vermelho" data-color="#f43f5e" data-glow="rgba(244,63,94,0.62)" style="background:#f43f5e;"></button>
+          <button class="swatch-btn" aria-label="Laranja" data-name="Laranja" data-color="#f97316" data-glow="rgba(249,115,22,0.62)" style="background:#f97316;"></button>
+          <button class="swatch-btn" aria-label="Rosa" data-name="Rosa" data-color="#ec4899" data-glow="rgba(236,72,153,0.62)" style="background:#ec4899;"></button>
+          <button class="swatch-btn" aria-label="Roxo" data-name="Roxo" data-color="#a855f7" data-glow="rgba(168,85,247,0.65)" style="background:#a855f7;"></button>
+        </div>
+
+        <p style="font-size:13.5px;color:var(--ink-3);" data-reveal-item>O notch continua sempre preto e discreto. Troque a cor dos olhos quando quiser nos Ajustes.</p>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         9. SHOWCASE INTERATIVO DE 8 PASSOS (#how-it-works)
+         ====================================================================== -->
+    <section class="pad" id="how-it-works" data-reveal-section>
+      <div class="container">
+        <div class="section-head" data-reveal-item>
+          <div class="eyebrow">Como funciona</div>
+          <h2>Tudo acontece no notch.</h2>
+          <p>A Shu permanece discreta no topo da tela e se expande apenas o necessário — ou flutua livremente quando você preferir.</p>
+        </div>
+
+        <div class="how-grid">
+          <div data-reveal-item>
+            <div class="how-screen">
+              <div class="wallpaper-arc a2" style="opacity:0.45;"></div>
+              <div class="wallpaper-arc a4" style="opacity:0.5;"></div>
+
+              <div class="how-notch" id="howNotch">
+                <span class="compact-eyes"><span class="shu-eye"></span><span class="shu-eye"></span></span>
+                <span id="howNotchText">Me lembre de ligar para a mãe às 18h</span>
+              </div>
+
+              <div class="how-taskbar">
+                <span>⊞</span>
+                <span>Pesquisar</span>
+                <span>●</span>
+                <span>●</span>
+                <span>●</span>
+              </div>
+            </div>
+
+            <div class="how-controls">
+              <button class="btn-ghost-pill" id="prevStepBtn">← Anterior</button>
+              <div class="how-progress-track">
+                <div class="how-progress-fill" id="howProgressFill"></div>
+              </div>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-3);" id="howStepCounter">01 / 08</span>
+              <button class="btn-ghost-pill" id="nextStepBtn">Próximo →</button>
+            </div>
+          </div>
+
+          <div class="steps-list" id="stepsList" data-reveal-item>
+            <button class="step-item active" data-step="0">
+              <div class="step-num">01</div>
+              <h4>Apenas diga "Hey Shu"</h4>
+              <p>Ou toque duas vezes no Ctrl Direito. Suas palavras aparecem no notch em tempo real.</p>
+            </button>
+            <button class="step-item" data-step="1">
+              <div class="step-num">02</div>
+              <h4>Trabalhando nisso. Feito.</h4>
+              <p>Tarefas rápidas acontecem sem roubar o foco da janela em que você está.</p>
+            </button>
+            <button class="step-item" data-step="2">
+              <div class="step-num">03</div>
+              <h4>Mantenha seu PC acordado</h4>
+              <p>Peça para a Shu impedir o bloqueio de tela durante apresentações ou downloads.</p>
+            </button>
+            <button class="step-item" data-step="3">
+              <div class="step-num">04</div>
+              <h4>Tocando agora com letras</h4>
+              <p>Acompanhe capa, progresso e letras sincronizadas sem abrir o player.</p>
+            </button>
+            <button class="step-item" data-step="4">
+              <div class="step-num">05</div>
+              <h4>Inicie um cronômetro</h4>
+              <p>Contagem progressiva ou regressiva limpa e sempre visível no topo.</p>
+            </button>
+            <button class="step-item" data-step="5">
+              <div class="step-num">06</div>
+              <h4>Lembrete gentil de água</h4>
+              <p>Pequenos avisos discretos de hidratação e postura durante longas sessões.</p>
+            </button>
+            <button class="step-item" data-step="6">
+              <div class="step-num">07</div>
+              <h4>Shelf inteligente de arquivos</h4>
+              <p>Guarde PDFs, prints e trechos copiados prontos para arrastar para outro app.</p>
+            </button>
+            <button class="step-item" data-step="7">
+              <div class="step-num">08</div>
+              <h4>Modo flutuante destacado</h4>
+              <p>Destaque a Shu Island do topo e posicione como uma cápsula flutuante onde quiser.</p>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         10. SEU PC — CALCULADORA DE COMPATIBILIDADE (#your-pc)
+         ====================================================================== -->
+    <section class="pad" id="your-pc" data-reveal-section>
+      <div class="container">
+        <div class="section-head" data-reveal-item>
+          <div class="eyebrow">Requisitos e desempenho</div>
+          <h2>Feita para rodar no seu PC.</h2>
+          <p>O download é leve. A Shu escolhe o modelo certo para o seu PC na primeira abertura, e você pode trocar quando quiser. Simule abaixo.</p>
+        </div>
+
+        <div class="pc-summary-3">
+          <div class="pc-box" data-reveal-item>
+            <h4>Necessário</h4>
+            <p>Windows 10/11 64-bit ou macOS com chip Apple Silicon. Reserve cerca de 4 GB livres para instalação e atualizações.</p>
+          </div>
+          <div class="pc-box" data-reveal-item>
+            <h4>Memória</h4>
+            <p>8 GB de RAM é o ponto de partida; 16 GB ou mais garante máxima folga para rodar modelos locais em segundo plano.</p>
+          </div>
+          <div class="pc-box" data-reveal-item>
+            <h4>Sem GPU obrigatória</h4>
+            <p>O reconhecimento de voz padrão roda direto na CPU. Com placa dedicada ou gráficos integrados modernos, as respostas aceleram ainda mais.</p>
+          </div>
+        </div>
+
+        <div class="pc-calc-card" data-reveal-item>
+          <div>
+            <div class="slider-block">
+              <div class="slider-label">
+                <span>Memória RAM do sistema</span>
+                <span id="ramDisplay">16 GB</span>
+              </div>
+              <div class="spec-pills" id="ramPills">
+                <button class="spec-pill" data-ram="4">4 GB</button>
+                <button class="spec-pill" data-ram="8">8 GB</button>
+                <button class="spec-pill active" data-ram="16">16 GB</button>
+                <button class="spec-pill" data-ram="32">32 GB</button>
+                <button class="spec-pill" data-ram="64">64 GB</button>
+              </div>
+            </div>
+
+            <div class="slider-block" style="margin-bottom:0;">
+              <div class="slider-label">
+                <span>Placa de vídeo (VRAM)</span>
+                <span id="gpuDisplay">Integrada</span>
+              </div>
+              <div class="spec-pills" id="gpuPills">
+                <button class="spec-pill active" data-gpu="0">Integrada</button>
+                <button class="spec-pill" data-gpu="6">6 GB</button>
+                <button class="spec-pill" data-gpu="8">8 GB</button>
+                <button class="spec-pill" data-gpu="12">12 GB</button>
+                <button class="spec-pill" data-gpu="24">24 GB+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="model-cards" id="modelCards"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         CHEGANDO NA SHU — MINI APP
+    ====================================================================== -->
+    <section class="pad" id="coming" data-reveal-section>
+      <div class="container">
+        <div class="section-head" data-reveal-item>
+          <div class="eyebrow">Chegando na 1.2</div>
+          <h2>O que a Shu está aprendendo.</h2>
+          <p>Uma prévia do ShuStudio com o que estamos construindo agora. Clique para explorar.</p>
+        </div>
+        <div class="coming-app" data-reveal-item>
+          <div class="coming-side" role="tablist" aria-label="Recursos que estão chegando">
+            <div class="win-dots"><i></i><i></i><i></i></div>
+            <div class="coming-brand"><span class="mini-pill"><span class="shu-eye"></span><span class="shu-eye"></span></span>ShuStudio</div>
+            <button class="cf-btn" role="tab" id="cft-chat" aria-controls="cfp-chat" aria-selected="true" data-cf="chat">Shu Chat<small>Em desenvolvimento</small></button>
+<button class="cf-btn" role="tab" id="cft-pc" aria-controls="cfp-pc" aria-selected="false" data-cf="pc">Uso do computador<small>Experimental</small></button>
+<button class="cf-btn" role="tab" id="cft-drop" aria-controls="cfp-drop" aria-selected="false" data-cf="drop">ShuDrop e Shu Mobile<small>Em desenvolvimento</small></button>
+<button class="cf-btn" role="tab" id="cft-studio" aria-controls="cfp-studio" aria-selected="false" data-cf="studio">ShuStudio<small>Em desenvolvimento</small></button>
+<button class="cf-btn" role="tab" id="cft-reports" aria-controls="cfp-reports" aria-selected="false" data-cf="reports">Relatórios<small>Em breve</small></button>
+<button class="cf-btn" role="tab" id="cft-connect" aria-controls="cfp-connect" aria-selected="false" data-cf="connect">Integrações e MCP<small>Em breve</small></button>
+<button class="cf-btn" role="tab" id="cft-docs" aria-controls="cfp-docs" aria-selected="false" data-cf="docs">Pergunte aos seus documentos<small>Em breve</small></button>
+<button class="cf-btn" role="tab" id="cft-more" aria-controls="cfp-more" aria-selected="false" data-cf="more">Tela, reuniões e seleção<small>Em breve</small></button>
+          </div>
+          <div class="coming-main">
+            <div class="cf-pane active" role="tabpanel" id="cfp-chat" aria-labelledby="cft-chat"><span class="cf-status">Em desenvolvimento</span><h3>Uma conversa de verdade, no seu PC.</h3><p>Janela de chat dedicada com respostas em tempo real do modelo local, arquivos e prints anexados, histórico salvo no computador e modo de raciocínio que você liga e desliga.</p><div class="cf-mock"><div class="cf-bubble me">Resume esse PDF e cria 3 tarefas pra semana</div><div class="cf-bubble">Pronto. O contrato vence dia 12. Criei: revisar cláusula 4, enviar proposta, marcar reunião com a Ana.</div></div></div>
+<div class="cf-pane" role="tabpanel" id="cfp-pc" aria-labelledby="cft-pc"><span class="cf-status">Experimental</span><h3>Ela mexe nos apps por você.</h3><p>Peça e a Shu clica, digita e navega no Windows usando a acessibilidade do sistema. Uma borda mostra quando ela está no controle, Esc para tudo na hora, e ela sempre pergunta antes de enviar, comprar ou apagar.</p><div class="cf-mock"><div class="cf-steps"><div><i class="done">✓</i>Abrir o Excel</div><div><i class="done">✓</i>Selecionar a planilha Vendas</div><div><i class="now">3</i>Criar gráfico de colunas</div><div><i>4</i>Salvar como PDF</div></div></div></div>
+<div class="cf-pane" role="tabpanel" id="cfp-drop" aria-labelledby="cft-drop"><span class="cf-status">Em desenvolvimento</span><h3>Do celular para o PC, sem nuvem.</h3><p>Mande arquivos e textos entre o celular e o computador pela sua rede Wi-Fi. O que você cola no celular cai direto no ShuDrop e na área de transferência. O app do celular também controla música, volume e a própria Shu.</p><div class="cf-mock"><div class="cf-row"><b>foto_recibo.jpg</b><span>Celular → PC · 2,1 MB</span></div><div class="cf-row"><b>"Endereço: Rua das Flores, 120"</b><span>Colado no PC</span></div><div class="cf-row"><b>relatorio_semana.pdf</b><span>PC → Celular</span></div></div></div>
+<div class="cf-pane" role="tabpanel" id="cfp-studio" aria-labelledby="cft-studio"><span class="cf-status">Em desenvolvimento</span><h3>O painel de controle da Shu.</h3><p>Dashboard com o seu dia e a saúde do PC, temas (preto AMOLED, grafite e claro), modelos, atalhos, integrações, memória e privacidade num só lugar.</p><div class="cf-mock"><div class="cf-kpis"><div class="cf-kpi"><strong>4</strong><span>compromissos hoje</span></div><div class="cf-kpi"><strong>38%</strong><span>uso de RAM</span></div><div class="cf-kpi"><strong>Qwen3 4B</strong><span>modelo ativo</span></div></div></div></div>
+<div class="cf-pane" role="tabpanel" id="cfp-reports" aria-labelledby="cft-reports"><span class="cf-status soon">Em breve</span><h3>Peça um relatório de qualquer coisa.</h3><p>"Relatório da minha semana", "resumo desta pasta", "saúde do PC". A Shu junta seus dados locais e as integrações conectadas e entrega em Markdown, PDF ou HTML.</p><div class="cf-mock"><div class="cf-row"><b>Minha semana · 23 a 29 nov</b><span>PDF · 2 páginas</span></div><div class="cf-row"><b>Saúde do Galaxy Book</b><span>HTML</span></div></div></div>
+<div class="cf-pane" role="tabpanel" id="cfp-connect" aria-labelledby="cft-connect"><span class="cf-status soon">Em breve</span><h3>Conecte a Shu a tudo que você usa.</h3><p>Google Agenda, Tarefas e Drive, Notion, pastas e cofres do Obsidian. E qualquer servidor MCP vira uma ferramenta da Shu. Tudo opcional: o núcleo continua 100% offline.</p><div class="cf-mock"><div class="cf-row"><b>Google Agenda</b><span>Conectado</span></div><div class="cf-row"><b>Obsidian · Notas</b><span>Pasta local</span></div><div class="cf-row"><b>Servidor MCP · GitHub</b><span>Perguntar antes</span></div></div></div>
+<div class="cf-pane" role="tabpanel" id="cfp-docs" aria-labelledby="cft-docs"><span class="cf-status soon">Em breve</span><h3>Respostas com a fonte, sem upload.</h3><p>Escolha pastas e a Shu indexa seus arquivos no próprio PC. Pergunte qualquer coisa e ela responde citando de qual documento tirou.</p><div class="cf-mock"><div class="cf-bubble me">Qual o prazo de entrega no contrato da Atlas?</div><div class="cf-bubble">30 dias após a assinatura. Fonte: Contrato_Atlas.pdf, página 3.</div></div></div>
+<div class="cf-pane" role="tabpanel" id="cfp-more" aria-labelledby="cft-more"><span class="cf-status soon">Em breve</span><h3>Os atalhos que você vai usar todo dia.</h3><p>Leia qualquer texto da tela com OCR offline, grave reuniões e receba a transcrição com resumo, selecione um texto em qualquer app para resumir, traduzir ou reescrever, e comece o dia com um resumo da agenda.</p><div class="cf-mock"><div class="cf-row"><b>Ctrl + Shift + Espaço</b><span>Resumir seleção</span></div><div class="cf-row"><b>"Shu, o que está escrito aqui?"</b><span>OCR da tela</span></div><div class="cf-row"><b>Reunião de 42 min</b><span>Transcrita e resumida</span></div></div></div>
+          </div>
+        </div>
+        <div class="coming-foot" data-reveal-item>
+          <a class="btn-dark lg" href="https://github.com/zackdartdev/heyshu" target="_blank" rel="noopener noreferrer">Acompanhar no GitHub</a>
+          <a class="btn-subtle lg" href="https://github.com/zackdartdev/heyshu/releases" target="_blank" rel="noopener noreferrer">Ver versões</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         11. FAQ ACCORDION
+         ====================================================================== -->
+    <section class="pad" id="faq" data-reveal-section>
+      <div class="container">
+        <div class="section-head" data-reveal-item>
+          <div class="eyebrow">Dúvidas frequentes</div>
+          <h2>Perguntas comuns sobre a Shu Island.</h2>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item open" data-reveal-item>
+            <button class="faq-trigger">
+              <span>A Shu Island é realmente gratuita para sempre?</span>
+              <span class="faq-plus">+</span>
+            </button>
+            <div class="faq-panel">
+              <div class="faq-panel-inner">
+                <p>Sim. Todo o núcleo da Shu Island — incluindo o notch dinâmico, ditado local ilimitado, comandos por voz, IA local, timers, tarefas e player de música — roda no seu próprio hardware sem custo de servidor, por isso permanece gratuito sem limite de palavras.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item" data-reveal-item>
+            <button class="faq-trigger">
+              <span>Ela grava ou envia meu microfone para algum servidor?</span>
+              <span class="faq-plus">+</span>
+            </button>
+            <div class="faq-panel">
+              <div class="faq-panel-inner">
+                <p>Não. O reconhecimento de voz usa modelos locais diretamente na sua CPU ou GPU. Você pode desconectar completamente da internet e continuar ditando e executando comandos normalmente.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item" data-reveal-item>
+            <button class="faq-trigger">
+              <span>Funciona em monitores ultrawide ou com múltiplos monitores?</span>
+              <span class="faq-plus">+</span>
+            </button>
+            <div class="faq-panel">
+              <div class="faq-panel-inner">
+                <p>Sim. Você pode fixar o notch no monitor principal, seguir automaticamente o cursor entre telas ou destacar a Shu Island no modo flutuante (passo 08) em qualquer posição.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item" data-reveal-item>
+            <button class="faq-trigger">
+              <span>O notch atrapalha jogos ou vídeos em tela cheia?</span>
+              <span class="faq-plus">+</span>
+            </button>
+            <div class="faq-panel">
+              <div class="faq-panel-inner">
+                <p>Não. A Shu detecta aplicativos e jogos em tela cheia automaticamente e se oculta de forma instantânea, reaparecendo apenas quando você volta para a área de trabalho ou usa seu atalho global.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       FOOTER COM LINK DISCRETO PARA GITHUB @zackdartdev
+       ======================================================================== -->
+  <footer data-reveal-section>
+    <div class="container">
+      <div class="footer-inner" data-reveal-item>
+        <div class="brand">
+          <span class="mini-pill"><span class="shu-eye"></span><span class="shu-eye"></span></span>
+          <span>Shu Island</span>
+        </div>
+        <div class="footer-links">
+          <a href="#what-it-does">Recursos</a>
+          <a href="#why-shu">Privacidade</a>
+          <a href="#make-it-yours">Personalização</a>
+          <a href="#your-pc">Requisitos</a>
+          <a href="#faq">FAQ</a>
+          <a href="https://github.com/zackdartdev" target="_blank" rel="noopener noreferrer" title="GitHub @zackdartdev">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+            </svg>
+            <span>@zackdartdev</span>
+          </a>
+        </div>
+        <div style="font-size:12.5px;color:var(--ink-3);">© 2026 Shu Island. Local-first para Windows e Mac. <a href="https://github.com/zackdartdev/heyshu/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">Privacidade</a> · <a href="https://github.com/zackdartdev/heyshu/blob/main/TERMS.md" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">Termos</a></div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       MODAL DE DOWNLOAD
+       ======================================================================== -->
+  <div class="modal-backdrop" id="downloadModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="brand">
+          <span class="mini-pill"><span class="shu-eye"></span><span class="shu-eye"></span></span>
+          <span>Baixar Shu Island 1.2</span>
+        </div>
+        <button class="icon-circle-btn" aria-label="Fechar" onclick="closeModals()">✕</button>
+      </div>
+      <p style="font-size:14px;color:var(--ink-2);margin-bottom:20px;">Escolha a versão para o seu sistema operacional. Instalação rápida e 100% local.</p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button class="btn-dark lg" style="width:100%;" onclick="startDownload('Windows (x64 · .exe)')">⊞ Baixar para Windows 10/11 (.exe)</button>
+        <button class="btn-subtle lg" style="width:100%;" onclick="startDownload('macOS Apple Silicon (Beta · .dmg)')"> Baixar para Mac (Apple Silicon Beta · .dmg)</button>
+      </div>
+      <p style="font-size:12px;color:var(--ink-3);margin-top:14px;text-align:center;">Gratuito para sempre · Sem conta obrigatória</p>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL DE AVALIAÇÃO (5 ESTRELAS)
+       ======================================================================== -->
+  <div class="modal-backdrop" id="rateModal">
+    <div class="modal-card" style="text-align:center;">
+      <div class="modal-head">
+        <strong>Avaliar a Shu Island</strong>
+        <button class="icon-circle-btn" aria-label="Fechar" onclick="closeModals()">✕</button>
+      </div>
+      <p style="font-size:14px;color:var(--ink-2);">O que você está achando da fluidez e do design da Shu Island?</p>
+      <div class="star-row" id="starRow">
+        <button class="star-btn lit" data-star="1" aria-label="1 estrela">★</button>
+        <button class="star-btn lit" data-star="2" aria-label="2 estrelas">★</button>
+        <button class="star-btn lit" data-star="3" aria-label="3 estrelas">★</button>
+        <button class="star-btn lit" data-star="4" aria-label="4 estrelas">★</button>
+        <button class="star-btn lit" data-star="5" aria-label="5 estrelas">★</button>
+      </div>
+      <button class="btn-dark lg" style="width:100%;" onclick="submitRating()">Enviar avaliação</button>
+    </div>
+  </div>
+
+  <!-- TOAST FLUTUANTE GLOBAL -->
+  <div class="toast-global" id="globalToast" role="status" aria-live="polite">
+    <span class="mini-pill" style="width:28px;height:17px;"><span class="shu-eye" style="width:4px;height:6px;"></span><span class="shu-eye" style="width:4px;height:6px;"></span></span>
+    <span id="globalToastText">Pronto!</span>
+  </div>
+
+  <!-- ========================================================================
+       JAVASCRIPT — ÍCONES OFICIAIS INLINE SVG, SCROLL REVEAL & NOTCH ENGINE
+       ======================================================================== -->
+  <script>
+    /* ========================================================================
+       0. DICIONÁRIO DE LOGOS OFICIAIS EM SVG INLINE (ZERO CDN EXTERNA)
+       ======================================================================== */
+    const BRAND_SVGS = {
+      word: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="16" height="18" rx="2.5" fill="#41A5EE"/><path d="M6 7.5h16v4.5H6z" fill="#2B7CD3"/><path d="M6 12h16v4.5H6z" fill="#185ABD"/><path d="M6 16.5h16V19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-2.5z" fill="#103F91"/><rect x="2" y="6" width="11.5" height="12" rx="2" fill="#185ABD"/><path d="M4.2 9.2h1.4l1.1 4.2 1.1-4.2h1.3l1.1 4.2 1.1-4.2h1.3L11 15.2H9.6l-1.1-4-1.1 4H6L4.2 9.2z" fill="#fff"/></svg>',
+      notion: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 4.2l11.6-.9c1.2-.1 1.6.1 2.4.7l2.2 1.5c.3.2.5.4.5.8v13.2c0 .9-.3 1.4-1.4 1.5l-13.2.8c-.8.1-1.3-.1-1.8-.6L2.8 18.7c-.5-.6-.7-1-.7-1.7V5.8c0-.8.4-1.5 1.4-1.6z" fill="#fff" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.5 16.8V8.4l5.8 8.4V8.4" fill="none" stroke="#111" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      vscode: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.7 2.1L22 4.2v15.6l-4.3 2.1L7.3 13.7l-3.6 2.8-1.7-1.1V8.6l1.7-1.1 3.6 2.8L17.7 2.1z" fill="#007ACC"/><path d="M17.7 2.1L22 4.2v15.6l-4.3 2.1V2.1z" fill="#1F9CF0"/><path d="M17.7 7.1L11.5 12l6.2 4.9V7.1z" fill="#ffffff"/></svg>',
+      slack: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 15.1a2 2 0 1 1-2-2h2v2zm1 0a2 2 0 1 1 4 0v5a2 2 0 1 1-4 0v-5z" fill="#E01E5A"/><path d="M9.2 6.2a2 2 0 1 1 2-2v2h-2zm0 1a2 2 0 1 1 0 4h-5a2 2 0 1 1 0-4h5z" fill="#36C5F0"/><path d="M17.8 9.2a2 2 0 1 1 2 2h-2v-2zm-1 0a2 2 0 1 1-4 0v-5a2 2 0 1 1 4 0v5z" fill="#2EB67D"/><path d="M14.8 17.8a2 2 0 1 1-2 2v-2h2zm0-1a2 2 0 1 1 0-4h5a2 2 0 1 1 0 4h-5z" fill="#ECB22E"/></svg>',
+      outlook: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="4" width="15" height="16" rx="2.5" fill="#28A8EA"/><path d="M7 10.5l7.5 4.3L22 10.5V18a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-7.5z" fill="#0078D4"/><path d="M7 6a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v3.5l-7.5 4.3L7 9.5V6z" fill="#50D9FF"/><rect x="2" y="6.5" width="11" height="11" rx="2" fill="#0364B8"/><circle cx="7.5" cy="12" r="2.9" fill="none" stroke="#fff" stroke-width="1.8"/></svg>',
+      whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2A9.7 9.7 0 0 0 3.6 16.8L2.3 21.7l5-1.3A9.7 9.7 0 1 0 12 2.2z" fill="#25D366"/><path d="M16.9 14.3c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.2-.7.8-.8 1-.2.2-.3.2-.6.1-.3-.1-1.1-.4-2.1-1.3-.8-.7-1.3-1.6-1.4-1.8-.1-.3 0-.4.1-.5.1-.1.3-.3.4-.5.1-.1.2-.3.3-.4.1-.2 0-.3 0-.5-.1-.1-.6-1.4-.8-1.9-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s1 2.6 1.1 2.8c.1.2 1.9 2.9 4.6 4.1.6.3 1.1.4 1.5.6.6.2 1.2.2 1.7.1.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2-.1-.1-.2-.2-.5-.3z" fill="#fff"/></svg>',
+      excel: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="16" height="18" rx="2.5" fill="#33C481"/><path d="M6 7.5h16v4.5H6z" fill="#21A366"/><path d="M6 12h16v4.5H6z" fill="#107C41"/><path d="M6 16.5h16V19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-2.5z" fill="#185C37"/><rect x="2" y="6" width="11.5" height="12" rx="2" fill="#107C41"/><path d="M5.4 9.2h1.6l1 2.1 1-2.1h1.6l-1.8 3 1.9 3H9.1l-1.1-2.2-1.1 2.2H5.3l1.9-3-1.8-3z" fill="#fff"/></svg>',
+      figma: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 2h3.5v6.7H8.5a3.35 3.35 0 0 1 0-6.7z" fill="#F24E1E"/><path d="M12 2h3.5a3.35 3.35 0 1 1 0 6.7H12V2z" fill="#FF7262"/><path d="M12 8.7h3.5a3.35 3.35 0 1 1 0 6.7H12V8.7z" fill="#1ABCFE"/><path d="M8.5 8.7H12v6.7H8.5a3.35 3.35 0 1 1 0-6.7z" fill="#A259FF"/><path d="M8.5 15.4H12v3.3a3.35 3.35 0 1 1-3.5-3.3z" fill="#0ACF83"/></svg>',
+      cursor: '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#0A0B0E"/><polygon points="12,2 21,7 12,12 3,7" fill="#2A2D36"/><polygon points="12,12 21,7 21,17 12,22" fill="#15171D"/><path d="M12 5.4l5.8 3.3-5.8 9.8V12L6.2 8.7 12 5.4z" fill="#ffffff"/></svg>',
+      github: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#181717" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1-.02-1.96-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>',
+      spotify: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.2" fill="#1DB954"/><path d="M7.3 9.4c3.3-1 7.6-.8 10.4.9" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><path d="M8 12.6c2.7-.8 6.2-.6 8.5.8" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><path d="M8.7 15.6c2.1-.6 4.9-.4 6.8.6" fill="none" stroke="#fff" stroke-width="1.35" stroke-linecap="round"/></svg>',
+      telegram: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.2" fill="#26A5E4"/><path d="M16.9 7.6l-1.9 9.1c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-3 5.4-4.9c.2-.2-.1-.3-.4-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.1-.9l11.2-4.3c.5-.2 1 .1.9.8z" fill="#fff"/></svg>',
+      powerpoint: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="12" r="8.2" fill="#ED6C47"/><path d="M14 3.8A8.2 8.2 0 0 1 22.2 12H14V3.8z" fill="#FF8F6B"/><path d="M14 12h8.2A8.2 8.2 0 0 1 14 20.2V12z" fill="#D35230"/><rect x="2" y="6.2" width="11.2" height="11.6" rx="2" fill="#B7472A"/><path d="M5.7 9.1h2.4c1.3 0 2.1.7 2.1 1.9s-.8 2-2.1 2H7.2v2.1H5.7V9.1zm1.5 1.2v1.5h.8c.5 0 .8-.3.8-.75s-.3-.75-.8-.75h-.8z" fill="#fff"/></svg>',
+      discord: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="3" width="21" height="18" rx="5.5" fill="#5865F2"/><path d="M16.6 8.3a11.3 11.3 0 0 0-2.8-.9l-.3.7a10.4 10.4 0 0 0-3 0l-.3-.7a11.3 11.3 0 0 0-2.8.9C5.6 11 5.1 13.7 5.3 16.3a11.4 11.4 0 0 0 3.4 1.7l.7-1.1c-.4-.2-.8-.4-1.2-.6l.3-.2a7.8 7.8 0 0 0 7 0l.3.2c-.4.2-.8.4-1.2.6l.7 1.1a11.4 11.4 0 0 0 3.4-1.7c.3-3-.5-5.6-2.1-8zM9.8 14.7c-.7 0-1.2-.6-1.2-1.4s.5-1.4 1.2-1.4 1.2.6 1.2 1.4-.5 1.4-1.2 1.4zm4.4 0c-.7 0-1.2-.6-1.2-1.4s.5-1.4 1.2-1.4 1.2.6 1.2 1.4-.5 1.4-1.2 1.4z" fill="#fff"/></svg>',
+      chrome: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 1 8.7 5H12a5 5 0 0 0-4.3 2.5L4.4 3.8A10 10 0 0 1 12 2z" fill="#EA4335"/><path d="M4.4 3.8l3.3 5.7A5 5 0 0 0 12 17l-3.3 5.7A10 10 0 0 1 4.4 3.8z" fill="#34A853"/><path d="M20.7 7A10 10 0 0 1 8.7 22.7L12 17a5 5 0 0 0 4.3-7.5L20.7 7z" fill="#FBBC05"/><circle cx="12" cy="12" r="4.8" fill="#fff"/><circle cx="12" cy="12" r="3.6" fill="#4285F4"/></svg>'
+    };
+
+    /* Popula o marquee infinito com os 14 aplicativos oficiais duplicados */
+    (function populateOfficialBrandIcons() {
+      try {
+        const marqueeApps = [
+          { key: 'word', label: 'Word' },
+          { key: 'notion', label: 'Notion' },
+          { key: 'vscode', label: 'VS Code' },
+          { key: 'slack', label: 'Slack' },
+          { key: 'outlook', label: 'Outlook' },
+          { key: 'whatsapp', label: 'WhatsApp' },
+          { key: 'excel', label: 'Excel' },
+          { key: 'figma', label: 'Figma' },
+          { key: 'cursor', label: 'Cursor' },
+          { key: 'github', label: 'GitHub' },
+          { key: 'spotify', label: 'Spotify' },
+          { key: 'telegram', label: 'Telegram' },
+          { key: 'powerpoint', label: 'PowerPoint' },
+          { key: 'discord', label: 'Discord' }
+        ];
+
+        const track = document.getElementById('marqueeTrack');
+        if (track) {
+          const makeChips = () => marqueeApps.map((app) =>
+            '<div class="app-chip"><span class="brand-icon">' + BRAND_SVGS[app.key] + '</span>' + app.label + '</div>'
+          ).join('');
+          track.innerHTML = makeChips() + makeChips();
+        }
+
+        document.querySelectorAll('[data-brand-slot]').forEach((slot) => {
+          const key = slot.getAttribute('data-brand-slot');
+          if (BRAND_SVGS[key]) slot.innerHTML = BRAND_SVGS[key];
+        });
+      } catch (err) {
+        console.error('Erro ao renderizar ícones de marca:', err);
+      }
+    })();
+
+    /* ========================================================================
+       1. MENU MOBILE
+       ======================================================================== */
+    function toggleMobileDrawer() {
+      const drawer = document.getElementById('mobileDrawer');
+      if (drawer) drawer.classList.toggle('open');
+    }
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    if (mobileMenuBtn) mobileMenuBtn.addEventListener('click', toggleMobileDrawer);
+
+    /* ========================================================================
+       2. SCROLL REVEAL BIDIRECIONAL BLINDADO (DESCIDA E SUBIDA POR SEÇÃO)
+       ======================================================================== */
+    (function initBidirectionalScrollReveal() {
+      try {
+        const sections = Array.from(document.querySelectorAll('[data-reveal-section]'));
+        const navbar = document.getElementById('navbar');
+        const progressBar = document.getElementById('scrollProgress');
+        let lastScrollY = window.scrollY || 0;
+        let scrollDirection = 'down';
+
+        function updateScrollChrome() {
+          const currentY = window.scrollY || 0;
+          if (Math.abs(currentY - lastScrollY) > 1) {
+            scrollDirection = currentY > lastScrollY ? 'down' : 'up';
+            lastScrollY = currentY;
+          }
+          if (navbar) navbar.classList.toggle('scrolled', currentY > 12);
+          if (progressBar) {
+            const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+            const pct = maxScroll > 0 ? Math.min(100, (currentY / maxScroll) * 100) : 0;
+            progressBar.style.width = pct + '%';
+          }
+        }
+
+        window.addEventListener('scroll', updateScrollChrome, { passive: true });
+        updateScrollChrome();
+
+        function applyStagger(section, direction) {
+          const items = Array.from(section.querySelectorAll('[data-reveal-item]'));
+          const total = items.length;
+          items.forEach((el, idx) => {
+            const order = direction === 'up' ? (total - 1 - idx) : idx;
+            const delay = Math.min(order * 80, 520);
+            el.style.setProperty('--stagger-delay', delay + 'ms');
+          });
+        }
+
+        if (!('IntersectionObserver' in window)) {
+          sections.forEach((sec) => sec.classList.add('is-revealed'));
+          return;
+        }
+
+        // Nunca oculta #hero no carregamento inicial; só prepara seções realmente fora da tela
+        const vh = window.innerHeight || 800;
+        sections.forEach((sec) => {
+          if (sec.id === 'hero') {
+            applyStagger(sec, 'down');
+            sec.classList.remove('is-hidden-below', 'is-hidden-above');
+            sec.classList.add('is-revealed');
+            return;
+          }
+          const rect = sec.getBoundingClientRect();
+          if (rect.top < vh * 0.95 && rect.bottom > 0) {
+            applyStagger(sec, 'down');
+            sec.classList.remove('is-hidden-below', 'is-hidden-above');
+            sec.classList.add('is-revealed');
+          } else if (rect.top >= vh * 0.95) {
+            sec.classList.add('is-hidden-below');
+          } else {
+            sec.classList.add('is-hidden-above');
+          }
+        });
+
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            const sec = entry.target;
+            if (entry.isIntersecting) {
+              applyStagger(sec, scrollDirection);
+              sec.classList.remove('is-hidden-below', 'is-hidden-above');
+              sec.classList.add('is-revealed');
+            } else {
+              // Só oculta ao sair completamente da viewport
+              if (sec.id === 'hero' && (window.scrollY || 0) < 120) return;
+              sec.classList.remove('is-revealed');
+              if (entry.boundingClientRect.top > 0) {
+                sec.classList.remove('is-hidden-above');
+                sec.classList.add('is-hidden-below');
+              } else {
+                sec.classList.remove('is-hidden-below');
+                sec.classList.add('is-hidden-above');
+              }
+            }
+          });
+        }, {
+          threshold: 0.04,
+          rootMargin: '0px 0px -3% 0px'
+        });
+
+        sections.forEach((sec) => observer.observe(sec));
+
+        // Safety check: garante que qualquer seção dentro da viewport esteja sempre visível
+        function enforceViewportSafety() {
+          const h = window.innerHeight || 800;
+          sections.forEach((sec) => {
+            const r = sec.getBoundingClientRect();
+            if (r.top < h * 0.92 && r.bottom > h * 0.08 && !sec.classList.contains('is-revealed')) {
+              sec.classList.remove('is-hidden-below', 'is-hidden-above');
+              sec.classList.add('is-revealed');
+            }
+          });
+        }
+        window.addEventListener('scroll', enforceViewportSafety, { passive: true });
+        setTimeout(enforceViewportSafety, 300);
+      } catch (err) {
+        // Fallback absoluto: tudo visível
+        document.querySelectorAll('[data-reveal-section]').forEach((sec) => {
+          sec.classList.remove('is-hidden-below', 'is-hidden-above');
+          sec.classList.add('is-revealed');
+        });
+      }
+    })();
+
+    /* ========================================================================
+       3. ENGINE DO NOTCH DINÂMICO + SEQUÊNCIAS DE VOZ
+       ======================================================================== */
+    const shuNotch = document.getElementById('shuNotch');
+    const hintPill = document.getElementById('hintPill');
+    const demoPills = document.querySelectorAll('#heroDemoPills .demo-pill-btn');
+    let sequenceTimer = null;
+    let hoverIntentTimer = null;
+
+    function setNotchState(state) {
+      if (sequenceTimer) {
+        clearTimeout(sequenceTimer);
+        sequenceTimer = null;
+      }
+      shuNotch.setAttribute('data-state', state);
+
+      shuNotch.querySelectorAll('.notch-view').forEach((view) => {
+        view.classList.toggle('active', view.dataset.view === state);
+      });
+
+      if (hintPill) hintPill.classList.toggle('hidden', state !== 'idle');
+
+      demoPills.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.target === state);
+      });
+    }
+
+    function runVoiceSequence(phrase, finalState) {
+      const listeningText = document.getElementById('listeningText');
+      if (listeningText) listeningText.textContent = phrase;
+      setNotchState('listening');
+      sequenceTimer = setTimeout(() => {
+        setNotchState(finalState);
+      }, 1300);
+    }
+
+    function runTimerSequence() {
+      const listeningText = document.getElementById('listeningText');
+      if (listeningText) listeningText.textContent = 'Timer de 5 minutos';
+      setNotchState('listening');
+      sequenceTimer = setTimeout(() => {
+        const toastEl = document.getElementById('toastNotchText');
+        if (toastEl) toastEl.textContent = 'Timer definido para 5 minutos.';
+        setNotchState('toast');
+        sequenceTimer = setTimeout(() => {
+          setNotchState('timer');
+          startTimerInterval();
+        }, 1400);
+      }, 1300);
+    }
+
+    shuNotch.addEventListener('mouseenter', () => {
+      if (shuNotch.getAttribute('data-state') === 'idle') {
+        hoverIntentTimer = setTimeout(() => {
+          if (shuNotch.getAttribute('data-state') === 'idle') {
+            setNotchState('home');
+          }
+        }, 280);
+      }
+    });
+
+    shuNotch.addEventListener('mouseleave', () => {
+      if (hoverIntentTimer) {
+        clearTimeout(hoverIntentTimer);
+        hoverIntentTimer = null;
+      }
+    });
+
+    shuNotch.addEventListener('click', (e) => {
+      if (shuNotch.getAttribute('data-state') === 'idle') {
+        e.stopPropagation();
+        if (hoverIntentTimer) clearTimeout(hoverIntentTimer);
+        setNotchState('home');
+      }
+    });
+
+    document.getElementById('screenFrame').addEventListener('click', (e) => {
+      if (!shuNotch.contains(e.target) && shuNotch.getAttribute('data-state') !== 'idle') {
+        setNotchState('idle');
+      }
+    });
+
+    demoPills.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.target;
+        if (target === 'music') {
+          runVoiceSequence('Tocar alguma música', 'music');
+        } else if (target === 'timer') {
+          runTimerSequence();
+        } else {
+          setNotchState(target);
+        }
+      });
+    });
+
+    /* Rastreamento suave dos olhos (Lerp via requestAnimationFrame) */
+    (function initSmoothEyes() {
+      const track = document.getElementById('heroEyeTrack');
+      const stage = document.getElementById('screenFrame');
+      if (!track || !stage) return;
+      let targetX = 0, targetY = 0;
+      let curX = 0, curY = 0;
+
+      stage.addEventListener('mousemove', (e) => {
+        const rect = stage.getBoundingClientRect();
+        const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+        const relY = (e.clientY - (rect.top + 40)) / rect.height;
+        targetX = Math.max(-14, Math.min(14, relX * 14));
+        targetY = Math.max(-6, Math.min(8, relY * 10));
+      });
+
+      stage.addEventListener('mouseleave', () => {
+        targetX = 0;
+        targetY = 0;
+      });
+
+      function tick() {
+        curX += (targetX - curX) * 0.085;
+        curY += (targetY - curY) * 0.085;
+        track.style.transform = 'translate3d(' + curX.toFixed(2) + 'px, ' + curY.toFixed(2) + 'px, 0)';
+        requestAnimationFrame(tick);
+      }
+      tick();
+    })();
+
+    /* Relógio ao vivo no notch */
+    function updateLiveClock() {
+      const now = new Date();
+      const days = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+      const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const formatted = days[now.getDay()] + ' ' + now.getDate() + ' ' + months[now.getMonth()] + ' ' + hh + ':' + mm;
+      document.querySelectorAll('[data-live-clock]').forEach((el) => { el.textContent = formatted; });
+    }
+    updateLiveClock();
+    setInterval(updateLiveClock, 15000);
+
+    /* ========================================================================
+       4. PLAYER DE MÚSICA (LETRAS SINCRONIZADAS + ONDA DOURADA)
+       ======================================================================== */
+    const lyrics = [
+      'And send them through the sky',
+      'To find you by the sea',
+      'Into paper birds tonight',
+      'Floating above the quiet coast',
+      'Where the golden tide begins'
+    ];
+    let musicPlaying = true;
+    let musicSec = 62;
+    const musicTotal = 213;
+    let lastLyricIdx = 0;
+
+    function formatMMSS(sec) {
+      const m = Math.floor(sec / 60);
+      const s = String(sec % 60).padStart(2, '0');
+      return m + ':' + s;
+    }
+
+    function buildWavePath(widthPx) {
+      const step = 16;
+      let d = 'M0 8';
+      for (let x = 0; x + step <= widthPx; x += step) {
+        const mid = x + step / 2;
+        const amp = (x / step) % 2 === 0 ? 3 : 13;
+        d += ' Q' + mid + ' ' + amp + ' ' + (x + step) + ' 8';
+      }
+      d += ' L' + widthPx + ' 8';
+      return d;
+    }
+
+    function renderMusicUI() {
+      const pct = Math.max(0.03, Math.min(1, musicSec / musicTotal));
+      const xPos = Math.round(pct * 460);
+      const waveEl = document.getElementById('wavePlayed');
+      const thumbEl = document.getElementById('waveThumb');
+      if (waveEl) waveEl.setAttribute('d', buildWavePath(xPos));
+      if (thumbEl) thumbEl.setAttribute('cx', xPos);
+      document.getElementById('musicElapsed').textContent = formatMMSS(musicSec);
+      document.getElementById('musicRemain').textContent = '-' + formatMMSS(musicTotal - musicSec);
+
+      const lyricIdx = Math.floor(musicSec / 5) % lyrics.length;
+      if (lyricIdx !== lastLyricIdx) {
+        lastLyricIdx = lyricIdx;
+        const lyricEl = document.getElementById('musicLyric');
+        lyricEl.classList.add('switching');
+        setTimeout(() => {
+          lyricEl.textContent = lyrics[lyricIdx];
+          lyricEl.classList.remove('switching');
+        }, 320);
+      }
+    }
+
+    setInterval(() => {
+      if (musicPlaying && shuNotch.getAttribute('data-state') === 'music') {
+        musicSec = (musicSec + 1) % musicTotal;
+        renderMusicUI();
+      }
+    }, 1000);
+
+    function toggleMusicPlay() {
+      musicPlaying = !musicPlaying;
+      document.getElementById('musicPlayBtn').textContent = musicPlaying ? '❚❚' : '▶';
+    }
+
+    function seekMusic(delta) {
+      musicSec = Math.max(0, Math.min(musicTotal - 1, musicSec + delta));
+      renderMusicUI();
+    }
+
+    document.getElementById('waveScrubber').addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      musicSec = Math.round(ratio * musicTotal);
+      renderMusicUI();
+    });
+    renderMusicUI();
+
+    /* TIMER, NOTA, SHELF, TELEPROMPTER */
+    let timerSec = 300;
+    let timerRunning = true;
+    let timerHandle = null;
+
+    function startTimerInterval() {
+      if (timerHandle) return;
+      timerHandle = setInterval(() => {
+        if (timerRunning && timerSec > 0) {
+          timerSec--;
+          const m = String(Math.floor(timerSec / 60)).padStart(2, '0');
+          const s = String(timerSec % 60).padStart(2, '0');
+          document.getElementById('timerDigits').textContent = m + ':' + s;
+        }
+      }, 1000);
+    }
+
+    function toggleTimer() {
+      timerRunning = !timerRunning;
+      document.getElementById('timerToggleBtn').textContent = timerRunning ? 'Pausar' : 'Retomar';
+    }
+
+    function resetTimer() {
+      timerSec = 300;
+      document.getElementById('timerDigits').textContent = '05:00';
+    }
+
+    function saveNotchNote() {
+      showToast('Nota salva localmente na Shu Island!');
+      setNotchState('home');
+    }
+
+    const sampleFiles = ['📊 Relatorio_Vendas.xlsx', '🎬 Teaser_Shu.mp4', '📝 Contrato_2026.docx', '🎨 Paleta_UI.fig'];
+    let sampleFileIdx = 0;
+    function addSampleShelfFile() {
+      const wrap = document.getElementById('shelfFiles');
+      const pill = document.createElement('span');
+      pill.className = 'shelf-file-pill';
+      pill.textContent = sampleFiles[sampleFileIdx % sampleFiles.length];
+      sampleFileIdx++;
+      wrap.appendChild(pill);
+      if (wrap.children.length > 4) wrap.removeChild(wrap.firstChild);
+    }
+
+    function toggleTeleprompter() {
+      const track = document.getElementById('teleTrack');
+      const paused = track.classList.toggle('paused');
+      document.getElementById('telePauseBtn').textContent = paused ? 'Retomar' : 'Pausar';
+    }
+
+    /* ========================================================================
+       5. SIMULADOR UNIVERSAL DE DITADO (COM ÍCONES OFICIAIS NAS ABAS E TOPBAR)
+       ======================================================================== */
+    const simData = {
+      outlook: {
+        title: 'Nova mensagem — Outlook',
+        meta: 'Para: Marina Costa · Assunto: Notas de lançamento',
+        dark: false,
+        text: 'Oi Marina, acabei de finalizar os ajustes de fluidez nas transições da Shu Island. Tudo já está rodando localmente com zero latência — podemos apresentar ainda hoje às 16h.'
+      },
+      word: {
+        title: 'Documento 1 — Microsoft Word',
+        meta: 'Relatório Executivo · Salvo localmente',
+        dark: false,
+        text: 'Resumo da semana: reduzimos o tempo de resposta em tarefas repetitivas em 42% usando comandos de voz diretos no notch, sem enviar nenhum documento para servidores externos.'
+      },
+      vscode: {
+        title: 'notchMorph.ts — Visual Studio Code',
+        meta: 'src/components/NotchEngine.tsx · TypeScript',
+        dark: true,
+        text: '// Dica ditada por voz:\n// Usar cubic-bezier(0.32, 0.72, 0, 1) em 780ms para interpolar\n// largura, altura e border-radius em sincronia com o blur interno.'
+      },
+      discord: {
+        title: '#produto-design — Discord',
+        meta: 'Digitando em canal da equipe',
+        dark: true,
+        text: 'Pessoal, acabei de subir a versão nova da Shu Island! Testem o Scroll Reveal tanto descendo quanto subindo a página e me digam o que acharam do ritmo.'
+      },
+      chrome: {
+        title: 'Nova aba — Google Chrome',
+        meta: 'https://shuisland.app/docs',
+        dark: false,
+        text: 'Como configurar atalhos globais personalizados na Shu Island 1.2 para Windows e macOS Apple Silicon com Whisper offline.'
+      }
+    };
+
+    let simTypingHandle = null;
+
+    function loadSimApp(key) {
+      const card = document.getElementById('simAppCard');
+      const output = document.getElementById('simTypedOutput');
+      const topIcon = document.getElementById('simTopbarIcon');
+      const data = simData[key];
+      if (!card || !data) return;
+      if (simTypingHandle) clearInterval(simTypingHandle);
+
+      card.classList.add('switching');
+      setTimeout(() => {
+        if (topIcon && BRAND_SVGS[key]) topIcon.innerHTML = BRAND_SVGS[key];
+        document.getElementById('simWinTitle').textContent = data.title;
+        document.getElementById('simMetaRow').textContent = data.meta;
+        card.classList.toggle('dark-app', data.dark);
+        output.innerHTML = '';
+        card.classList.remove('switching');
+
+        let i = 0;
+        simTypingHandle = setInterval(() => {
+          i += 2;
+          const slice = data.text.slice(0, i).replace(/\n/g, '<br>');
+          output.innerHTML = slice + '<span class="typing-caret"></span>';
+          if (i >= data.text.length) clearInterval(simTypingHandle);
+        }, 32);
+      }, 320);
+    }
+
+    document.querySelectorAll('#simTabs .app-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#simTabs .app-tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        loadSimApp(btn.dataset.app);
+      });
+    });
+    loadSimApp('outlook');
+
+    /* ========================================================================
+       6. PERSONALIZADOR GLOBAL DE COR DOS OLHOS (650MS)
+       ======================================================================== */
+    document.querySelectorAll('#swatchRow .swatch-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#swatchRow .swatch-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.documentElement.style.setProperty('--eye-color', btn.dataset.color);
+        document.documentElement.style.setProperty('--eye-glow', btn.dataset.glow);
+        document.getElementById('eyeColorName').textContent = btn.dataset.name;
+      });
+    });
+
+    /* ========================================================================
+       7. SHOWCASE DE 8 PASSOS (DESACOPLAMENTO FLUTUANTE NO PASSO 08)
+       ======================================================================== */
+    const howSteps = [
+      { text: 'Me lembre de ligar para a mãe às 18h', floating: false },
+      { text: 'Trabalhando nisso... Lembrete criado ✓', floating: false },
+      { text: '☕ Mantendo seu PC acordado por 1 hora.', floating: false },
+      { text: '♪ Paper Sky — Lumen Coast · "To find you by the sea"', floating: false },
+      { text: '⏱ Cronômetro rodando · 00:42.8', floating: false },
+      { text: '💧 Pausa rápida: hora de beber um copo d’água.', floating: false },
+      { text: '📎 2 arquivos prontos na Shelf para arrastar.', floating: false },
+      { text: '✦ Shu Island destacada em modo flutuante!', floating: true }
+    ];
+    let currentStep = 0;
+
+    function setHowStep(idx) {
+      currentStep = (idx + howSteps.length) % howSteps.length;
+      const step = howSteps[currentStep];
+      const notch = document.getElementById('howNotch');
+      const textEl = document.getElementById('howNotchText');
+
+      textEl.style.opacity = '0';
+      setTimeout(() => {
+        textEl.textContent = step.text;
+        textEl.style.opacity = '1';
+      }, 220);
+
+      notch.classList.toggle('floating', step.floating);
+      document.getElementById('howProgressFill').style.width = (((currentStep + 1) / howSteps.length) * 100) + '%';
+      document.getElementById('howStepCounter').textContent = '0' + (currentStep + 1) + ' / 08';
+
+      document.querySelectorAll('#stepsList .step-item').forEach((item, i) => {
+        item.classList.toggle('active', i === currentStep);
+      });
+    }
+
+    document.querySelectorAll('#stepsList .step-item').forEach((item) => {
+      item.addEventListener('click', () => setHowStep(Number(item.dataset.step)));
+    });
+    document.getElementById('prevStepBtn').addEventListener('click', () => setHowStep(currentStep - 1));
+    document.getElementById('nextStepBtn').addEventListener('click', () => setHowStep(currentStep + 1));
+
+    /* ========================================================================
+       8. CALCULADORA DE HARDWARE (SEU PC: RAM & VRAM)
+       ======================================================================== */
+    let selectedRam = 16;
+    let selectedGpu = 0;
+
+    const SHU_MODELS = [
+      { id: 'q06', name: 'Qwen3 0.6B', tier: 'Mínimo', size: '~0.5 GB', ram: 4, vram: 2, desc: 'Para PCs antigos. Comandos simples, timers e ditado.' },
+      { id: 'q17', name: 'Qwen3 1.7B', tier: 'Leve', size: '~1.1 GB', ram: 6, vram: 3, desc: 'Respostas rápidas e resumos curtos em notebooks básicos.' },
+      { id: 'q4', name: 'Qwen3 4B', tier: 'Padrão', size: '~2.5 GB', ram: 8, vram: 4, desc: 'Chat, comandos por voz, ditado polido e uso do computador.' },
+      { id: 'q8', name: 'Qwen3 8B', tier: 'Forte', size: '~5 GB', ram: 16, vram: 6, desc: 'Escrita, relatórios e raciocínio mais fortes.' },
+      { id: 'q14', name: 'Qwen3 14B', tier: 'Avançado', size: '~9 GB', ram: 32, vram: 12, desc: 'Documentos longos, análises e código com mais precisão.' },
+      { id: 'q30', name: 'Qwen3 30B-A3B', tier: 'Máximo', size: '~18 GB', ram: 48, vram: 24, slowRam: 32, desc: 'O mais capaz. Arquitetura MoE: rápido para o tamanho.' },
+    ];
+    (function renderModelCards() {
+      const box = document.getElementById('modelCards');
+      box.innerHTML = SHU_MODELS.map((m) => `
+        <div class="model-row" id="mod-${m.id}">
+          <div class="model-top">
+            <span>${m.name} <span style="font-weight:600;color:var(--ink-3);">· ${m.tier}</span></span>
+            <span class="mod-status"></span>
+          </div>
+          <div class="model-bar"><div class="model-bar-fill"></div></div>
+          <div class="model-meta">${m.size} · ${m.desc}</div>
+        </div>`).join('');
+    })();
+
+    function updateHardwareModels() {
+      document.getElementById('ramDisplay').textContent = selectedRam + ' GB';
+      document.getElementById('gpuDisplay').textContent = selectedGpu === 0 ? 'Integrada' : selectedGpu + ' GB VRAM';
+
+      const fits = (m) => selectedRam >= m.ram || selectedGpu >= m.vram;
+      const slow = (m) => !fits(m) && m.slowRam && selectedRam >= m.slowRam;
+      const best = [...SHU_MODELS].reverse().find((m) => fits(m) && m.id !== 'q30') || SHU_MODELS[0];
+
+      SHU_MODELS.forEach((m) => {
+        const el = document.getElementById('mod-' + m.id);
+        let label, cls, color, pct;
+        if (m === best) { label = 'Recomendado para você'; cls = 'ok'; color = '#16a34a'; pct = 96; }
+        else if (fits(m)) { label = 'Roda bem'; cls = 'ok'; color = '#16a34a'; pct = 84; }
+        else if (slow(m)) { label = 'Roda mais devagar'; cls = 'warn'; color = '#d97706'; pct = 48; }
+        else { label = `Precisa de ${m.ram} GB de RAM ou ${m.vram} GB de VRAM`; cls = ''; color = '#9ca3af'; pct = 18; }
+        el.className = 'model-row ' + cls;
+        const st = el.querySelector('.mod-status');
+        st.textContent = label; st.style.color = color;
+        const fill = el.querySelector('.model-bar-fill');
+        fill.style.width = pct + '%'; fill.style.background = color;
+      });
+    }
+
+    document.querySelectorAll('#ramPills .spec-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#ramPills .spec-pill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedRam = Number(btn.dataset.ram);
+        updateHardwareModels();
+      });
+    });
+
+    document.querySelectorAll('#gpuPills .spec-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#gpuPills .spec-pill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedGpu = Number(btn.dataset.gpu);
+        updateHardwareModels();
+      });
+    });
+    updateHardwareModels();
+
+    /* ========================================================================
+       9. FAQ ACCORDION, MODAIS & TOAST GLOBAL
+       ======================================================================== */
+    document.querySelectorAll('.faq-trigger').forEach((trigger) => {
+      trigger.addEventListener('click', () => {
+        const item = trigger.parentElement;
+        const isOpen = item.classList.contains('open');
+        document.querySelectorAll('.faq-item').forEach((f) => f.classList.remove('open'));
+        if (!isOpen) item.classList.add('open');
+      });
+    });
+
+    const downloadModal = document.getElementById('downloadModal');
+    const rateModal = document.getElementById('rateModal');
+
+    document.getElementById('openDownloadNav').addEventListener('click', () => downloadModal.classList.add('open'));
+    document.getElementById('openDownloadHero').addEventListener('click', () => downloadModal.classList.add('open'));
+    document.getElementById('openRateBtn').addEventListener('click', () => rateModal.classList.add('open'));
+
+    function closeModals() {
+      downloadModal.classList.remove('open');
+      rateModal.classList.remove('open');
+    }
+
+    [downloadModal, rateModal].forEach((m) => {
+      m.addEventListener('click', (e) => {
+        if (e.target === m) closeModals();
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModals();
+    });
+
+    let selectedStars = 5;
+    document.querySelectorAll('#starRow .star-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedStars = Number(btn.dataset.star);
+        document.querySelectorAll('#starRow .star-btn').forEach((b, i) => {
+          b.classList.toggle('lit', i < selectedStars);
+        });
+      });
+    });
+
+    function submitRating() {
+      closeModals();
+      showToast('Obrigado! Você avaliou a Shu Island com ' + selectedStars + ' estrelas ★');
+    }
+
+    function startDownload(platform) {
+      closeModals();
+      window.open('https://github.com/zackdartdev/heyshu/releases/latest', '_blank', 'noopener');
+      showToast('Iniciando download da Shu Island 1.2 para ' + platform + '...');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('globalToast');
+      document.getElementById('globalToastText').textContent = msg;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3400);
+    }
+  
+    /* ========================================================================
+       CONTADOR REAL DE DOWNLOADS
+       Base: 7.870 downloads da v1.0 + soma ao vivo dos downloads de todos os
+       arquivos publicados em github.com/zackdartdev/heyshu/releases.
+       ======================================================================== */
+    (function realDownloadCounter() {
+      const BASE = 7870;
+      const API = 'https://api.github.com/repos/zackdartdev/heyshu/releases?per_page=100';
+      const KEY = 'shu-dl-cache-v1';
+      const el = document.getElementById('dlCount');
+      if (!el) return;
+      const fmt = (n) => n.toLocaleString('pt-BR');
+      const show = (n) => {
+        const from = parseInt(el.dataset.n || BASE, 10);
+        el.dataset.n = n;
+        if (from === n || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = fmt(n); return; }
+        const t0 = performance.now(), dur = 900;
+        const step = (t) => {
+          const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+          el.textContent = fmt(Math.round(from + (n - from) * e));
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      };
+      let cached = null;
+      try { cached = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
+      if (cached && typeof cached.total === 'number') show(cached.total); else show(BASE);
+      if (cached && Date.now() - cached.at < 10 * 60 * 1000) return;
+      fetch(API, { headers: { Accept: 'application/vnd.github+json' } })
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((releases) => {
+          const sum = releases.reduce((acc, rel) => acc + (rel.assets || []).reduce((a, x) => a + (x.download_count || 0), 0), 0);
+          const total = BASE + sum;
+          try { localStorage.setItem(KEY, JSON.stringify({ total, at: Date.now() })); } catch {}
+          show(total);
+        })
+        .catch(() => {});
+    })();
+
+    /* Chegando na Shu: abas do mini app */
+    (function comingApp() {
+      const tabs = [...document.querySelectorAll('.cf-btn')];
+      const select = (btn) => {
+        tabs.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+        document.querySelectorAll('.cf-pane').forEach((p) => p.classList.toggle('active', p.id === 'cfp-' + btn.dataset.cf));
+      };
+      tabs.forEach((b, i) => {
+        b.addEventListener('click', () => select(b));
+        b.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); const n = tabs[(i + 1) % tabs.length]; n.focus(); select(n); }
+          if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); const n = tabs[(i - 1 + tabs.length) % tabs.length]; n.focus(); select(n); }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

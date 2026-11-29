@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Reações da Shu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #f6f7f9;
+    --ink: #0a0b0e;
+    --ink-2: #525866;
+    --ink-3: #868c98;
+    --border: rgba(10, 11, 14, 0.08);
+    --border-strong: rgba(10, 11, 14, 0.16);
+    --notch: #000000;
+    --eye: #ffffff;
+    --eye-glow: rgba(255, 255, 255, 0.45);
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --morph: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-font-smoothing: antialiased; }
+  body { font-family: 'Inter', system-ui, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.55; overflow-x: clip; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header.top { padding: 56px 0 28px; }
+  header.top h1 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(36px, 5.4vw, 60px); font-weight: 800; letter-spacing: -0.04em; line-height: 1.04; }
+  header.top p { margin-top: 12px; max-width: 620px; font-size: 17px; color: var(--ink-2); }
+
+  /* ---------- Palco ---------- */
+  .stage {
+    position: relative; height: 420px; border-radius: 28px 28px 20px 20px;
+    border: 10px solid #07080a; border-bottom-width: 10px; overflow: hidden;
+    background: linear-gradient(155deg, #e8f0fe 0%, #c8ddfb 45%, #8cb5f5 100%);
+    box-shadow: 0 28px 80px rgba(10, 11, 14, 0.14);
+  }
+  .arc { position: absolute; border-radius: 50%; pointer-events: none; }
+  .arc.a1 { width: 760px; height: 760px; right: -150px; bottom: -330px; background: rgba(59,130,246,.22); }
+  .arc.a2 { width: 560px; height: 560px; right: -90px; bottom: -280px; background: rgba(37,99,235,.30); }
+  .arc.a3 { width: 380px; height: 380px; right: -40px; bottom: -230px; background: rgba(29,78,216,.42); }
+
+  .notch-anchor { position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 3; }
+  .notch {
+    position: relative; width: 260px; height: 70px; background: var(--notch);
+    border-radius: 0 0 28px 28px; box-shadow: 0 14px 40px rgba(0,0,0,.32);
+    display: flex; align-items: center; justify-content: center; transform-origin: 50% 0;
+  }
+  .notch::before, .notch::after { content: ''; position: absolute; top: 0; width: 20px; height: 20px; pointer-events: none; }
+  .notch::before { left: -20px; background: radial-gradient(circle at 0 100%, transparent 20px, var(--notch) 20.5px); }
+  .notch::after { right: -20px; background: radial-gradient(circle at 100% 100%, transparent 20px, var(--notch) 20.5px); }
+  .glow { position: absolute; inset: 0; border-radius: inherit; opacity: 0; pointer-events: none;
+    background: radial-gradient(circle at 50% 100%, var(--eye-glow), transparent 70%); }
+
+  .face { position: relative; display: flex; align-items: center; gap: 30px; translate: 0 0; }
+  .eye { position: relative; width: 18px; height: 28px; display: grid; place-items: center; color: var(--eye); transition: color 500ms var(--morph); }
+  .pill { width: 18px; height: 28px; border-radius: 999px; background: currentColor; box-shadow: 0 0 12px var(--eye-glow);
+    transition: opacity 260ms var(--morph), scale 420ms var(--spring); }
+  .glyph { position: absolute; width: 28px; height: 30px; left: 50%; top: 50%; margin: -15px 0 0 -14px; overflow: visible;
+    opacity: 0; scale: 0.3; transition: opacity 240ms var(--morph), scale 460ms var(--spring); filter: drop-shadow(0 0 5px var(--eye-glow)); }
+  .eye[data-g]:not([data-g="pill"]) .pill { opacity: 0; scale: 0.4; }
+  .eye[data-g="arc"] .g-arc, .eye[data-g="line"] .g-line, .eye[data-g="x"] .g-x, .eye[data-g="heart"] .g-heart,
+  .eye[data-g="star"] .g-star, .eye[data-g="angry"] .g-angry, .eye[data-g="sad"] .g-sad, .eye[data-g="ring"] .g-ring, .eye[data-g="lens"] .g-lens { opacity: 1; scale: 1; }
+  .eye.R .g-angry { transform: scaleX(-1); }
+  .glyph path, .glyph circle { stroke: currentColor; }
+
+  .mid { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; gap: 4px; pointer-events: none; color: var(--eye); }
+  .mid .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .mid .bar { width: 3px; height: 14px; border-radius: 9px; background: currentColor; transform-origin: 50% 50%; }
+
+  .fx { position: absolute; left: 50%; top: 0; width: 0; height: 0; z-index: 4; pointer-events: none; }
+  .p { position: absolute; left: 0; top: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; color: #0a0b0e; will-change: transform, opacity; }
+
+  .caption { position: absolute; left: 0; right: 0; bottom: 26px; text-align: center; z-index: 2; pointer-events: none; }
+  .caption strong { display: inline-block; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 22px; letter-spacing: -0.02em; color: #0a1a3a; }
+  .caption span { display: block; font-size: 14px; color: rgba(10, 26, 58, .72); margin-top: 2px; }
+  .caption.swap { animation: cap 520ms var(--morph); }
+  @keyframes cap { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- Controles ---------- */
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; padding: 22px 0 8px; }
+  .btn-dark { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; font-size: 14px; transition: transform 360ms var(--morph), background 360ms; }
+  .btn-dark:hover { transform: translateY(-1px); background: #1b1d24; }
+  .btn-dark[aria-pressed="true"] { background: #2563eb; }
+  .ctl { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--ink-2); font-weight: 500; }
+  .seg { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--bg-soft); border: 1px solid var(--border); }
+  .seg button { padding: 6px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--ink-2); transition: background 300ms, color 300ms; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .sw { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(0,0,0,.14); transition: transform 360ms var(--spring); }
+  .sw[aria-pressed="true"] { transform: scale(1.15); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ink); }
+
+  /* ---------- Catálogo ---------- */
+  .group { padding: 30px 0 4px; }
+  .group h2 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 22px; letter-spacing: -0.02em; }
+  .group p.hint { font-size: 14px; color: var(--ink-3); margin: 2px 0 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 9px 15px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); background: var(--bg-soft); border: 1px solid var(--border); transition: background 320ms var(--morph), color 320ms, transform 320ms var(--morph); }
+  .chip:hover { color: var(--ink); transform: translateY(-1px); }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  footer { padding: 46px 0 64px; font-size: 13.5px; color: var(--ink-3); max-width: 680px; }
+
+  @media (max-width: 640px) {
+    .stage { height: 340px; }
+    .notch { width: 220px; height: 62px; }
+    .caption strong { font-size: 19px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .caption.swap { animation: none; }
+  }
+</style>
+</head>
+<body>
+<header class="top wrap">
+  <h1>Reações da Shu</h1>
+  <p>Cada momento do app tem uma expressão própria: pensando, ouvindo, concluindo, errando, comemorando. Toque numa reação para ver. Fora delas, os olhos seguem o seu mouse.</p>
+</header>
+
+<main class="wrap">
+  <div class="stage" id="stage">
+    <div class="arc a1"></div><div class="arc a2"></div><div class="arc a3"></div>
+    <div class="notch-anchor">
+      <div class="notch" id="notch">
+        <div class="glow" id="glow"></div>
+        <div class="face" id="face">
+          <div class="eye L" id="eyeL" data-g="pill"></div>
+          <div class="mid" id="mid"></div>
+          <div class="eye R" id="eyeR" data-g="pill"></div>
+        </div>
+      </div>
+    </div>
+    <div class="fx" id="fx"></div>
+    <div class="caption" id="caption"><strong>Seguindo o mouse</strong><span>Estado de repouso. Mova o cursor pelo palco.</span></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn-dark" id="auto" aria-pressed="false">▶ Demonstração automática</button>
+    <div class="ctl">Intensidade
+      <div class="seg" id="intensity">
+        <button data-k="0.55">Suave</button><button data-k="1" aria-pressed="true">Normal</button><button data-k="1.45">Expressiva</button>
+      </div>
+    </div>
+    <div class="ctl">Olhos
+      <button class="sw" data-c="#ffffff" style="background:#fff" aria-label="Branco" aria-pressed="true"></button>
+      <button class="sw" data-c="#7dd3fc" style="background:#7dd3fc" aria-label="Azul"></button>
+      <button class="sw" data-c="#86efac" style="background:#86efac" aria-label="Verde"></button>
+      <button class="sw" data-c="#fcd34d" style="background:#fcd34d" aria-label="Âmbar"></button>
+      <button class="sw" data-c="#f9a8d4" style="background:#f9a8d4" aria-label="Rosa"></button>
+    </div>
+  </div>
+
+  <div id="catalog"></div>
+</main>
+
+<footer class="wrap">Prévia de design para a versão 1.2. No app, cada reação é disparada por um evento real: o Qwen começou a responder → Pensando; a tarefa foi criada → Tarefa criada; o timer zerou → Timer acabou. A intensidade e a cor dos olhos ficam nos ajustes do Shu Studio.</footer>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const notch = $('#notch'), face = $('#face'), eyeL = $('#eyeL'), eyeR = $('#eyeR'), mid = $('#mid'), fx = $('#fx'), glow = $('#glow'), caption = $('#caption');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SPRING = 'cubic-bezier(0.34, 1.56, 0.64, 1)', SMOOTH = 'cubic-bezier(0.32, 0.72, 0, 1)', INOUT = 'cubic-bezier(0.65, 0, 0.35, 1)';
+  let K = 1; // intensidade
+
+  // ---------- Glifos dos olhos ----------
+  const G = {
+    arc: '<path d="M4 19 Q14 6 24 19" fill="none" stroke-width="4.2" stroke-linecap="round"/>',
+    sad: '<path d="M4 11 Q14 22 24 11" fill="none" stroke-width="4.2" stroke-linecap="round"/>',
+    line: '<path d="M4 16 H24" fill="none" stroke-width="4.2" stroke-linecap="round"/>',
+    x: '<path d="M6 8 L22 24 M22 8 L6 24" fill="none" stroke-width="4.2" stroke-linecap="round"/>',
+    ring: '<circle cx="14" cy="16" r="9" fill="none" stroke-width="4.2"/>',
+    heart: '<path d="M14 27 C5 20 2 15 5 9.5 C7.6 5 12.6 6 14 10 C15.4 6 20.4 5 23 9.5 C26 15 23 20 14 27Z" fill="currentColor" stroke="none"/>',
+    star: '<path d="M14 3 L17.2 11.3 L26 11.9 L19.3 17.5 L21.4 26 L14 21.4 L6.6 26 L8.7 17.5 L2 11.9 L10.8 11.3Z" fill="currentColor" stroke="none" stroke-linejoin="round"/>',
+    lens: '<circle cx="12" cy="13" r="8" fill="none" stroke-width="3.6"/><path d="M18 19 L24 26" fill="none" stroke-width="4.2" stroke-linecap="round"/>',
+    angry: '<path d="M3 9 L25 16 L25 25 Q25 29 21 29 L7 29 Q3 29 3 25Z" fill="currentColor" stroke="none"/>',
+  };
+  for (const eye of [eyeL, eyeR]) {
+    eye.innerHTML = '<div class="pill"></div>' + Object.entries(G).map(([k, v]) => `<svg class="glyph g-${k}" viewBox="0 0 28 32">${v}</svg>`).join('');
+  }
+  const pillL = eyeL.querySelector('.pill'), pillR = eyeR.querySelector('.pill');
+  const glyph = (l, r = l) => { eyeL.dataset.g = l; eyeR.dataset.g = r; };
+
+  // ---------- Motor ----------
+  let runId = 0;
+  const alive = (id) => id === runId;
+  const A = (el, kf, o = {}) => {
+    const a = el.animate(kf, { duration: reduce ? 1 : (o.d ?? 600), easing: o.e ?? SPRING, iterations: o.i ?? 1, delay: o.delay ?? 0, fill: o.fill ?? 'none', direction: o.dir ?? 'normal' });
+    return a.finished.catch(() => {});
+  };
+  const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? Math.min(ms, 400) : ms));
+  const px = (v) => `${(v * K).toFixed(1)}px`;
+  const deg = (v) => `${(v * K).toFixed(1)}deg`;
+  const both = (kf, o) => Promise.all([A(pillL, kf, o), A(pillR, kf, o)]);
+  const eyes = (kf, o) => Promise.all([A(eyeL, kf, o), A(eyeR, kf, o)]);
+
+  function spawn(html, { x = 0, y = 40, size = 18, color } = {}, kf, o = {}) {
+    const el = document.createElement('div');
+    el.className = 'p'; el.innerHTML = html; el.style.fontSize = size + 'px';
+    if (color) el.style.color = color;
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    fx.appendChild(el);
+    A(el, kf, { d: 1400, e: SMOOTH, ...o }).then(() => el.remove());
+    return el;
+  }
+  const floatUp = (dx = 0, dy = -50) => [
+    { transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 },
+    { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.25 },
+    { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${-dy}px)) scale(.9)`, opacity: 0 },
+  ];
+  function burst(n, glyphs, color, spread = 90) {
+    for (let i = 0; i < n; i++) {
+      const ang = (Math.PI * (i + 0.5)) / n; // meia-lua para baixo
+      const dx = Math.cos(ang) * spread * (0.7 + Math.random() * 0.5);
+      const dy = Math.sin(ang) * spread * 0.8 * (0.7 + Math.random() * 0.5);
+      spawn(glyphs[i % glyphs.length], { x: 0, y: 42, size: 12 + Math.random() * 10, color },
+        [{ transform: 'translate(-50%,-50%) scale(.2) rotate(0deg)', opacity: 0 },
+         { transform: `translate(calc(-50% + ${dx * 0.6}px), calc(-50% + ${dy * 0.6}px)) scale(1.1) rotate(40deg)`, opacity: 1, offset: 0.35 },
+         { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.6) rotate(90deg)`, opacity: 0 }],
+        { d: 1100 + Math.random() * 300 });
+    }
+  }
+  const STAR = '<svg width="1em" height="1em" viewBox="0 0 24 24"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z" fill="currentColor"/></svg>';
+  const HEART = '<svg width="1em" height="1em" viewBox="0 0 24 24"><path d="M12 21C4 15 1 11 3.5 6.5 5.6 3 10 3.6 12 7c2-3.4 6.4-4 8.5-.5C23 11 20 15 12 21z" fill="currentColor"/></svg>';
+  const NOTE = '<svg width="1em" height="1em" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="6.5" cy="18" r="3" fill="currentColor"/><circle cx="17.5" cy="16" r="3" fill="currentColor"/></svg>';
+
+  function midHTML(html) { mid.innerHTML = html; return mid; }
+  const dots = (n = 3) => midHTML(Array.from({ length: n }, () => '<i class="dot"></i>').join(''));
+  const bars = (n = 5) => midHTML(Array.from({ length: n }, () => '<i class="bar"></i>').join(''));
+
+  function reset() {
+    for (const el of [notch, face, eyeL, eyeR, pillL, pillR, mid, glow, ...mid.children]) el.getAnimations().forEach((a) => a.cancel());
+    fx.innerHTML = ''; mid.innerHTML = '';
+    glyph('pill');
+    eyeL.style.color = eyeR.style.color = '';
+  }
+
+  // ---------- Catálogo de reações ----------
+  const R = [];
+  const def = (cat, name, when, fn) => R.push({ cat, name, when, fn });
+
+  // PENSANDO
+  def('Pensando', 'Pensando', 'Enquanto o Qwen gera a resposta.', async (id) => {
+    const d = dots();
+    A(face, [{ transform: 'none' }, { transform: `translate(${px(12)}, ${px(-6)})` }], { d: 700, fill: 'forwards' });
+    both([{ scale: '1 1' }, { scale: '1 .8' }], { d: 500, fill: 'forwards' });
+    [...d.children].forEach((c, i) => A(c, [{ transform: 'translateY(0)', opacity: .35 }, { transform: `translateY(${px(-6)})`, opacity: 1 }, { transform: 'translateY(0)', opacity: .35 }], { d: 900, i: 3, delay: i * 150, e: INOUT }));
+    await wait(1200); if (!alive(id)) return;
+    A(face, [{ transform: `translate(${px(12)}, ${px(-6)})` }, { transform: `translate(${px(-10)}, ${px(-7)})` }], { d: 900, e: INOUT, fill: 'forwards' });
+    await wait(1700);
+  });
+  def('Pensando', 'Processando', 'Executando várias ferramentas em sequência.', async () => {
+    glyph('ring');
+    await Promise.all([
+      A(eyeL, [{ transform: 'translateY(0)' }, { transform: `translateY(${px(-7)})` }, { transform: 'translateY(0)' }], { d: 520, i: 5, e: INOUT }),
+      A(eyeR, [{ transform: 'translateY(0)' }, { transform: `translateY(${px(-7)})` }, { transform: 'translateY(0)' }], { d: 520, i: 5, e: INOUT, delay: 260 }),
+    ]);
+  });
+  def('Pensando', 'Calculando', 'Contas, conversões e diagnósticos do PC.', async () => {
+    both([{ scale: '1 1' }, { scale: '.75 .7' }], { d: 300, fill: 'forwards' });
+    await A(face, [{ transform: 'translateX(0)' }, { transform: `translateX(${px(-16)})` }, { transform: `translateX(${px(16)})` }, { transform: 'translateX(0)' }], { d: 700, i: 3, e: INOUT });
+  });
+  def('Pensando', 'Lembrando', 'Buscando algo na memória em grafo.', async () => {
+    A(face, [{ transform: 'none' }, { transform: `translate(${px(-14)}, ${px(-8)})` }], { d: 800, fill: 'forwards' });
+    A(pillL, [{ scale: '1 1' }, { scale: '1 .55' }], { d: 500, fill: 'forwards', delay: 300 });
+    await wait(2200);
+  });
+  def('Pensando', 'Procurando arquivo', 'Localizando arquivos no PC. Ela examina com uma lupa e comemora quando acha.', async (id) => {
+    // olho direito vira lupa, o esquerdo aperta como quem examina
+    glyph('pill', 'lens');
+    A(pillL, [{ scale: '1 1' }, { scale: '1 .45' }], { d: 420, fill: 'forwards' });
+    const look = (x, y, d = 520) => A(face, [{ transform: getComputedStyle(face).transform === 'none' ? 'none' : getComputedStyle(face).transform }, { transform: `translate(${px(x)}, ${px(y)})` }], { d, e: INOUT, fill: 'forwards' });
+    for (const [x, y] of [[-20, 4], [-6, -4], [18, 3], [6, -3]]) { await look(x, y); if (!alive(id)) return; await wait(260); if (!alive(id)) return; }
+    // achou: olhos se abrem, arquivo aparece embaixo do notch
+    await look(0, 0, 360);
+    glyph('pill');
+    A(pillL, [{ scale: '1 .45' }, { scale: '1.15 1.2' }, { scale: '1 1' }], { d: 520 });
+    A(pillR, [{ scale: '.4' }, { scale: '1.15 1.2' }, { scale: '1 1' }], { d: 520 });
+    A(glow, [{ opacity: 0 }, { opacity: .7 }, { opacity: 0 }], { d: 900, e: SMOOTH });
+    spawn('<svg width="1em" height="1.2em" viewBox="0 0 20 24"><path d="M3 2h9l5 5v15H3z" fill="#fff" stroke="#0a0b0e" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 2v5h5" fill="none" stroke="#0a0b0e" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.5 13.5l2.5 2.5 4.5-5" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      { x: 0, y: 70, size: 26 },
+      [{ transform: 'translate(-50%,-80%) scale(.3)', opacity: 0 }, { transform: 'translate(-50%,-10%) scale(1.08)', opacity: 1, offset: .35 }, { transform: 'translate(-50%,0) scale(1)', opacity: 1, offset: .8 }, { transform: 'translate(-50%,6px) scale(.95)', opacity: 0 }],
+      { d: 1700, e: SPRING });
+    await wait(1500);
+  });
+  def('Pensando', 'Curiosa', 'Quando a pergunta é ambígua e ela quer saber mais.', async () => {
+    A(face, [{ transform: 'rotate(0)' }, { transform: `rotate(${deg(-12)})` }], { d: 700, fill: 'forwards' });
+    A(pillR, [{ scale: '1' }, { scale: '1.28' }], { d: 600, fill: 'forwards' });
+    A(pillL, [{ scale: '1' }, { scale: '.85' }], { d: 600, fill: 'forwards' });
+    await wait(2000);
+  });
+  def('Pensando', 'Carregando o modelo', 'Primeira resposta, enquanto o Qwen3 entra na memória.', async () => {
+    midHTML('<div style="width:60px;height:4px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden"><div style="height:100%;width:100%;background:currentColor;border-radius:9px;transform-origin:0 50%"></div></div>');
+    A(mid.querySelector('div div'), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { d: 2600, e: SMOOTH, fill: 'forwards' });
+    eyes([{ transform: 'translateY(0)' }, { transform: `translateY(${px(-10)})` }], { d: 400, fill: 'forwards' });
+    await Promise.all([
+      A(pillL, [{ opacity: .3 }, { opacity: 1 }, { opacity: .3 }], { d: 800, i: 3, e: INOUT }),
+      A(pillR, [{ opacity: .3 }, { opacity: 1 }, { opacity: .3 }], { d: 800, i: 3, e: INOUT, delay: 400 }),
+    ]);
+  });
+
+  // ESCUTANDO
+  def('Escutando', 'Acordou', 'Ouviu "Hey Shu" ou "Ei, Shu".', async () => {
+    A(glow, [{ opacity: 0 }, { opacity: .9 }, { opacity: 0 }], { d: 1200, e: SMOOTH });
+    A(notch, [{ transform: 'scale(1)' }, { transform: `scale(${1 + 0.1 * K}, ${1 + 0.16 * K})` }, { transform: 'scale(1)' }], { d: 700 });
+    await both([{ scale: '1 .08' }, { scale: '1.1 1.25', offset: 0.55 }, { scale: '1 1' }], { d: 760 });
+    await wait(600);
+  });
+  def('Escutando', 'Ouvindo', 'Microfone aberto. Os olhos viram a sua voz e voltam quando você termina de falar.', async (id) => {
+    // 1. os olhos encolhem e se fundem no centro
+    await Promise.all([
+      A(eyeL, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(22px) scale(.25)', opacity: 0 }], { d: 320, e: SMOOTH, fill: 'forwards' }),
+      A(eyeR, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-22px) scale(.25)', opacity: 0 }], { d: 320, e: SMOOTH, fill: 'forwards' }),
+    ]);
+    if (!alive(id)) return;
+    // 2. do centro nasce uma onda de voz que ocupa o notch
+    const N = 15;
+    midHTML(Array.from({ length: N }, () => '<i class="bar" style="height:30px;width:3.5px;transform:scaleY(.12)"></i>').join(''));
+    mid.style.gap = '5px';
+    const barsEl = [...mid.children];
+    await Promise.all(barsEl.map((c, i) => A(c, [{ transform: 'scaleY(.12)', opacity: 0 }, { transform: 'scaleY(.2)', opacity: 1 }],
+      { d: 260, delay: Math.abs(i - (N - 1) / 2) * 28, e: SMOOTH, fill: 'forwards' })));
+    // 3. amplitude parecida com fala: sílabas, pausas curtas, centro mais alto
+    const glowA = glow.animate([{ opacity: 0 }, { opacity: .35 }], { duration: 400, fill: 'forwards' });
+    const t0 = performance.now(), total = 3000;
+    await new Promise((res) => {
+      const tick = (t) => {
+        if (!alive(id)) return res();
+        const e = t - t0;
+        if (e > total) return res();
+        const syll = Math.max(0, Math.sin(e / 120) * Math.sin(e / 470 + 1));
+        const pause = (e > 1250 && e < 1550) ? 0.12 : 1;
+        barsEl.forEach((c, i) => {
+          const center = 1 - Math.abs(i - (N - 1) / 2) / ((N - 1) / 2) * 0.65;
+          const jitter = 0.55 + 0.45 * Math.sin(e / 65 + i * 1.7);
+          const v = Math.max(0.12, Math.min(1, (0.15 + syll * 0.95 * jitter) * center * pause * (0.6 + 0.4 * K)));
+          c.style.transform = `scaleY(${v.toFixed(3)})`;
+        });
+        glow.style.opacity = String((0.15 + syll * 0.4 * pause).toFixed(2));
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    glowA.cancel(); glow.style.opacity = '';
+    if (!alive(id)) return;
+    // 4. a onda se recolhe e os olhos voltam
+    await Promise.all(barsEl.map((c, i) => A(c, [{ transform: c.style.transform, opacity: 1 }, { transform: 'scaleY(.1)', opacity: 0 }],
+      { d: 240, delay: (N / 2 - Math.abs(i - (N - 1) / 2)) * 22, e: SMOOTH, fill: 'forwards' })));
+    mid.innerHTML = ''; mid.style.gap = '';
+    await Promise.all([
+      A(eyeL, [{ transform: 'translateX(22px) scale(.25)', opacity: 0 }, { transform: 'none', opacity: 1 }], { d: 520, fill: 'forwards' }),
+      A(eyeR, [{ transform: 'translateX(-22px) scale(.25)', opacity: 0 }, { transform: 'none', opacity: 1 }], { d: 520, fill: 'forwards' }),
+    ]);
+  });
+  def('Escutando', 'Entendi', 'Comando reconhecido, antes de executar.', async () => {
+    await A(face, [{ transform: 'translateY(0)' }, { transform: `translateY(${px(7)})` }, { transform: 'translateY(0)' }, { transform: `translateY(${px(7)})` }, { transform: 'translateY(0)' }], { d: 900, e: INOUT });
+    await wait(300);
+  });
+  def('Escutando', 'Ditando', 'Segurando Ctrl Dir: suas palavras viram texto.', async () => {
+    const b = bars(7);
+    both([{ scale: '1 1' }, { scale: '1 .55' }], { d: 400, fill: 'forwards' });
+    eyes([{ transform: 'translateY(0)' }, { transform: `translateY(${px(-6)})` }], { d: 400, fill: 'forwards' });
+    mid.style.top = '78%';
+    [...b.children].forEach((c, i) => A(c, [{ transform: 'scaleY(.2)' }, { transform: 'scaleY(.7)' }, { transform: 'scaleY(.2)' }], { d: 500, i: 6, delay: i * 70, e: INOUT }));
+    await wait(3000); mid.style.top = '';
+  });
+
+  // CONCLUÍDO
+  def('Concluído', 'Feito', 'Qualquer ação concluída com sucesso. Os olhos se juntam, viram um ✓ e voltam sorrindo.', async (id) => {
+    // 1. os olhos deslizam para o centro e somem
+    await Promise.all([
+      A(eyeL, [{ transform: 'translateX(0) scale(1)' }, { transform: 'translateX(24px) scale(.2)', opacity: 0 }], { d: 340, e: SMOOTH, fill: 'forwards' }),
+      A(eyeR, [{ transform: 'translateX(0) scale(1)' }, { transform: 'translateX(-24px) scale(.2)', opacity: 0 }], { d: 340, e: SMOOTH, fill: 'forwards' }),
+    ]);
+    if (!alive(id)) return;
+    // 2. um ✓ grande se desenha no lugar, com brilho e um leve pulo do notch
+    midHTML('<svg width="44" height="34" viewBox="0 0 44 34" style="overflow:visible;filter:drop-shadow(0 0 8px var(--eye-glow))"><path d="M6 18 L17 28 L38 6" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="52" stroke-dashoffset="52"/></svg>');
+    A(glow, [{ opacity: 0 }, { opacity: .85 }, { opacity: 0 }], { d: 1000, e: SMOOTH });
+    A(notch, [{ transform: 'scale(1)' }, { transform: `scale(${1 + .05 * K}, ${1 + .1 * K})` }, { transform: 'scale(1)' }], { d: 620 });
+    await A(mid.querySelector('path'), [{ strokeDashoffset: 52 }, { strokeDashoffset: 0 }], { d: 420, e: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
+    await wait(650); if (!alive(id)) return;
+    // 3. o ✓ encolhe e os olhos voltam como sorriso, com um pulinho
+    await A(mid.firstChild, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.4)', opacity: 0 }], { d: 260, e: SMOOTH, fill: 'forwards' });
+    mid.innerHTML = '';
+    glyph('arc');
+    await Promise.all([
+      A(eyeL, [{ transform: 'translateX(24px) scale(.2)', opacity: 0 }, { transform: 'translateX(0) scale(1)', opacity: 1 }], { d: 560, fill: 'forwards' }),
+      A(eyeR, [{ transform: 'translateX(-24px) scale(.2)', opacity: 0 }, { transform: 'translateX(0) scale(1)', opacity: 1 }], { d: 560, fill: 'forwards' }),
+      A(face, [{ transform: 'translateY(0)' }, { transform: `translateY(${px(-5)})` }, { transform: 'translateY(0)' }], { d: 520, delay: 120 }),
+    ]);
+    await wait(800);
+  });
+  def('Concluído', 'Conseguiu!', 'Algo grande deu certo: rotina inteira, download do modelo.', async () => {
+    glyph('star');
+    A(notch, [{ transform: 'scale(1)' }, { transform: `scale(${1 + 0.12 * K})` }, { transform: 'scale(1)' }], { d: 700 });
+    burst(10, [STAR], '#f59e0b');
+    await A(face, [{ transform: 'rotate(0)' }, { transform: `rotate(${deg(-8)})` }, { transform: `rotate(${deg(8)})` }, { transform: 'rotate(0)' }], { d: 800 });
+    await wait(900);
+  });
+  def('Concluído', 'Tarefa criada', 'Nova tarefa salva na lista ou no Google Tarefas.', async () => {
+    glyph('arc', 'pill');
+    await A(pillR, [{ scale: '1 1' }, { scale: '1.1 .08' }, { scale: '1 1' }], { d: 520, delay: 150 });
+    await wait(900);
+  });
+  def('Concluído', 'Timer acabou', 'O tempo do timer chegou a zero.', async () => {
+    glyph('ring');
+    A(glow, [{ opacity: 0 }, { opacity: .8 }, { opacity: 0 }], { d: 500, i: 3 });
+    await A(notch, [0, -4, 4, -4, 4, -3, 3, 0].map((r) => ({ transform: `rotate(${r * K}deg)` })), { d: 700, i: 2, e: 'linear' });
+    await wait(500);
+  });
+  def('Concluído', 'Arquivo recebido', 'Um arquivo chegou do celular ou terminou de baixar.', async () => {
+    midHTML('<svg width="22" height="22" viewBox="0 0 22 22"><path d="M11 3 V16 M5 11 L11 17 L17 11" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+    A(mid.firstChild, [{ transform: `translateY(${px(-12)})`, opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { d: 500, i: 2 });
+    await eyes([{ transform: 'translateY(0)' }, { transform: `translateY(${px(7)})` }, { transform: 'translateY(0)' }], { d: 500, i: 2 });
+    mid.innerHTML = ''; glyph('arc'); await wait(1000);
+  });
+  def('Concluído', 'Anotado', 'Guardou algo na memória ou criou um lembrete.', async () => {
+    A(face, [{ transform: 'none' }, { transform: `translate(${px(-10)}, ${px(6)})` }, { transform: `translate(${px(-10)}, ${px(6)})`, offset: .6 }, { transform: 'none' }], { d: 1300, e: INOUT });
+    await wait(1350); glyph('arc'); await wait(800);
+  });
+
+  // EMOÇÕES
+  def('Emoções', 'Feliz', 'Respostas leves, elogios, bom dia.', async () => {
+    glyph('arc');
+    await A(face, [{ transform: 'translateY(0)' }, { transform: `translateY(${px(-4)})` }, { transform: 'translateY(0)' }], { d: 700, i: 3, e: INOUT });
+  });
+  def('Emoções', 'Rindo', 'Quando você conta uma piada ou ela faz uma.', async () => {
+    glyph('arc');
+    await A(face, [{ transform: 'translateY(0) rotate(0)' }, { transform: `translateY(${px(-5)}) rotate(${deg(3)})` }, { transform: 'translateY(0) rotate(0)' }, { transform: `translateY(${px(-5)}) rotate(${deg(-3)})` }, { transform: 'translateY(0) rotate(0)' }], { d: 420, i: 5, e: INOUT });
+  });
+  def('Emoções', 'Apaixonada', 'Quando você diz "obrigado, Shu" ou faz um carinho no notch.', async () => {
+    glyph('heart');
+    for (let i = 0; i < 5; i++) setTimeout(() => spawn(HEART, { x: (Math.random() - .5) * 120, y: 60, size: 12 + Math.random() * 9, color: '#f43f5e' }, floatUp((Math.random() - .5) * 30, -110)), i * 260);
+    await eyes([{ transform: 'scale(1)' }, { transform: `scale(${1 + .2 * K})` }, { transform: 'scale(1)' }], { d: 520, i: 4, e: INOUT });
+  });
+  def('Emoções', 'Surpresa', 'Notificação inesperada, ou algo fora do padrão.', async () => {
+    A(notch, [{ transform: 'scale(1)' }, { transform: `scale(${1 + 0.08 * K}, ${1 + 0.14 * K})` }, { transform: 'scale(1)' }], { d: 600 });
+    await A(pillL, [{ width: '18px', height: '28px' }, { width: '26px', height: '26px' }], { d: 360, fill: 'forwards' });
+    A(pillR, [{ width: '18px', height: '28px' }, { width: '26px', height: '26px' }], { d: 360, fill: 'forwards' });
+    await wait(1500);
+  });
+  def('Emoções', 'Confusa', 'Não entendeu o comando.', async () => {
+    spawn('?', { x: 110, y: 18, size: 26 }, floatUp(10, -14), { d: 1800 });
+    A(face, [{ transform: 'rotate(0)' }, { transform: `rotate(${deg(9)})` }], { d: 600, fill: 'forwards' });
+    A(pillL, [{ scale: '1 1', translate: '0 0' }, { scale: '1 .55', translate: `0 ${px(3)}` }], { d: 500, fill: 'forwards' });
+    A(pillR, [{ scale: '1' }, { scale: '1.15' }], { d: 500, fill: 'forwards' });
+    await wait(2000);
+  });
+  def('Emoções', 'Triste', 'Quando algo que você pediu não é possível.', async () => {
+    glyph('sad');
+    A(face, [{ transform: 'translateY(0)' }, { transform: `translateY(${px(5)})` }], { d: 900, e: SMOOTH, fill: 'forwards' });
+    spawn('<svg width="1em" height="1.3em" viewBox="0 0 10 13"><path d="M5 0 C5 0 0 6 0 8.5 A5 4.5 0 0 0 10 8.5 C10 6 5 0 5 0Z" fill="#60a5fa"/></svg>', { x: -28, y: 54, size: 9 },
+      [{ transform: 'translate(-50%,-50%)', opacity: 0 }, { transform: 'translate(-50%,-50%)', opacity: 1, offset: .2 }, { transform: 'translate(-50%, 30px)', opacity: 0 }], { d: 1600, e: 'cubic-bezier(.5,0,.9,.6)', delay: 500 });
+    await wait(2200);
+  });
+  def('Emoções', 'Brava', 'Quando você xinga o Windows Update.', async () => {
+    glyph('angry');
+    await A(face, [0, -3, 3, -3, 3, 0].map((v) => ({ transform: `translateX(${v * K}px)` })), { d: 380, i: 3, e: 'linear' });
+    await wait(900);
+  });
+  def('Emoções', 'Envergonhada', 'Quando você elogia a Shu.', async () => {
+    A(face, [{ transform: 'none' }, { transform: `translate(${px(-12)}, ${px(5)})` }], { d: 700, fill: 'forwards' });
+    both([{ scale: '1 1' }, { scale: '1 .7' }], { d: 500, fill: 'forwards' });
+    for (const x of [-46, 46]) spawn('<div style="width:20px;height:9px;border-radius:50%;background:#fb7185;filter:blur(2px)"></div>', { x: x - 10, y: 56 },
+      [{ opacity: 0 }, { opacity: .75, offset: .2 }, { opacity: .75, offset: .85 }, { opacity: 0 }], { d: 2400 });
+    await wait(2400);
+  });
+  def('Emoções', 'Orgulhosa', 'Depois de concluir uma rotina longa sem erro.', async () => {
+    A(face, [{ transform: 'none' }, { transform: `translateY(${px(-5)}) rotate(${deg(-5)})` }], { d: 700, fill: 'forwards' });
+    both([{ scale: '1 1', translate: '0 0' }, { scale: '1 .5', translate: `0 ${px(4)}` }], { d: 500, fill: 'forwards' });
+    await wait(2000);
+  });
+  def('Emoções', 'Entediada', 'Muito tempo sem nenhuma interação.', async () => {
+    both([{ scale: '1 1', translate: '0 0' }, { scale: '1 .45', translate: `0 ${px(5)}` }], { d: 700, fill: 'forwards' });
+    await A(face, [{ transform: 'translateX(0)' }, { transform: `translateX(${px(-14)})` }, { transform: `translateX(${px(14)})` }, { transform: 'translateX(0)' }], { d: 2600, e: INOUT });
+  });
+  def('Emoções', 'Empolgada', 'Música favorita começou, ou fim de expediente.', async () => {
+    glyph('star');
+    burst(6, [STAR], '#fde047', 70);
+    await A(face, [{ transform: 'translateY(0)' }, { transform: `translateY(${px(-8)})` }, { transform: 'translateY(0)' }], { d: 360, i: 5 });
+  });
+
+  // ENERGIA
+  def('Energia', 'Sonolenta', 'Fim da noite, ou bateria entrando em economia.', async (id) => {
+    for (const s of [.45, .2, .6, .1]) { await both([{ scale: '1 1' }, { scale: `1 ${s}` }], { d: 900, e: INOUT, fill: 'forwards' }); if (!alive(id)) return; }
+    spawn('z', { x: 60, y: 24, size: 16 }, floatUp(26, -40), { d: 1600 });
+    await wait(900);
+  });
+  def('Energia', 'Dormindo', 'Modo não perturbe ou PC ocioso.', async () => {
+    glyph('line');
+    A(notch, [{ transform: 'scale(1)' }, { transform: `scale(${1 + .03 * K})` }, { transform: 'scale(1)' }], { d: 2000, i: 2, e: INOUT });
+    ['z', 'z', 'Z'].forEach((t, i) => setTimeout(() => spawn(t, { x: 60 + i * 6, y: 26, size: 12 + i * 5 }, floatUp(26 + i * 8, -46), { d: 1800 }), i * 600));
+    await wait(4000);
+  });
+  def('Energia', 'Acordando', 'Saindo do modo dormir.', async () => {
+    glyph('line'); await wait(400); glyph('pill');
+    await both([{ scale: '1 .1' }, { scale: '1.15 1.3', offset: .5 }, { scale: '1 1' }], { d: 900 });
+    await A(face, [0, -4, 4, -2, 0].map((v) => ({ transform: `translateX(${v * K}px)` })), { d: 400, e: 'linear' });
+  });
+  def('Energia', 'Bateria fraca', 'Bateria abaixo de 15%.', async () => {
+    eyeL.style.color = eyeR.style.color = '#fbbf24';
+    midHTML('<svg width="30" height="16" viewBox="0 0 30 16"><rect x="1" y="1" width="24" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><rect x="26" y="5" width="3" height="6" rx="1.5" fill="currentColor"/><rect x="4" y="4" width="5" height="8" rx="2" fill="#f87171"/></svg>');
+    mid.style.top = '86%';
+    both([{ scale: '1 1', translate: '0 0' }, { scale: '1 .5', translate: `0 ${px(3)}` }], { d: 800, fill: 'forwards' });
+    await A(mid.firstChild, [{ opacity: 1 }, { opacity: .3 }, { opacity: 1 }], { d: 700, i: 3 });
+    mid.style.top = '';
+  });
+  def('Energia', 'Carregando', 'Carregador conectado.', async () => {
+    eyeL.style.color = eyeR.style.color = '#86efac';
+    await both([{ scale: '1 .5' }, { scale: '1 1.1' }, { scale: '1 1' }], { d: 900, e: SMOOTH });
+    glyph('arc'); await wait(1000);
+  });
+
+  // SISTEMA
+  def('Sistema', 'Erro', 'Uma ação falhou. A mensagem aparece no notch.', async () => {
+    glyph('x');
+    eyeL.style.color = eyeR.style.color = '#f87171';
+    await A(face, [0, -10, 10, -8, 8, -4, 0].map((v) => ({ transform: `translateX(${v * K}px)` })), { d: 560, e: 'linear' });
+    await wait(1100);
+  });
+  def('Sistema', 'Aviso', 'Algo pede sua atenção, como um compromisso em 10 minutos.', async () => {
+    eyeL.style.color = eyeR.style.color = '#fbbf24';
+    spawn('!', { x: 112, y: 18, size: 26, color: '#b45309' }, floatUp(6, -10), { d: 1800 });
+    await both([{ scale: '1' }, { scale: '1.2' }, { scale: '1' }], { d: 500, i: 3 });
+  });
+  def('Sistema', 'Tocando música', 'Spotify ou outro player tocando.', async () => {
+    for (let i = 0; i < 4; i++) setTimeout(() => spawn(NOTE, { x: (i % 2 ? 1 : -1) * (100 + Math.random() * 20), y: 40, size: 15, color: '#1e3a8a' }, floatUp((i % 2 ? 1 : -1) * 14, -40)), i * 450);
+    await Promise.all([
+      A(face, [{ transform: 'translateY(0) rotate(0)' }, { transform: `translateY(${px(4)}) rotate(${deg(-6)})` }, { transform: 'translateY(0) rotate(0)' }, { transform: `translateY(${px(4)}) rotate(${deg(6)})` }, { transform: 'translateY(0) rotate(0)' }], { d: 1000, i: 3, e: INOUT }),
+      both([{ scale: '1 1' }, { scale: '1 .85' }, { scale: '1 1' }], { d: 500, i: 6, e: INOUT }),
+    ]);
+  });
+  def('Sistema', 'Modo foco', 'Timer Pomodoro rodando, notificações silenciadas.', async () => {
+    both([{ scale: '1 1' }, { scale: '1.1 .32' }], { d: 600, fill: 'forwards' });
+    A(notch, [{ transform: 'scaleX(1)' }, { transform: `scaleX(${1 - .06 * K})` }], { d: 700, fill: 'forwards' });
+    await wait(2400);
+  });
+  def('Sistema', 'Microfone desligado', 'Você desativou o "Ei, Shu". Ela não está ouvindo.', async () => {
+    A(face, [{ transform: 'none' }, { transform: `translateX(${px(10)})` }], { d: 600, fill: 'forwards' });
+    await wait(300); glyph('line');
+    midHTML('<svg width="20" height="20" viewBox="0 0 20 20"><rect x="7" y="2" width="6" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 9a6 6 0 0 0 12 0M10 15v3M3 3l14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>');
+    mid.style.top = '80%'; mid.style.opacity = '.7';
+    await wait(2200); mid.style.top = ''; mid.style.opacity = '';
+  });
+
+  // INTERAÇÃO
+  def('Interação', 'Olá', 'Primeira abertura do dia.', async () => {
+    await A(face, [{ transform: 'translateY(0)' }, { transform: `translateY(${px(-7)})` }, { transform: 'translateY(0)' }], { d: 500 });
+    glyph('pill', 'arc'); await A(eyeR, [{ transform: 'rotate(0)' }, { transform: `rotate(${deg(-14)})` }, { transform: `rotate(${deg(14)})` }, { transform: 'rotate(0)' }], { d: 700, i: 2, e: INOUT });
+    glyph('arc'); await wait(700);
+  });
+  def('Interação', 'Escondendo', 'Você pediu "se esconde" ou abriu um jogo em tela cheia.', async () => {
+    await both([{ scale: '1' }, { scale: '.1' }], { d: 380, e: SMOOTH, fill: 'forwards' });
+    await A(notch, [{ transform: 'translateY(0)' }, { transform: 'translateY(-110%)' }], { d: 520, e: SMOOTH, fill: 'forwards' });
+    await wait(900);
+    await A(notch, [{ transform: 'translateY(-110%)' }, { transform: 'translateY(0)' }], { d: 700 });
+    await both([{ scale: '.1' }, { scale: '1' }], { d: 520 });
+  });
+  def('Interação', 'Cócegas', 'Clique duplo no notch.', async () => {
+    glyph('arc');
+    await Promise.all([
+      A(notch, [{ transform: 'scale(1)' }, { transform: `scale(${1 + .1 * K}, ${1 - .08 * K})` }, { transform: `scale(${1 - .05 * K}, ${1 + .06 * K})` }, { transform: 'scale(1)' }], { d: 620 }),
+      A(face, [0, -5, 5, -5, 5, 0].map((v) => ({ transform: `translateX(${v * K}px)` })), { d: 500, i: 2, e: 'linear' }),
+    ]);
+    await wait(500);
+  });
+  def('Interação', 'Arquivo chegando', 'Você está arrastando um arquivo até o notch.', async () => {
+    eyes([{ transform: 'translateY(0)' }, { transform: `translateY(${px(8)})` }], { d: 500, fill: 'forwards' });
+    A(notch, [{ transform: 'scale(1)' }, { transform: `scale(${1 + .08 * K})` }], { d: 600, fill: 'forwards' });
+    A(glow, [{ opacity: 0 }, { opacity: .7 }], { d: 600, fill: 'forwards' });
+    await both([{ scale: '1' }, { scale: '1.2' }, { scale: '1.05' }], { d: 700, i: 3, e: INOUT, dir: 'alternate' });
+  });
+  def('Interação', 'Olhar de lado', 'Uma janela abriu ao lado, ou um aviso discreto.', async () => {
+    await A(face, [{ transform: 'none' }, { transform: `translateX(${px(-22)})`, offset: .15 }, { transform: `translateX(${px(-22)})`, offset: .75 }, { transform: 'none' }], { d: 1800, e: INOUT });
+  });
+  def('Interação', 'Revirando os olhos', 'Terceira vez que você pede para adiar o mesmo lembrete.', async () => {
+    const r = 10 * K;
+    const path = Array.from({ length: 9 }, (_, i) => { const a = Math.PI / 2 + (i / 8) * Math.PI * 2; return { transform: `translate(${(Math.cos(a) * r).toFixed(1)}px, ${(-Math.sin(a) * r * .7).toFixed(1)}px)` }; });
+    await A(face, [{ transform: 'none' }, ...path, { transform: 'none' }], { d: 1300, e: INOUT });
+    await both([{ scale: '1 1' }, { scale: '1 .5' }, { scale: '1 1' }], { d: 700 });
+  });
+  def('Interação', 'Piscadela', 'Easter egg: "Shu, você é a melhor".', async () => {
+    await A(pillL, [{ scale: '1 1' }, { scale: '1.1 .08' }, { scale: '1 .08', offset: .7 }, { scale: '1 1' }], { d: 800 });
+    await wait(300);
+  });
+
+  // ---------- UI ----------
+  const catalog = $('#catalog');
+  const hints = {
+    'Pensando': 'Enquanto a IA local trabalha.',
+    'Escutando': 'Do "Ei, Shu" até você parar de falar.',
+    'Concluído': 'Confirmação visual de cada ação feita.',
+    'Emoções': 'Personalidade nas respostas do dia a dia.',
+    'Energia': 'Bateria, horário e ociosidade do PC.',
+    'Sistema': 'Avisos, falhas e estados do Windows.',
+    'Interação': 'Quando você mexe direto no notch.',
+  };
+  const chips = [];
+  for (const cat of [...new Set(R.map((r) => r.cat))]) {
+    const g = document.createElement('section'); g.className = 'group';
+    g.innerHTML = `<h2>${cat}</h2><p class="hint">${hints[cat] || ''}</p><div class="chips"></div>`;
+    const box = g.querySelector('.chips');
+    R.filter((r) => r.cat === cat).forEach((r) => {
+      const b = document.createElement('button'); b.className = 'chip'; b.textContent = r.name; b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', () => { stopAuto(); play(r); });
+      r.btn = b; chips.push(b); box.appendChild(b);
+    });
+    catalog.appendChild(g);
+  }
+  document.querySelector('header.top p').insertAdjacentText('beforeend', ` São ${R.length} reações nesta prévia.`);
+
+  function setCaption(name, when) {
+    caption.innerHTML = `<strong>${name}</strong><span>${when}</span>`;
+    caption.classList.remove('swap'); void caption.offsetWidth; caption.classList.add('swap');
+  }
+
+  let tracking = 1;
+  async function play(r) {
+    const id = ++runId;
+    reset(); tracking = 0;
+    chips.forEach((c) => c.setAttribute('aria-pressed', String(c === r.btn)));
+    setCaption(r.name, r.when);
+    await wait(60);
+    try { await r.fn(id); } catch (e) { console.error(e); }
+    if (!alive(id)) return;
+    await wait(250); if (!alive(id)) return;
+    // volta ao repouso com suavidade
+    for (const el of [face, pillL, pillR, notch, eyeL, eyeR, glow]) {
+      el.getAnimations().forEach((a) => { try { a.commitStyles(); } catch {} a.cancel(); });
+      const s = el.getAttribute('style');
+      if (s) { const from = { transform: getComputedStyle(el).transform, scale: getComputedStyle(el).scale, opacity: getComputedStyle(el).opacity };
+        el.removeAttribute('style'); A(el, [from, { transform: 'none', scale: '1', opacity: el === glow ? '0' : '1' }], { d: 650, e: SMOOTH }); }
+    }
+    glyph('pill'); mid.innerHTML = '';
+    tracking = 1;
+    r.btn.setAttribute('aria-pressed', 'false');
+    if (!autoOn) setCaption('Seguindo o mouse', 'Estado de repouso. Mova o cursor pelo palco.');
+    autoNext(id);
+  }
+
+  // Demonstração automática
+  let autoOn = false, autoIdx = 0;
+  const autoBtn = $('#auto');
+  function stopAuto() { autoOn = false; autoBtn.setAttribute('aria-pressed', 'false'); autoBtn.textContent = '▶ Demonstração automática'; }
+  function autoNext(id) { if (autoOn && alive(id)) setTimeout(() => { if (autoOn && alive(id)) play(R[autoIdx++ % R.length]); }, 500); }
+  autoBtn.addEventListener('click', () => {
+    if (autoOn) { stopAuto(); return; }
+    autoOn = true; autoBtn.setAttribute('aria-pressed', 'true'); autoBtn.textContent = '❚❚ Pausar demonstração';
+    play(R[autoIdx++ % R.length]);
+  });
+
+  // Intensidade
+  document.querySelectorAll('#intensity button').forEach((b) => b.addEventListener('click', () => {
+    K = parseFloat(b.dataset.k);
+    document.querySelectorAll('#intensity button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+  // Cor dos olhos
+  document.querySelectorAll('.sw').forEach((b) => b.addEventListener('click', () => {
+    const c = b.dataset.c;
+    document.documentElement.style.setProperty('--eye', c);
+    const n = parseInt(c.slice(1), 16);
+    document.documentElement.style.setProperty('--eye-glow', `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},.5)`);
+    document.querySelectorAll('.sw').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+
+  // Olhos seguem o mouse (spring suave)
+  let tx = 0, ty = 0, cx = 0, cy = 0, vx = 0, vy = 0;
+  window.addEventListener('pointermove', (e) => {
+    const r = notch.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy) || 1, pull = Math.min(1, d / 420);
+    tx = (dx / d) * 11 * pull; ty = (dy / d) * 6 * pull;
+  });
+  // Piscar orgânico no repouso
+  (function blinkLoop() {
+    setTimeout(() => {
+      if (tracking && eyeL.dataset.g === 'pill' && !reduce) {
+        const dbl = Math.random() < .2;
+        both(dbl ? [{ scale: '1 1' }, { scale: '1 .08' }, { scale: '1 1' }, { scale: '1 .08' }, { scale: '1 1' }] : [{ scale: '1 1' }, { scale: '1 .08' }, { scale: '1 1' }], { d: dbl ? 420 : 220, e: INOUT });
+      }
+      blinkLoop();
+    }, 2200 + Math.random() * 3800);
+  })();
+  (function loop() {
+    const k = 0.09, damp = 0.72;
+    vx = (vx + ((tx * tracking) - cx) * k) * damp; vy = (vy + ((ty * tracking) - cy) * k) * damp;
+    cx += vx; cy += vy;
+    face.style.translate = `${cx.toFixed(2)}px ${cy.toFixed(2)}px`;
+    requestAnimationFrame(loop);
+  })();
+})();
+</script>
+</body>
+</html>

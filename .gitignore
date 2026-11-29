@@ -1,0 +1,18 @@
+node_modules/
+dist/
+release/
+out/
+*.log
+.DS_Store
+Thumbs.db
+
+# local models and caches
+models/
+*.gguf
+*.bin
+*.onnx
+
+# local config and secrets
+.env
+.env.*
+.claude/

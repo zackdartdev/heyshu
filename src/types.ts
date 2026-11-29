@@ -1,0 +1,263 @@
+export type ShuMood =
+  | 'idle'
+  | 'listening'
+  | 'thinking'
+  | 'speaking'
+  | 'happy'
+  | 'focused'
+  | 'curious'
+  | 'sleepy'
+  | 'surprised'
+  | 'working';
+
+export type ShuAccessory =
+  | 'none'
+  | 'halo'
+  | 'headphones'
+  | 'cat-ears'
+  | 'crown'
+  | 'visor-cap'
+  | 'spark';
+
+export type ShuVisorStyle = 'cyber' | 'kawaii' | 'minimal' | 'aurora';
+
+export interface ShuConfig {
+  name: string;
+  tagline: string;
+  personality: string;
+  bodyColor: string;
+  accentColor: string;
+  eyeColor: string;
+  visorStyle: ShuVisorStyle;
+  accessory: ShuAccessory;
+  islandSize: 'small' | 'medium' | 'large';
+  animationsEnabled: boolean;
+  blinkEnabled: boolean;
+  eyeTrackingEnabled: boolean;
+  soundEffectsEnabled: boolean;
+  autoHideFullscreen: boolean;
+  oledPureBlack: boolean;
+  voiceEnabled: boolean;
+  ttsEnabled: boolean;
+  wakeWord: string;
+  startWithWindows: boolean;
+  hotkeyToggle: string;
+  hotkeyVoice: string;
+}
+
+export interface TaskItem {
+  id: string;
+  title: string;
+  done: boolean;
+  priority: 'low' | 'medium' | 'high';
+  source: 'local' | 'notion' | 'mobile';
+  due?: string;
+  url?: string;
+  notionId?: string;
+  status?: string;
+  createdAt: string;
+}
+
+export interface ScheduleItem {
+  id: string;
+  title: string;
+  time: string;
+  endTime?: string;
+  category: string;
+  color: string;
+  done: boolean;
+  notes?: string;
+}
+
+export interface HabitItem {
+  id: string;
+  title: string;
+  doneToday: boolean;
+  streak: number;
+}
+
+export interface MemoryItem {
+  id: string;
+  text: string;
+  category: string;
+  createdAt: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  timestamp: string;
+  provider?: string;
+  latencyMs?: number;
+}
+
+export interface TransferItem {
+  id: string;
+  fileName: string;
+  storedName: string;
+  filePath: string;
+  size: number;
+  mime?: string;
+  direction: 'phone-to-pc' | 'pc-to-phone';
+  timestamp: string;
+}
+
+export interface RoutineItem {
+  id: string;
+  name: string;
+  icon: string;
+  description: string;
+  actions: Array<{ type: string; value?: string | number; label?: string }>;
+}
+
+export interface CustomFunctionItem {
+  id: string;
+  name: string;
+  trigger: string;
+  actionType: 'url' | 'app';
+  target: string;
+}
+
+export interface ClipboardItem {
+  id: string;
+  text: string;
+  timestamp: string;
+}
+
+export interface StoreData {
+  profile: {
+    userName: string;
+    deviceLabel: string;
+    xp: number;
+    level: number;
+  };
+  shu: ShuConfig;
+  ai: {
+    mode: 'auto' | 'manual' | 'local';
+    selectedProvider: 'gemini' | 'groq' | 'openai' | 'claude' | 'ollama';
+    providers: {
+      gemini: { apiKey: string; model: string; enabled: boolean };
+      groq: { apiKey: string; model: string; enabled: boolean };
+      openai: { apiKey: string; model: string; enabled: boolean };
+      claude: { apiKey: string; model: string; enabled: boolean };
+      ollama: { endpoint: string; model: string; enabled: boolean };
+    };
+  };
+  notion: {
+    token: string;
+    tasksDatabaseId: string;
+    scheduleDatabaseId: string;
+    connected: boolean;
+    workspaceName: string;
+    lastSync: string | null;
+    cachedPages: Array<{ id: string; title: string; url: string; lastEdited?: string; status?: string }>;
+  };
+  tasks: TaskItem[];
+  schedule: ScheduleItem[];
+  reminders: Array<{ id: string; title: string; time: string; active: boolean }>;
+  habits: HabitItem[];
+  routines: RoutineItem[];
+  customFunctions: CustomFunctionItem[];
+  memories: MemoryItem[];
+  chatHistory: ChatMessage[];
+  clipboardHistory: ClipboardItem[];
+  transfers: TransferItem[];
+  mobile: {
+    port: number;
+    pin: string;
+    requirePin: boolean;
+    remoteUrl: string;
+  };
+}
+
+export interface SystemStats {
+  cpuModel: string;
+  cpuCores: number;
+  cpuPercent: number;
+  memUsedGB: number;
+  memTotalGB: number;
+  memPercent: number;
+  disk: { freeGB: number; totalGB: number; usedPercent: number };
+  battery: { percent: number; charging: boolean };
+  uptimeHours: number;
+  hostname: string;
+}
+
+export interface MediaInfo {
+  hasMedia: boolean;
+  title: string;
+  artist: string;
+  album: string;
+  app: string;
+  isPlaying: boolean;
+}
+
+export interface DiagnosticProgress {
+  percent: number;
+  currentStep: number;
+  statusText: string;
+  steps: Array<{
+    id: string;
+    label: string;
+    detail: string;
+    status: 'pending' | 'active' | 'done';
+  }>;
+  report?: {
+    score: number;
+    findings: string[];
+    summary: string;
+  };
+}
+
+export interface MobileConnectionInfo {
+  ip: string;
+  port: number;
+  url: string;
+  remoteUrl: string;
+  qrDataUrl: string;
+  connectedClients: number;
+  transfersDir: string;
+}
+
+declare global {
+  interface Window {
+    shuAPI?: {
+      setIgnoreMouseEvents: (ignore: boolean) => void;
+      setIslandShape: (rect: { x: number; y: number; width: number; height: number; radius?: number }) => void;
+      openStudio: (section?: string) => void;
+      closeStudio: () => void;
+      minimizeStudio: () => void;
+      maximizeStudio: () => void;
+      expandIsland: (expanded: boolean) => void;
+      getStore: () => Promise<StoreData>;
+      updateSection: (section: string, patch: unknown) => Promise<unknown>;
+      setStartup: (enabled: boolean) => Promise<{ ok: boolean }>;
+      askShu: (text: string) => Promise<ChatMessage & { mood?: ShuMood }>;
+      testAi: (provider: string, prompt?: string) => Promise<ChatMessage>;
+      notionTest: (token: string) => Promise<{ ok: boolean; workspaceName?: string; databases?: Array<{ id: string; title: string }>; pages?: Array<{ id: string; title: string; url: string }>; error?: string }>;
+      notionSync: () => Promise<{ ok: boolean; error?: string; databases?: Array<{ id: string; title: string }> }>;
+      notionCreate: (payload: { title: string; databaseId?: string; due?: string }) => Promise<{ ok: boolean; error?: string }>;
+      getSystemStats: () => Promise<SystemStats>;
+      runDiagnostic: () => Promise<unknown>;
+      cleanTemp: () => Promise<{ removed: number; freedMB: number }>;
+      captureScreenshot: () => Promise<{ ok: boolean; fileName?: string; filePath?: string }>;
+      openApp: (target: string) => Promise<{ ok: boolean }>;
+      showDesktop: () => Promise<{ ok: boolean }>;
+      lockScreen: () => Promise<{ ok: boolean }>;
+      openPath: (p: string) => Promise<string>;
+      pickFiles: () => Promise<TransferItem[]>;
+      getNowPlaying: () => Promise<MediaInfo>;
+      mediaKey: (action: 'playpause' | 'next' | 'prev' | 'mute') => Promise<{ ok: boolean }>;
+      getVolume: () => Promise<number>;
+      setVolume: (level: number) => Promise<{ ok: boolean; volume: number }>;
+      copyText: (text: string) => Promise<{ ok: boolean }>;
+      getMobileInfo: () => Promise<MobileConnectionInfo>;
+      sendFileToPhone: (filePath: string) => Promise<{ ok: boolean; entry?: TransferItem; error?: string }>;
+      getPathForFile: (file: File) => string;
+      openTransfersFolder: () => Promise<string>;
+      runRoutine: (routineId: string) => Promise<{ ok: boolean }>;
+      on: (channel: string, callback: (data: any) => void) => () => void;
+    };
+  }
+}
