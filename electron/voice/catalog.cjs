@@ -1,8 +1,10 @@
 /**
  * Local speech models (official sherpa-onnx conversions on Hugging Face, Apache-2.0 / MIT).
  * Every file is pinned by size and SHA-256 and downloaded with brain/downloader.cjs.
- * Piper voices also need espeak-ng-data (355 small files), fetched from the repo tree and
- * checked against the git blob hashes Hugging Face lists for them.
+ * Piper voices also need espeak-ng-data (355 files, 18 MB, shared by all voices): listed from the
+ * repo tree and each file checked against the hash Hugging Face publishes for it (models.cjs).
+ * sherpa-onnx-node stays on 1.13.x: 2.x dropped the eSpeak frontend, so Portuguese Piper voices
+ * cannot be phonemized there.
  */
 const path = require('path');
 
@@ -41,23 +43,34 @@ const VOICE_MODELS = {
     repo: 'csukuangfj/vad',
     files: [{ name: 'silero_vad.onnx', bytes: 1807522, sha256: 'a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28' }],
   },
+  // Female PT-BR voice (median pitch 195 Hz in scripts/voice-audition.cjs); the default for Portuguese.
+  'piper-pt_BR-dii': {
+    label: 'Dii (feminina, português)',
+    repo: 'csukuangfj/vits-piper-pt_BR-dii-high',
+    espeak: true,
+    model: 'pt_BR-dii-high.onnx',
+    files: [
+      { name: 'pt_BR-dii-high.onnx', bytes: 63511201, sha256: '0238b83d2c6f4a6690a256303cccd34e35aa28f1ee08cb53af6addb70c0401a7' },
+      { name: 'tokens.txt', bytes: 954, sha256: '620e1aecf1a68fea3ba5850d137b0138fa2037c9b372dad13b95a2a215d0849a' },
+    ],
+  },
   'piper-pt_BR-faber': {
-    label: 'Voz Faber (português)',
+    label: 'Faber (masculina, português)',
     repo: 'csukuangfj/vits-piper-pt_BR-faber-medium',
     espeak: true,
+    model: 'pt_BR-faber-medium.onnx',
     files: [
       { name: 'pt_BR-faber-medium.onnx', bytes: 63201428, sha256: '39fb6b580d6d40a3230b7a9d0851d282074537b9694892b5b3cd90ff87c6cbb3' },
-      { name: 'pt_BR-faber-medium.onnx.json', bytes: 4855, sha256: '7e694de195ae3fc36dd732c445eb04fb49b649854893cb5506b978f0d50a1d6f' },
       { name: 'tokens.txt', bytes: 907, sha256: '2619c1a9de1bcf928162f40c583caf39368cfd6b2340c7bcad51dc634411ec36' },
     ],
   },
   'piper-en_US-amy': {
-    label: 'Voice Amy (English)',
+    label: 'Amy (female, English)',
     repo: 'csukuangfj/vits-piper-en_US-amy-medium',
     espeak: true,
+    model: 'en_US-amy-medium.onnx',
     files: [
       { name: 'en_US-amy-medium.onnx', bytes: 63201425, sha256: 'fbaa8e36d8f26fe6f3ebb65cab461e629d8b37a5b7c5fb78fb64317db73e1c25' },
-      { name: 'en_US-amy-medium.onnx.json', bytes: 4882, sha256: '95a23eb4d42909d38df73bb9ac7f45f597dbfcde2d1bf9526fdeaf5466977d77' },
       { name: 'tokens.txt', bytes: 921, sha256: '87c8ef66eae5473ed0cc0366b3964c736ca6c5f676c979522ea31234e47430b9' },
     ],
   },
@@ -69,7 +82,7 @@ function asrForRam(ramGB) {
 }
 
 function voiceFor(lang) {
-  return lang === 'en' ? 'piper-en_US-amy' : 'piper-pt_BR-faber';
+  return lang === 'en' ? 'piper-en_US-amy' : 'piper-pt_BR-dii';
 }
 
 function modelDir(id, root) {

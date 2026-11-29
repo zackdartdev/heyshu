@@ -14,6 +14,9 @@ describe('wake word', () => {
     expect(matchesWake('Oi, Shu! Que horas são?')).toEqual({ matched: true, rest: 'Que horas são?' });
     expect(matchesWake('Hey Shoe open Spotify')).toEqual({ matched: true, rest: 'open Spotify' });
     expect(matchesWake('E aí, Chu, tudo bem?').matched).toBe(true);
+    // what Whisper actually wrote for "Ei Shu" in the spike
+    expect(matchesWake('Aixo, abre o Spotify.')).toEqual({ matched: true, rest: 'abre o Spotify.' });
+    expect(matchesWake('Eixo, abre os patifai')).toEqual({ matched: true, rest: 'abre os patifai' });
   });
 
   it('ignores lookalikes in ordinary speech', () => {
@@ -47,6 +50,12 @@ describe('voice catalog', () => {
         expect(f.bytes).toBeGreaterThan(0);
       }
     }
+  });
+
+  it('uses a female voice by default in both languages', () => {
+    const { voiceFor } = require('../electron/voice/catalog.cjs');
+    expect(voiceFor('pt-BR')).toBe('piper-pt_BR-dii');
+    expect(voiceFor('en')).toBe('piper-en_US-amy');
   });
 
   it('picks Whisper small on 16 GB+ and base below', () => {
