@@ -22,11 +22,14 @@ describe('theme tokens', () => {
     expect(THEMES.light.text).toBe('#0A0B0E');
   });
 
-  it('maps tokens to CSS variables and accepts a custom eye/accent color', () => {
+  it('maps tokens to CSS variables; the eye colour only colours the eyes, as on the site', () => {
     const vars = themeVars('amoled', '#7dd3fc');
     expect(vars['--shu-surface0']).toBe('#000000');
     expect(vars['--shu-text-muted']).toBe('rgba(245,245,247,0.64)');
-    expect(vars['--shu-accent']).toBe('#7dd3fc');
-    expect(themeVars('amoled', 'red; background:url(x)')['--shu-accent']).toBe('#FFFFFF');
+    expect(vars['--shu-accent']).toBe('#FFFFFF');
+    expect(vars['--shu-eye']).toBe('#7DD3FC');
+    expect(vars['--shu-eye-glow']).toBe('#7DD3FC73');
+    expect(themeVars('amoled')['--shu-eye']).toBe('#FFFFFF');
+    expect(themeVars('amoled', 'red; background:url(x)')['--shu-eye']).toBe('#FFFFFF');
   });
 });

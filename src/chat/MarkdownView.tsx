@@ -15,7 +15,7 @@ function InlineView({ nodes }: { nodes: Inline[] }) {
             return <React.Fragment key={i}>{n.text}</React.Fragment>;
           case 'code':
             return (
-              <code key={i} className="rounded-[5px] bg-[var(--shu-surface3)] px-[5px] py-[1px] font-mono text-[0.88em]">
+              <code key={i} className="rounded-[5px] bg-[var(--shu-surface1)] px-[5px] py-[1px] font-mono text-[0.88em]">
                 {n.text}
               </code>
             );
@@ -30,7 +30,7 @@ function InlineView({ nodes }: { nodes: Inline[] }) {
                 href={n.href}
                 title={n.href}
                 onClick={(e) => { e.preventDefault(); openLink(n.href); }}
-                className="text-[var(--shu-accent)] underline decoration-[var(--shu-hairline)] underline-offset-[3px] hover:decoration-current"
+                className="text-[var(--shu-text)] underline decoration-[var(--shu-hairline)] underline-offset-[3px] hover:decoration-current"
               >
                 <InlineView nodes={n.children} />
               </a>
@@ -46,7 +46,7 @@ function CodeBlock({ lang, text }: { lang: string; text: string }) {
   return (
     <div className="my-3 overflow-hidden rounded-[10px] border border-[var(--shu-hairline)] bg-[var(--shu-surface1)]">
       <div className="flex h-8 items-center justify-between px-3 text-[11px] text-[var(--shu-text-muted)]">
-        <span>{lang || 'texto'}</span>
+        <span className="font-mono">{lang || 'texto'}</span>
         <button
           type="button"
           onClick={() => { window.shuAPI?.copyText(text); setCopied(true); setTimeout(() => setCopied(false), 1400); }}
@@ -63,7 +63,7 @@ function CodeBlock({ lang, text }: { lang: string; text: string }) {
 export function Markdown({ text }: { text: string }) {
   const blocks = useMemo(() => parseMarkdown(text), [text]);
   return (
-    <div className="select-text text-[14.5px] leading-[1.65]">
+    <div className="select-text">
       {blocks.map((b, i) => {
         switch (b.type) {
           case 'paragraph':

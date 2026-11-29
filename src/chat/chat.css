@@ -1,0 +1,601 @@
+/*
+ * Shu Chat — built from the site's ShuStudio mini app (site/index.html, "CHEGANDO NA SHU").
+ * Same classes, sizes and curves; colours come from the theme tokens so AMOLED matches the
+ * mini app exactly (#000 / #0B0B0D / #141417 / #1C1C21) and Light matches the site itself.
+ */
+.shu-app {
+  --ease-morph: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ok: #86efac;
+  --ok-bg: rgba(134, 239, 172, 0.1);
+  --soon: #fde047;
+  --soon-bg: rgba(253, 224, 71, 0.1);
+  --bad: #fca5a5;
+  --bad-bg: rgba(252, 165, 165, 0.1);
+  --side-line: rgba(255, 255, 255, 0.07);
+  --text-soft: rgba(245, 245, 247, 0.68);
+  --text-faint: rgba(245, 245, 247, 0.42);
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  height: 100%;
+  background: var(--shu-surface0);
+  color: var(--shu-text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+[data-theme='light'] .shu-app {
+  --ok: #16a34a;
+  --ok-bg: rgba(22, 163, 74, 0.1);
+  --soon: #b45309;
+  --soon-bg: rgba(217, 119, 6, 0.1);
+  --bad: #dc2626;
+  --bad-bg: rgba(220, 38, 38, 0.08);
+  --side-line: rgba(10, 11, 14, 0.08);
+  --text-soft: #525866;
+  --text-faint: #868c98;
+}
+.shu-app h1,
+.shu-app h2,
+.shu-app h3 {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+/* Sidebar (.coming-side) */
+.cf-side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: 18px 12px 12px;
+  background: var(--shu-surface1);
+  border-right: 1px solid var(--side-line);
+}
+.cf-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 16px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.cf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  margin: 6px -4px 0;
+  padding: 0 4px;
+}
+.cf-empty {
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: var(--text-faint);
+}
+
+/* Tabs / list items (.cf-btn) */
+.cf-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--shu-text-muted);
+  transition: background 380ms var(--ease-morph), color 380ms var(--ease-morph);
+}
+.cf-btn:hover {
+  color: var(--shu-text);
+  background: color-mix(in srgb, var(--shu-text) 5%, transparent);
+}
+.cf-btn[aria-selected='true'] {
+  color: var(--shu-text);
+  background: var(--shu-surface3);
+}
+.cf-btn .cf-btn-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cf-btn small {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-faint);
+}
+.cf-btn[aria-selected='true'] small {
+  color: var(--ok);
+}
+.cf-chat-row {
+  position: relative;
+}
+.cf-chat-row .cf-del {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: var(--text-faint);
+  background: var(--shu-surface3);
+  opacity: 0;
+  transition: opacity 240ms var(--ease-morph), color 240ms;
+}
+.cf-chat-row:hover .cf-del,
+.cf-chat-row .cf-del:focus-visible {
+  opacity: 1;
+}
+.cf-chat-row .cf-del:hover {
+  color: var(--bad);
+}
+.cf-chat-row:hover small {
+  visibility: hidden;
+}
+.cf-new {
+  justify-content: flex-start;
+  color: var(--shu-text);
+}
+.cf-new svg { opacity: 0.8; }
+.cf-side-foot {
+  padding-top: 8px;
+  border-top: 1px solid var(--side-line);
+}
+
+/* Buttons: the site's .btn-dark, inverted for a dark surface (and dark on Light, exactly as the site) */
+.cf-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--shu-text);
+  color: var(--shu-surface0);
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+  transition: transform 520ms var(--ease-morph), opacity 520ms var(--ease-morph);
+}
+.cf-primary:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+.cf-primary.block {
+  width: 100%;
+  border-radius: 12px;
+}
+.cf-subtle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--shu-text);
+  background: var(--shu-surface3);
+  transition: background 380ms var(--ease-morph), color 380ms var(--ease-morph);
+}
+.cf-subtle:hover {
+  background: color-mix(in srgb, var(--shu-text) 12%, var(--shu-surface2));
+}
+.cf-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--shu-text-muted);
+  transition: background 380ms var(--ease-morph), color 380ms var(--ease-morph);
+}
+.cf-ghost:hover {
+  color: var(--shu-text);
+  background: color-mix(in srgb, var(--shu-text) 6%, transparent);
+}
+.shu-app button:focus-visible,
+.shu-app select:focus-visible {
+  outline: 2px solid var(--shu-text);
+  outline-offset: 2px;
+}
+
+/* Main (.coming-main) */
+.cf-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: radial-gradient(120% 80% at 100% 0%, var(--shu-surface2) 0%, var(--shu-surface0) 60%);
+}
+[data-theme='light'] .cf-main {
+  background: radial-gradient(120% 80% at 100% 0%, #f6f7f9 0%, #ffffff 60%);
+}
+.cf-titlebar {
+  display: flex;
+  justify-content: flex-end;
+  height: 44px;
+  padding: 8px 10px 0;
+  flex-shrink: 0;
+}
+.cf-winbtn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--text-faint);
+  transition: background 240ms, color 240ms;
+}
+.cf-winbtn:hover {
+  color: var(--shu-text);
+  background: color-mix(in srgb, var(--shu-text) 7%, transparent);
+}
+.cf-winbtn.close:hover {
+  color: #fff;
+  background: #dc2626;
+}
+.cf-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.cf-column {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 4px 34px 24px;
+}
+
+/* Pane header (.cf-pane) */
+.cf-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: cf-in 520ms var(--ease-spring);
+}
+@keyframes cf-in {
+  from { opacity: 0; transform: translateY(10px); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.cf-pane h3 {
+  font-size: 28px;
+  color: var(--shu-text);
+}
+.cf-pane p.lead {
+  max-width: 520px;
+  font-size: 15px;
+  color: var(--text-soft);
+}
+
+/* Status pill (.cf-status) */
+.cf-status {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--ok-bg);
+  color: var(--ok);
+  white-space: nowrap;
+}
+.cf-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.cf-status.soon { background: var(--soon-bg); color: var(--soon); }
+.cf-status.bad { background: var(--bad-bg); color: var(--bad); }
+.cf-status.plain { background: var(--shu-surface3); color: var(--shu-text-muted); }
+
+/* Mock surface (.cf-mock), rows (.cf-row), KPIs (.cf-kpi), steps (.cf-steps) */
+.cf-mock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--shu-surface1);
+  border: 1px solid var(--shu-hairline);
+  font-size: 13px;
+}
+.cf-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--shu-surface2);
+  text-align: left;
+}
+.cf-row b {
+  font-weight: 600;
+  color: var(--shu-text);
+}
+.cf-row span.sub {
+  font-size: 12px;
+  color: var(--text-faint);
+}
+button.cf-row {
+  width: 100%;
+  font-size: 13.5px;
+  transition: background 380ms var(--ease-morph);
+}
+button.cf-row:hover {
+  background: var(--shu-surface3);
+}
+.cf-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.cf-kpi {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--shu-surface2);
+  min-width: 0;
+}
+.cf-kpi strong {
+  display: block;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 20px;
+  color: var(--shu-text);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cf-kpi span {
+  font-size: 11.5px;
+  color: var(--text-faint);
+}
+.cf-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--shu-text-muted);
+}
+.cf-step i {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 11px;
+  background: var(--shu-surface3);
+  color: var(--shu-text-muted);
+}
+.cf-step i.done { background: #16a34a; color: #fff; }
+.cf-step i.fail { background: #dc2626; color: #fff; }
+.cf-step i.now { background: var(--shu-text); color: var(--shu-surface0); }
+.cf-step .detail { color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Bubbles (.cf-bubble) */
+.cf-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 6px;
+}
+.cf-bubble {
+  max-width: 78%;
+  padding: 9px 13px;
+  border-radius: 14px;
+  background: var(--shu-surface3);
+  color: var(--shu-text);
+  font-size: 14px;
+  line-height: 1.55;
+  animation: cf-in 520ms var(--ease-spring);
+}
+.cf-bubble.me {
+  align-self: flex-end;
+  background: var(--shu-text);
+  color: var(--shu-surface0);
+  white-space: pre-wrap;
+}
+.cf-bubble.shu {
+  align-self: flex-start;
+  max-width: 88%;
+}
+.cf-shu-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.cf-note {
+  font-size: 12.5px;
+  color: var(--text-faint);
+}
+.cf-note.warn { color: var(--soon); }
+.cf-thought {
+  max-width: 88%;
+  border-left: 1px solid var(--shu-hairline);
+  padding-left: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-faint);
+  white-space: pre-wrap;
+}
+.cf-typing {
+  display: inline-flex;
+  gap: 5px;
+  padding: 4px 2px;
+}
+.cf-typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--shu-text-muted);
+  animation: cf-dot 1.1s infinite var(--ease-morph);
+}
+.cf-typing span:nth-child(2) { animation-delay: 0.15s; }
+.cf-typing span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes cf-dot {
+  0%, 100% { opacity: 0.3; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-3px); }
+}
+
+/* Composer: a .cf-mock with a textarea */
+.cf-composer {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 34px 22px;
+}
+.cf-composer .cf-mock {
+  gap: 6px;
+  padding: 6px;
+  transition: border-color 380ms var(--ease-morph);
+}
+.cf-composer .cf-mock:focus-within {
+  border-color: color-mix(in srgb, var(--shu-text) 22%, transparent);
+}
+.cf-composer textarea:focus-visible { outline: none; }
+.cf-composer textarea {
+  display: block;
+  width: 100%;
+  max-height: 200px;
+  resize: none;
+  padding: 10px 10px 4px;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--shu-text);
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.cf-composer textarea::placeholder { color: var(--text-faint); }
+.cf-composer select {
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--shu-text-muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  outline: none;
+}
+.cf-composer select:hover { background: color-mix(in srgb, var(--shu-text) 6%, transparent); }
+.cf-composer option { background: var(--shu-surface1); color: var(--shu-text); }
+.cf-toggle[aria-pressed='true'] {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.cf-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--shu-text-muted);
+  transition: background 380ms var(--ease-morph), color 380ms;
+}
+.cf-icon:hover { color: var(--shu-text); background: color-mix(in srgb, var(--shu-text) 6%, transparent); }
+.cf-send {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--shu-text);
+  color: var(--shu-surface0);
+  transition: transform 520ms var(--ease-morph), opacity 300ms;
+}
+.cf-send:hover { transform: scale(1.06); }
+.cf-send:disabled { opacity: 0.25; transform: none; }
+.cf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  border-radius: 999px;
+  background: var(--shu-surface3);
+  font-size: 12px;
+}
+
+/* Progress bar inside a model row */
+.cf-bar {
+  height: 3px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--shu-surface3);
+}
+.cf-bar > div {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--shu-text);
+  transition: width 300ms var(--ease-morph);
+}
+
+/* Mini pill with the eyes (.mini-pill + .shu-eye), reacting to the chat state */
+.mini-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 38px;
+  height: 22px;
+  flex-shrink: 0;
+  background: #050507;
+  border-radius: 999px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+}
+.mini-pill .shu-eye {
+  display: inline-block;
+  width: 5px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--shu-eye, #fff);
+  box-shadow: 0 0 10px var(--shu-eye-glow, rgba(255, 255, 255, 0.45));
+  transform-origin: center;
+  transition: height 420ms var(--ease-morph), width 420ms var(--ease-morph), transform 420ms var(--ease-morph);
+  animation: shu-blink 5.4s infinite;
+}
+@keyframes shu-blink {
+  0%, 44%, 48%, 94%, 98%, 100% { transform: scaleY(1); }
+  46%, 96% { transform: scaleY(0.08); }
+}
+.mini-pill[data-state='thinking'] .shu-eye { height: 5px; animation: shu-think 1.1s var(--ease-morph) infinite; }
+.mini-pill[data-state='thinking'] .shu-eye:nth-child(2) { animation-delay: 0.18s; }
+.mini-pill[data-state='writing'] .shu-eye { height: 7px; transform: translate(-1px, 1px); animation: none; }
+.mini-pill[data-state='tool'] .shu-eye { width: 6px; height: 6px; animation: none; }
+.mini-pill[data-state='done'] .shu-eye { height: 3px; transform: translateY(-1px); animation: none; }
+@keyframes shu-think {
+  0%, 100% { transform: translateY(-1px); opacity: 1; }
+  50% { transform: translateY(1px); opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shu-app *,
+  .shu-app *::before { animation: none !important; transition: none !important; }
+}
