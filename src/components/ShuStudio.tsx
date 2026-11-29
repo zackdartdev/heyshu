@@ -116,7 +116,7 @@ export const ShuStudio: React.FC = () => {
 
   if (!store) {
     return (
-      <div className="w-full h-full bg-[#090B10] flex items-center justify-center text-white/60 text-sm">
+      <div className="w-full h-full bg-[var(--shu-surface0)] flex items-center justify-center text-white/60 text-sm">
         Carregando Shu Studio...
       </div>
     );
@@ -181,7 +181,7 @@ export const ShuStudio: React.FC = () => {
   const accent = store.shu.accentColor || '#38BDF8';
 
   return (
-    <div className="w-full h-full bg-[#090B10] text-white flex flex-col overflow-hidden border border-white/10">
+    <div className="w-full h-full bg-[var(--shu-surface0)] text-white flex flex-col overflow-hidden border border-white/10">
       {/* Custom Native Frameless Titlebar */}
       <div className="h-10 bg-[#07090E] border-b border-white/[0.07] px-4 flex items-center justify-between drag-region shrink-0">
         <div className="flex items-center gap-2.5">
@@ -197,7 +197,7 @@ export const ShuStudio: React.FC = () => {
             {store.shu.name} Studio
           </span>
           <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/[0.06] text-white/50">
-            Galaxy Book 6 Pro Edition
+            v1.2
           </span>
         </div>
 
@@ -416,7 +416,7 @@ export const ShuStudio: React.FC = () => {
 
               <div className="grid grid-cols-[280px_1fr] gap-5">
                 {/* Live Avatar Preview Card */}
-                <div className="rounded-3xl bg-[#05070C] border border-white/10 p-5 flex flex-col items-center gap-4">
+                <div className="rounded-3xl bg-[var(--shu-surface1)] border border-white/10 p-5 flex flex-col items-center gap-4">
                   <div className="py-4">
                     <ShuAvatar
                       size={112}
@@ -560,7 +560,7 @@ export const ShuStudio: React.FC = () => {
               <div>
                 <h2 className="text-xl font-bold text-white">Cérebro da Shu (Multi-IA)</h2>
                 <p className="text-xs text-white/50">
-                  Escolha entre o modo Automático Multi-IA (troca de provedor se atingir limite), manual ou 100% local no seu Core Ultra X7.
+                  Escolha entre o modo Automático Multi-IA (troca de provedor se atingir limite), manual ou 100% local no seu PC X7.
                 </p>
               </div>
 
@@ -583,7 +583,7 @@ export const ShuStudio: React.FC = () => {
                     id: 'local',
                     title: 'No meu PC (Ollama)',
                     badge: 'Offline',
-                    desc: 'Roda 100% local no seu Core Ultra X7 sem gastar API.',
+                    desc: 'Roda 100% local no seu PC, sem internet.',
                   },
                 ].map((m) => (
                   <button
@@ -698,7 +698,7 @@ export const ShuStudio: React.FC = () => {
               <div className="p-4 rounded-2xl bg-white/[0.035] border border-white/8 grid grid-cols-2 gap-3 items-end">
                 <div>
                   <label className="text-xs font-semibold text-white block mb-1">
-                    Ollama Local (Core Ultra X7 / Offline)
+                    Ollama Local (offline)
                   </label>
                   <input
                     value={store.ai.providers.ollama.endpoint}
@@ -919,12 +919,12 @@ export const ShuStudio: React.FC = () => {
               <div>
                 <h2 className="text-xl font-bold text-white">App Mobile & Transferência Bidirecional</h2>
                 <p className="text-xs text-white/50">
-                  Escaneie o QR Code com a câmera do celular (na mesma rede Wi-Fi) para instalar o App Web (PWA) da Shu, controlar seu Galaxy Book remotamente e trocar arquivos em alta velocidade!
+                  Escaneie o QR Code com a câmera do celular (na mesma rede Wi-Fi) para instalar o App Web (PWA) da Shu, controlar seu PC remotamente e trocar arquivos em alta velocidade!
                 </p>
               </div>
 
               <div className="grid grid-cols-[260px_1fr] gap-5">
-                <div className="p-5 rounded-3xl bg-[#05070C] border border-white/10 flex flex-col items-center text-center gap-3">
+                <div className="p-5 rounded-3xl bg-[var(--shu-surface1)] border border-white/10 flex flex-col items-center text-center gap-3">
                   {mobileInfo?.qrDataUrl && (
                     <img src={mobileInfo.qrDataUrl} alt="QR Code" className="w-48 h-48 rounded-xl" />
                   )}
@@ -1021,7 +1021,7 @@ export const ShuStudio: React.FC = () => {
               <div>
                 <h2 className="text-xl font-bold text-white">Visual, OLED & Integração Windows</h2>
                 <p className="text-xs text-white/50">
-                  Calibrado para a tela AMOLED 3K 16&quot; do Samsung Galaxy Book 6 Pro.
+                  Calibrado para telas AMOLED e OLED.
                 </p>
               </div>
 
@@ -1030,7 +1030,7 @@ export const ShuStudio: React.FC = () => {
                   {
                     key: 'oledPureBlack',
                     title: 'Preto Puro AMOLED (#000000)',
-                    desc: 'Desliga os pixels da Dynamic Island para fundir com a borda da tela do Galaxy Book 6 Pro.',
+                    desc: 'Desliga os pixels da Dynamic Island para fundir com a borda da tela.',
                     value: store.shu.oledPureBlack,
                   },
                   {
@@ -1088,7 +1088,7 @@ export const ShuStudio: React.FC = () => {
                       <Check className="w-3.5 h-3.5 text-cyan-400" /> Iniciar junto com o Windows
                     </p>
                     <p className="text-[11px] text-white/50">
-                      Ativa a Shu Dynamic Island automaticamente ao ligar seu Galaxy Book 6 Pro.
+                      Ativa a Shu Dynamic Island automaticamente ao ligar o computador.
                     </p>
                   </div>
                   <button

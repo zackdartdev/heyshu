@@ -49,7 +49,7 @@ if (!gotTheLock) {
   });
 }
 
-// Keep smooth rendering on Galaxy Book 6 Pro without zero-copy DWM artifacts
+// Keep animations smooth when the island is in the background
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 
 // Build exact Win32 SetWindowRgn rectangles matching a top-flush Dynamic Island pill
@@ -170,7 +170,7 @@ function createIslandWindow() {
 
   islandWindow.loadURL(getRendererUrl('/island'));
 
-  // Re-center if display resolution/DPI changes (e.g. docking Galaxy Book)
+  // Re-center if display resolution/DPI changes (e.g. docking a laptop)
   screen.on('display-metrics-changed', () => {
     if (!islandWindow || islandWindow.isDestroyed()) return;
     const d = screen.getPrimaryDisplay();
@@ -206,7 +206,7 @@ function createStudioWindow(initialSection = 'home') {
     minHeight: 620,
     frame: false,
     titleBarStyle: 'hidden',
-    backgroundColor: '#090B10',
+    backgroundColor: '#000000',
     icon: createTrayIcon(),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -224,10 +224,10 @@ function createStudioWindow(initialSection = 'home') {
 
 function createTray() {
   tray = new Tray(createTrayIcon());
-  tray.setToolTip('Shu Island — Assistente Nativa Galaxy Book');
+  tray.setToolTip('Shu Island');
   const menu = Menu.buildFromTemplate([
     {
-      label: 'Abrir Dynamic Island (Alt+Space)',
+      label: 'Mostrar ou esconder a Shu (Ctrl+Alt+Space)',
       click: () => {
         if (islandWindow) {
           islandWindow.show();
@@ -343,7 +343,7 @@ function getAiHooks() {
     },
     triggerDiagnostic: () => {
       broadcastDesktop('island-notify', {
-        title: 'Verificando seu Galaxy Book...',
+        title: 'Verificando seu PC...',
         subtitle: 'Acompanhe o diagnóstico em Meu PC',
         type: 'diagnostic',
       });
@@ -553,13 +553,17 @@ function registerIpc() {
 
 function registerGlobalShortcuts() {
   globalShortcut.unregisterAll();
-  globalShortcut.register('Alt+Space', () => {
+  const toggleIsland = () => {
     if (islandWindow && !islandWindow.isDestroyed()) {
       islandWindow.show();
       islandWindow.setAlwaysOnTop(true, 'screen-saver', 1);
       islandWindow.webContents.send('island-toggle');
     }
-  });
+  };
+  const toggleKey = store.getAll().shu?.hotkeyToggle || 'Ctrl+Alt+Space';
+  if (!globalShortcut.register(toggleKey, toggleIsland) && toggleKey !== 'Ctrl+Alt+Space') {
+    globalShortcut.register('Ctrl+Alt+Space', toggleIsland);
+  }
   globalShortcut.register('Alt+V', () => {
     if (islandWindow && !islandWindow.isDestroyed()) {
       islandWindow.show();

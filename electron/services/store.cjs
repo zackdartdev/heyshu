@@ -6,7 +6,7 @@ const { app } = require('electron');
 const DEFAULT_DATA = {
   profile: {
     userName: 'Usuário',
-    deviceLabel: 'Galaxy Book 6 Pro 16" • Core Ultra X7',
+    deviceLabel: os.hostname(),
     xp: 120,
     level: 1,
   },
@@ -14,7 +14,7 @@ const DEFAULT_DATA = {
     name: 'Shu',
     tagline: 'Assistente Pessoal Inteligente',
     personality:
-      'Você é a Shu, uma assistente pessoal brasileira inteligente, carismática, objetiva e levemente bem-humorada. Você vive na Dynamic Island de um Samsung Galaxy Book 6 Pro 16" (Intel Core Ultra X7). Responda em português do Brasil de forma concisa, natural e útil. Quando executar uma ação no PC, confirme de forma leve e clara.',
+      'Você é a Shu, uma assistente pessoal brasileira inteligente, carismática, objetiva e levemente bem-humorada. Você vive no notch no topo da tela do computador da pessoa e roda 100% local. Responda em português do Brasil de forma concisa, natural e útil. Quando executar uma ação no PC, confirme de forma leve e clara.',
     bodyColor: '#0F172A',
     accentColor: '#38BDF8',
     eyeColor: '#38BDF8',
@@ -31,7 +31,10 @@ const DEFAULT_DATA = {
     ttsEnabled: true,
     wakeWord: 'ei shu',
     startWithWindows: false,
-    hotkeyToggle: 'Alt+Space',
+    hotkeyToggle: 'Ctrl+Alt+Space',
+    theme: 'amoled', // amoled | graphite | light
+    language: 'pt-BR', // pt-BR | en
+    reactionIntensity: 1, // 0.55 suave | 1 normal | 1.45 expressiva
     hotkeyVoice: 'Alt+V',
   },
   ai: {
@@ -197,14 +200,8 @@ const DEFAULT_DATA = {
   memories: [
     {
       id: 'm_root',
-      text: 'Galaxy Book 6 Pro 16" • Intel Core Ultra X7',
+      text: 'Meu PC',
       category: 'setup',
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: 'm_2',
-      text: 'Usa Notion para gerenciar projetos e cronograma',
-      category: 'ferramentas',
       createdAt: new Date().toISOString(),
     },
     {
@@ -213,18 +210,12 @@ const DEFAULT_DATA = {
       category: 'shu',
       createdAt: new Date().toISOString(),
     },
-    {
-      id: 'm_4',
-      text: 'Transfere arquivos e controla o PC direto pelo celular',
-      category: 'rotina',
-      createdAt: new Date().toISOString(),
-    },
   ],
   chatHistory: [
     {
       id: 'c1',
       role: 'assistant',
-      text: 'Oi! Eu sou a Shu ✨ Sua Dynamic Island nativa no Galaxy Book 6 Pro está ativa. Pode falar comigo, arrastar arquivos pra mim, conectar seu Notion ou escanear o QR Code no celular!',
+      text: 'Oi! Eu sou a Shu ✨ Estou no notch, pronta para ajudar. Pode falar comigo, arrastar arquivos pra mim, conectar seu Notion ou escanear o QR Code no celular!',
       timestamp: new Date().toISOString(),
       provider: 'Shu Core',
     },
@@ -325,3 +316,4 @@ class StoreService {
 }
 
 module.exports = new StoreService();
+module.exports.DEFAULT_DATA = DEFAULT_DATA;

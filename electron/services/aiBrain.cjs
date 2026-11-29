@@ -83,7 +83,7 @@ async function tryLocalCommand(text, store, hooks = {}) {
     await systemBridge.sendMediaKey('playpause');
     return {
       handled: true,
-      reply: 'Soltando o som no seu Galaxy Book! 🎵',
+      reply: 'Soltando o som! 🎵',
       provider: 'Shu Media',
       mood: 'happy',
     };
@@ -119,7 +119,7 @@ async function tryLocalCommand(text, store, hooks = {}) {
     hooks.triggerDiagnostic?.();
     return {
       handled: true,
-      reply: 'Iniciando verificação completa do seu Galaxy Book 6 Pro agora! Acompanhe na aba Meu PC. ⚡',
+      reply: 'Iniciando a verificação completa do seu PC! Acompanhe na aba Meu PC. ⚡',
       provider: 'Shu System',
       mood: 'working',
     };

@@ -155,7 +155,7 @@ class MobileServer {
       res.json({ ok: true });
     });
 
-    // Upload file(s) Phone -> Galaxy Book (.exe)
+    // Upload file(s) phone -> PC
     app.post('/api/files/upload', (req, res, next) => {
       upload.array('files', 20)(req, res, (err) => {
         if (!err) return next();

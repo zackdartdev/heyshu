@@ -739,7 +739,7 @@ export const MyPcPanel: React.FC<{
         </div>
 
         <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-bold text-white mb-2">Verificando seu Galaxy Book 6 Pro...</h3>
+          <h3 className="text-sm font-bold text-white mb-2">Verificando seu PC...</h3>
           <div className="space-y-1.5">
             {diagnostic.steps.map((s) => (
               <div key={s.id} className="flex items-center gap-2 text-xs">
@@ -767,9 +767,9 @@ export const MyPcPanel: React.FC<{
       {/* Header + Scan CTA */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-bold text-white">Meu PC • Galaxy Book 6 Pro 16&quot;</h3>
+          <h3 className="text-sm font-bold text-white">Meu PC</h3>
           <p className="text-[11px] text-white/50">
-            Disco C: {stats?.disk.freeGB ?? '--'} GB livres • Ligado há {stats?.uptimeHours ?? '--'}h • {stats?.cpuModel?.split(' ').slice(0, 5).join(' ') || 'Core Ultra X7'}
+            Disco: {stats?.disk.freeGB ?? '--'} GB livres • Ligado há {stats?.uptimeHours ?? '--'}h • {stats?.cpuModel?.split(' ').slice(0, 5).join(' ') || 'CPU'}
           </p>
         </div>
         <button

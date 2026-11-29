@@ -223,7 +223,7 @@ async function runPcDiagnostic(onProgress) {
   report.steps = steps.map((s) => ({ ...s, status: 'done' }));
   report.summary =
     report.score >= 85
-      ? `Seu Galaxy Book 6 Pro está voando! Saúde geral ${report.score}/100 com ${freeGB} GB livres.`
+      ? `Seu PC está voando! Saúde geral ${report.score}/100 com ${freeGB} GB livres.`
       : `Saúde ${report.score}/100. Encontrei ${report.findings.length} pontos que podemos otimizar.`;
 
   if (onProgress) {

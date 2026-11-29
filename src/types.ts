@@ -22,6 +22,9 @@ export type ShuAccessory =
 export type ShuVisorStyle = 'cyber' | 'kawaii' | 'minimal' | 'aurora';
 
 export interface ShuConfig {
+  theme?: 'amoled' | 'graphite' | 'light';
+  language?: 'pt-BR' | 'en';
+  reactionIntensity?: number;
   name: string;
   tagline: string;
   personality: string;

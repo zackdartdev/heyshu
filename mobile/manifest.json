@@ -1,7 +1,7 @@
 {
   "name": "Shu Island Companion",
   "short_name": "Shu",
-  "description": "Controle seu Galaxy Book 6 Pro, converse com a Shu e transfira arquivos em alta velocidade.",
+  "description": "Controle seu PC, converse com a Shu e transfira arquivos em alta velocidade.",
   "start_url": "/mobile/",
   "display": "standalone",
   "background_color": "#000000",
