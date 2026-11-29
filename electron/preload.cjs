@@ -46,6 +46,9 @@ contextBridge.exposeInMainWorld('shuAPI', {
 
   // Mobile & File Transfers
   getMobileInfo: () => ipcRenderer.invoke('mobile:info'),
+  newMobileQr: () => ipcRenderer.invoke('mobile:new-qr'),
+  getMobileDevices: () => ipcRenderer.invoke('mobile:devices'),
+  revokeMobileDevice: (deviceId) => ipcRenderer.invoke('mobile:revoke', deviceId),
   sendFileToPhone: (filePath) => ipcRenderer.invoke('mobile:send-file', filePath),
   getPathForFile: (file) => {
     try {

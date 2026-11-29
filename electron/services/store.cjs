@@ -233,8 +233,7 @@ const DEFAULT_DATA = {
   transfers: [],
   mobile: {
     port: 47821,
-    pin: String(Math.floor(1000 + Math.random() * 9000)),
-    requirePin: false,
+    devices: [],
     remoteUrl: '',
   },
 };
@@ -249,7 +248,7 @@ class StoreService {
   init() {
     const userData = app.getPath('userData');
     this.dataPath = path.join(userData, 'shu-island-store.json');
-    this.transfersDir = path.join(os.homedir(), 'Downloads', 'ShuTransfers');
+    this.transfersDir = path.join(os.homedir(), 'Downloads', 'ShuDrop');
     if (!fs.existsSync(this.transfersDir)) {
       fs.mkdirSync(this.transfersDir, { recursive: true });
     }

@@ -165,8 +165,7 @@ export interface StoreData {
   transfers: TransferItem[];
   mobile: {
     port: number;
-    pin: string;
-    requirePin: boolean;
+    devices: { id: string; name: string; createdAt: string; lastSeen: string }[];
     remoteUrl: string;
   };
 }

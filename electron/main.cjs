@@ -242,7 +242,7 @@ function createTray() {
     },
     { type: 'separator' },
     {
-      label: 'Abrir pasta ShuTransfers',
+      label: 'Abrir pasta ShuDrop',
       click: () => shell.openPath(store.getTransfersDir()),
     },
     { type: 'separator' },
@@ -503,7 +503,10 @@ function registerIpc() {
   });
 
   // Mobile
-  ipcMain.handle('mobile:info', () => mobileServer.getConnectionInfo());
+  ipcMain.handle('mobile:info', () => mobileServer.getFreshConnectionInfo());
+  ipcMain.handle('mobile:new-qr', () => mobileServer.refreshPairing());
+  ipcMain.handle('mobile:devices', () => mobileServer.listDevices());
+  ipcMain.handle('mobile:revoke', (_e, deviceId) => ({ ok: mobileServer.revokeDevice(String(deviceId)) }));
   ipcMain.handle('mobile:send-file', (_e, filePath) => {
     try {
       const entry = mobileServer.addPcFileForPhone(filePath);

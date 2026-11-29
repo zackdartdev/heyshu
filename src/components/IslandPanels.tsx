@@ -539,7 +539,7 @@ export const FilesMobilePanel: React.FC<{
           <button
             onClick={() => window.shuAPI?.openTransfersFolder()}
             className="p-1.5 rounded-lg bg-white/6 hover:bg-white/14 text-white/70 cursor-pointer"
-            title="Abrir pasta ShuTransfers"
+            title="Abrir pasta ShuDrop"
           >
             <FolderOpen className="w-3.5 h-3.5" />
           </button>

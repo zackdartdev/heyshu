@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/mobile/manifest.json" />
   <link rel="icon" href="/mobile/icon.svg" />
-  <title>Shu Companion • Galaxy Book 6 Pro</title>
+  <title>Shu Mobile</title>
   <style>
     :root {
       --bg: #000000;
@@ -127,7 +127,7 @@
       <img src="/mobile/icon.svg" alt="Shu" />
       <div>
         <h1 id="shuTitle">Shu Companion</h1>
-        <p id="deviceSubtitle">Galaxy Book 6 Pro 16"</p>
+        <p id="deviceSubtitle">Meu PC</p>
       </div>
     </div>
     <div class="pill-status"><span class="dot"></span><span id="connStatus">Conectado</span></div>
@@ -148,7 +148,7 @@
       </div>
 
       <div class="card">
-        <p class="card-title">Controle Rápido do Galaxy Book</p>
+        <p class="card-title">Controle rápido do PC</p>
         <div class="btn-grid">
           <button class="action-btn" onclick="remoteAction('open_app', 'notion')"><span>📓</span>Notion</button>
           <button class="action-btn" onclick="remoteAction('open_app', 'spotify')"><span>🎵</span>Spotify</button>
@@ -163,11 +163,11 @@
     <!-- TAB 2: ARQUIVOS BIDIRECIONAIS -->
     <section id="tab-files" class="tab-panel">
       <div class="card">
-        <p class="card-title">Enviar do Celular → Galaxy Book (.exe)</p>
+        <p class="card-title">ShuDrop: enviar do celular para o PC</p>
         <div class="dropzone" onclick="document.getElementById('filePicker').click()">
           <div style="font-size:28px;margin-bottom:6px;">📤</div>
           <div style="font-size:14px;font-weight:700;">Toque para enviar Fotos, Vídeos ou PDFs</div>
-          <div style="font-size:12px;color:var(--muted);margin-top:4px;">Chega instantaneamente na Dynamic Island e em Downloads/ShuTransfers</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px;">Chega instantaneamente na Dynamic Island e em Downloads/ShuDrop</div>
         </div>
         <input id="filePicker" type="file" multiple style="display:none" />
         <div id="uploadStatus" style="font-size:12px;color:var(--accent);margin-top:10px;"></div>
@@ -275,14 +275,66 @@
       return (b / (1024 * 1024)).toFixed(1) + ' MB';
     }
 
+    // ---------- ShuDrop pairing ----------
+    // The QR on the PC opens /mobile#k=<one-time code>. We trade it for a device key,
+    // keep the key on this phone and send it with every request.
+    const KEY_STORE = 'shudrop-device-key';
+    let deviceKey = '';
+    try { deviceKey = localStorage.getItem(KEY_STORE) || ''; } catch {}
+
+    function deviceName() {
+      const ua = navigator.userAgent;
+      if (/iPhone/i.test(ua)) return 'iPhone';
+      if (/iPad/i.test(ua)) return 'iPad';
+      const m = ua.match(/Android [\d.]+; ([^;)]+)/);
+      return m ? m[1].trim() : 'Celular';
+    }
+
+    async function pairIfNeeded() {
+      const code = new URLSearchParams(location.hash.slice(1)).get('k');
+      if (code) {
+        history.replaceState(null, '', location.pathname);
+        const res = await api('/api/pair', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, name: deviceName() })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (data.ok && data.key) {
+          deviceKey = data.key;
+          try { localStorage.setItem(KEY_STORE, deviceKey); } catch {}
+          showToast('Celular pareado com o PC!');
+        } else if (!deviceKey) {
+          showUnpaired(data.error);
+        }
+      }
+      if (!deviceKey) showUnpaired();
+      return Boolean(deviceKey);
+    }
+
+    function showUnpaired(msg) {
+      document.getElementById('connStatus').textContent = 'Não pareado';
+      showToast(msg || 'Abra o ShuDrop no PC e escaneie o QR code para parear.');
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + deviceKey } });
+      if (res.status === 401) {
+        deviceKey = '';
+        try { localStorage.removeItem(KEY_STORE); } catch {}
+        showUnpaired();
+        throw new Error('unpaired');
+      }
+      return res;
+    }
+
     async function refreshAll() {
       try {
-        const res = await fetch('/api/status');
+        const res = await api('/api/status');
         const data = await res.json();
         if (!data.ok) return;
 
         document.getElementById('shuTitle').textContent = (data.shuName || 'Shu') + ' Companion';
-        document.getElementById('deviceSubtitle').textContent = data.device || 'Galaxy Book 6 Pro';
+        document.getElementById('deviceSubtitle').textContent = data.device || 'Meu PC';
         document.getElementById('statCpu').textContent = (data.stats?.cpuPercent ?? '--') + '%';
         document.getElementById('statRam').textContent = (data.stats?.memPercent ?? '--') + '%';
         document.getElementById('statBat').textContent = (data.stats?.battery?.percent ?? '--') + '%';
@@ -314,7 +366,7 @@
         return;
       }
       el.innerHTML = files.map(f => `
-        <a class="file-item" href="/api/files/download/${encodeURIComponent(f.storedName)}" download>
+        <a class="file-item" href="/api/files/download/${encodeURIComponent(f.storedName)}?k=${encodeURIComponent(deviceKey)}" download>
           <div style="min-width:0;flex:1;">
             <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(f.fileName)}</div>
             <div class="file-meta">${formatBytes(f.size)} • Toque para baixar</div>
@@ -354,7 +406,7 @@
       if (!text) return;
       inp.value = '';
       showToast('Enviado para a Shu...');
-      await fetch('/api/chat', {
+      await api('/api/chat', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text })
       });
@@ -362,17 +414,17 @@
     }
 
     async function remoteAction(type, payload) {
-      await fetch('/api/action', {
+      await api('/api/action', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type, payload })
       });
-      showToast('Comando enviado ao Galaxy Book!');
+      showToast('Comando enviado ao PC!');
     }
 
     async function sendClip() {
       const inp = document.getElementById('clipInput');
       if (!inp.value.trim()) return;
-      await fetch('/api/clipboard', {
+      await api('/api/clipboard', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: inp.value })
       });
@@ -400,10 +452,10 @@
       const files = e.target.files;
       if (!files.length) return;
       const status = document.getElementById('uploadStatus');
-      status.textContent = `Enviando ${files.length} arquivo(s) para o Galaxy Book...`;
+      status.textContent = `Enviando ${files.length} arquivo(s) para o PC...`;
       const fd = new FormData();
       for (const f of files) fd.append('files', f);
-      const res = await fetch('/api/files/upload', { method: 'POST', body: fd });
+      const res = await api('/api/files/upload', { method: 'POST', body: fd });
       const data = await res.json();
       if (data.ok) {
         status.textContent = `✅ ${data.files.length} arquivo(s) enviado(s)!`;
@@ -418,12 +470,13 @@
     // Live WebSocket updates from PC
     function connectWs() {
       const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const ws = new WebSocket(`${proto}//${location.host}`);
+      if (!deviceKey) return;
+      const ws = new WebSocket(`${proto}//${location.host}/?k=${encodeURIComponent(deviceKey)}`);
       ws.onopen = () => { document.getElementById('connStatus').textContent = 'Conectado'; };
       ws.onmessage = (ev) => {
         try {
           const msg = JSON.parse(ev.data);
-          if (msg.type === 'new-pc-file') showToast('Novo arquivo do Galaxy Book!');
+          if (msg.type === 'new-pc-file') showToast('Novo arquivo do PC!');
           if (msg.transfers) renderFiles(msg.transfers);
           if (msg.media) {
             document.getElementById('mediaTitle').textContent = msg.media.title || 'Nenhuma mídia';
@@ -439,9 +492,12 @@
       };
     }
 
-    refreshAll();
-    connectWs();
-    setInterval(refreshAll, 8000);
+    pairIfNeeded().then((paired) => {
+      if (!paired) return;
+      refreshAll();
+      connectWs();
+      setInterval(refreshAll, 8000);
+    });
   </script>
 </body>
 </html>
