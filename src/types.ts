@@ -34,6 +34,8 @@ export interface ShuConfig {
   visorStyle: ShuVisorStyle;
   accessory: ShuAccessory;
   islandSize: 'small' | 'medium' | 'large';
+  /** overlay: always visible over every app. reveal: hidden until the mouse nears the notch. */
+  islandMode?: 'overlay' | 'reveal';
   animationsEnabled: boolean;
   blinkEnabled: boolean;
   eyeTrackingEnabled: boolean;
@@ -303,7 +305,7 @@ declare global {
   interface Window {
     shuAPI?: {
       setIgnoreMouseEvents: (ignore: boolean) => void;
-      setIslandShape: (rect: { x: number; y: number; width: number; height: number; radius?: number; ears?: number }) => void;
+      setIslandShape: (rect: { x: number; y: number; width: number; height: number; radius?: number; ears?: number; hidden?: boolean }) => void;
       openStudio: (section?: string) => void;
       closeStudio: () => void;
       minimizeStudio: () => void;

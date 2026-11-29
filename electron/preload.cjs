@@ -95,6 +95,7 @@ contextBridge.exposeInMainWorld('shuAPI', {
       'system-stats',
       'mobile-clients',
       'mobile-qr-updated',
+      'island-reveal',
       'studio-section',
       'brain-progress',
       'chat-stream',

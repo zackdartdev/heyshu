@@ -116,6 +116,8 @@ export const DynamicIsland: React.FC = () => {
   const [dragOver, setDragOver] = useState(false);
   const [compactHidden, setCompactHidden] = useState(false);
   const [hoveringTop, setHoveringTop] = useState(false);
+  /** Normal mode: main says when the mouse is near the notch (always true in overlay mode). */
+  const [revealed, setRevealed] = useState(true);
   const [look, setLook] = useState({ x: 0, y: 0 });
 
   // Active Countdown Timer
@@ -196,6 +198,7 @@ export const DynamicIsland: React.FC = () => {
           return next;
         });
       }),
+      api.on('island-reveal', (value) => setRevealed(!!value)),
       api.on('island-voice', () => {
         startVoiceCapture();
       }),
@@ -401,7 +404,11 @@ export const DynamicIsland: React.FC = () => {
   })();
 
   const isCollapsedPill = !expanded;
-  const isSleekHidden = isCollapsedPill && compactHidden && !hoveringTop && !listening && !toast && !dragOver;
+  const revealMode = shu?.islandMode === 'reveal';
+  const busy = listening || !!toast || dragOver;
+  // Normal mode: fully hidden until the mouse comes near the notch (toasts and voice still show)
+  const isRevealHidden = isCollapsedPill && revealMode && !revealed && !busy;
+  const isSleekHidden = isRevealHidden || (isCollapsedPill && compactHidden && !hoveringTop && !busy);
   const playing = media.hasMedia && media.isPlaying;
   const timerFormatted = `${String(Math.floor(timerRemaining / 60)).padStart(2, '0')}:${String(timerRemaining % 60).padStart(2, '0')}`;
   const recentReply = homeReply;
@@ -441,29 +448,40 @@ export const DynamicIsland: React.FC = () => {
     routines: [600, 380],
     pc: [640, 400],
   };
-  const [targetWidth, targetHeight] = expanded ? EXPANDED[activeTab] : isSleekHidden ? [104, 6] : COMPACT[compact];
+  const [targetWidth, targetHeight] = expanded ? EXPANDED[activeTab] : isRevealHidden ? [1, 1] : isSleekHidden ? [104, 6] : COMPACT[compact];
   const targetRadius = expanded ? 28 : isSleekHidden ? 4 : 22;
   const ears = isSleekHidden ? 0 : 18;
 
   useEffect(() => {
-    syncWindowShape(targetWidth, targetHeight, targetRadius, ears);
-  }, [targetWidth, targetHeight, targetRadius, ears]);
+    if (isRevealHidden) {
+      lastShapeRef.current = 'hidden';
+      window.shuAPI?.setIslandShape({ x: 0, y: 0, width: 1, height: 1, hidden: true });
+      return;
+    }
+    // Growing from the hidden pixel: start the shape at the current (tiny) size; the
+    // ResizeObserver below then follows the CSS morph frame by frame.
+    const el = islandRef.current;
+    if (el) syncWindowShape(el.offsetWidth, el.offsetHeight, targetRadius, ears);
+  }, [targetWidth, targetHeight, targetRadius, ears, isRevealHidden]);
 
   // Follow the CSS morph so the window shape never clips the animating notch
   useEffect(() => {
     const el = islandRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver((entries) => {
+      if (isRevealHidden) return;
       for (const entry of entries) {
         const box = entry.borderBoxSize?.[0];
         const w = box ? box.inlineSize : entry.contentRect.width;
         const h = box ? box.blockSize : entry.contentRect.height;
-        syncWindowShape(Math.max(w, targetWidth), Math.max(h, targetHeight), targetRadius, ears);
+        // Follow the real animated size, so on Windows (where the window shape draws the notch)
+        // the morph is visible instead of jumping to the final size.
+        syncWindowShape(w, h, targetRadius, ears);
       }
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [targetWidth, targetHeight, targetRadius, ears]);
+  }, [targetWidth, targetHeight, targetRadius, ears, isRevealHidden]);
 
   const open = (tab: IslandTab) => {
     setActiveTab(tab);

@@ -283,6 +283,14 @@ export const ShuStudio: React.FC = () => {
                   </div>
                 </div>
                 <div className="cf-row">
+                  <div><b>Modo da ilha</b><div className="sub">{(store.shu.islandMode || 'overlay') === 'overlay' ? 'Sempre visível no topo, por cima de todos os apps.' : 'Fica oculta e aparece quando o mouse chega perto do notch.'}</div></div>
+                  <div className="seg">
+                    {([['overlay', 'Sempre visível'], ['reveal', 'Ao aproximar o mouse']] as const).map(([id, label]) => (
+                      <button key={id} type="button" aria-pressed={(store.shu.islandMode || 'overlay') === id} onClick={() => update('shu', { islandMode: id })}>{label}</button>
+                    ))}
+                  </div>
+                </div>
+                <div className="cf-row">
                   <div><b>Tamanho da ilha</b><div className="sub">Quando está recolhida no topo da tela.</div></div>
                   <div className="seg">
                     {([['small', 'Pequena'], ['medium', 'Média'], ['large', 'Grande']] as const).map(([id, label]) => (

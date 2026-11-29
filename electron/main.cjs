@@ -23,6 +23,7 @@ const mobileServer = require('./services/mobileServer.cjs');
 const { createEngine } = require('./brain/engine.cjs');
 const { createBrainService } = require('./brain/service.cjs');
 const { ramGBFromBytes } = require('./brain/catalog.cjs');
+const { nextReveal } = require('./services/revealZone.cjs');
 
 let islandWindow = null;
 let studioWindow = null;
@@ -125,6 +126,12 @@ function applyIslandShape(rect) {
   lastShapeRect = rect;
   if (!islandWindow || islandWindow.isDestroyed()) return;
   try {
+    if (rect.hidden) {
+      // Normal mode, hidden: keep a single black pixel at the very top (an empty list would
+      // make the window rectangular again).
+      islandWindow.setShape([{ x: Math.round(islandWindow.getBounds().width / 2), y: 0, width: 1, height: 1 }]);
+      return;
+    }
     const rects = [
       ...buildRoundedBottomRects(rect.x, rect.y, rect.width, rect.height, rect.radius ?? 20),
       ...buildEarRects(rect.x, rect.width, rect.ears),
@@ -323,7 +330,45 @@ function startBrain() {
   brain.registerIpc(ipcMain);
 }
 
+/** Normal mode: watch the cursor and tell the island when to appear (see revealZone.cjs). */
+function startRevealWatcher() {
+  let state = { revealed: false, lastInsideAt: 0 };
+  let sent = null;
+  setInterval(() => {
+    if (!islandWindow || islandWindow.isDestroyed()) return;
+    const mode = store.getAll().shu.islandMode || 'overlay';
+    if (mode !== 'reveal') {
+      if (sent !== true) {
+        sent = true;
+        islandWindow.webContents.send('island-reveal', true);
+      }
+      state = { revealed: false, lastInsideAt: 0 };
+      return;
+    }
+    state = nextReveal({
+      cursor: screen.getCursorScreenPoint(),
+      bounds: islandWindow.getBounds(),
+      shape: lastShapeRect && !lastShapeRect.hidden ? lastShapeRect : null,
+      revealed: state.revealed || islandExpanded,
+      lastInsideAt: islandExpanded ? Date.now() : state.lastInsideAt,
+      now: Date.now(),
+    });
+    if (state.revealed !== sent) {
+      sent = state.revealed;
+      islandWindow.webContents.send('island-reveal', state.revealed);
+    }
+  }, 50);
+}
+
+function setIslandMode(mode) {
+  store.updateSection('shu', { islandMode: mode });
+  broadcastDesktop('store-updated', store.getAll());
+  createTray();
+}
+
 function createTray() {
+  if (tray && !tray.isDestroyed()) tray.destroy();
+  const mode = store.getAll().shu.islandMode || 'overlay';
   tray = new Tray(createTrayIcon());
   tray.setToolTip('Shu Island');
   const menu = Menu.buildFromTemplate([
@@ -336,6 +381,19 @@ function createTray() {
         }
       },
     },
+    {
+      label: 'Ilha sempre visível (sobre todos os apps)',
+      type: 'radio',
+      checked: mode === 'overlay',
+      click: () => setIslandMode('overlay'),
+    },
+    {
+      label: 'Ilha aparece ao aproximar o mouse',
+      type: 'radio',
+      checked: mode === 'reveal',
+      click: () => setIslandMode('reveal'),
+    },
+    { type: 'separator' },
     {
       label: 'Abrir Shu Chat',
       click: () => createChatWindow(),
@@ -509,6 +567,7 @@ function registerIpc() {
   ipcMain.handle('store:update', (_e, { section, patch }) => {
     const updated = store.updateSection(section, patch);
     broadcastDesktop('store-updated', store.getAll());
+    if (section === 'shu' && patch && 'islandMode' in patch) createTray();
     mobileServer.broadcastAll({ type: 'store-updated', tasks: store.getAll().tasks, schedule: store.getAll().schedule });
     return updated;
   });
@@ -751,6 +810,7 @@ app.whenReady().then(async () => {
   createTray();
   registerGlobalShortcuts();
   startBackgroundPollers();
+  startRevealWatcher();
   if (isMac) startMacHitTesting();
 });
 }

@@ -39,6 +39,7 @@ const DEFAULT_DATA = {
     visorStyle: 'cyber', // cyber | kawaii | minimal | aurora
     accessory: 'halo', // none | halo | headphones | cat-ears | crown | visor-cap | spark
     islandSize: 'medium', // small | medium | large
+    islandMode: 'overlay', // overlay: always visible over every app | reveal: hidden until the mouse nears the notch
     animationsEnabled: true,
     blinkEnabled: true,
     eyeTrackingEnabled: true,
