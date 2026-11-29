@@ -105,6 +105,7 @@ export const ShuStudio: React.FC = () => {
     api.getMobileInfo().then(setMobileInfo);
 
     const unsubs = [
+      api.on('mobile-qr-updated', (info) => setMobileInfo(info as MobileConnectionInfo)),
       api.on('store-updated', (d) => setStore({ ...d })),
       api.on('studio-section', (sec) => setSection(sec as StudioSection)),
       api.on('mobile-clients', (count) =>
@@ -560,7 +561,7 @@ export const ShuStudio: React.FC = () => {
               <div>
                 <h2 className="text-xl font-bold text-white">Cérebro da Shu (Multi-IA)</h2>
                 <p className="text-xs text-white/50">
-                  Escolha entre o modo Automático Multi-IA (troca de provedor se atingir limite), manual ou 100% local no seu PC X7.
+                  Escolha entre o modo Automático Multi-IA (troca de provedor se atingir limite), manual ou 100% local no seu PC.
                 </p>
               </div>
 
@@ -945,6 +946,36 @@ export const ShuStudio: React.FC = () => {
                       ? `${mobileInfo?.connectedClients} celular(es) conectado(s)`
                       : 'Aguardando conexão do celular'}
                   </span>
+                  <button
+                    onClick={() => window.shuAPI?.newMobileQr().then(setMobileInfo)}
+                    className="text-xs px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition"
+                  >
+                    Gerar novo QR
+                  </button>
+                  <p className="text-[11px] text-white/45">O QR vale 5 minutos e pareia um celular.</p>
+
+                  <div className="w-full text-left mt-1">
+                    <p className="text-xs font-semibold text-white mb-1.5">Celulares pareados</p>
+                    {(mobileInfo?.devices || []).length === 0 ? (
+                      <p className="text-[11px] text-white/45">Nenhum ainda. Escaneie o QR com a câmera do celular.</p>
+                    ) : (
+                      <ul className="space-y-1.5">
+                        {(mobileInfo?.devices || []).map((d) => (
+                          <li key={d.id} className="flex items-center justify-between gap-2 text-[11px] text-white/80">
+                            <span className="truncate">{d.name}</span>
+                            <button
+                              onClick={() =>
+                                window.shuAPI?.revokeMobileDevice(d.id).then(() => window.shuAPI?.getMobileInfo().then(setMobileInfo))
+                              }
+                              className="text-red-300 hover:text-red-200 shrink-0"
+                            >
+                              Remover acesso
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                 </div>
 
                 <div className="space-y-4">

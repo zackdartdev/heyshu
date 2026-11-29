@@ -3,6 +3,24 @@ const path = require('path');
 const os = require('os');
 const { app } = require('electron');
 
+/** v1.0 shipped laptop-specific defaults and Alt+Space (clashes with Windows' window menu). */
+function migrateV10(data) {
+  let changed = false;
+  if (data.shu?.hotkeyToggle === 'Alt+Space') {
+    data.shu.hotkeyToggle = DEFAULT_DATA.shu.hotkeyToggle;
+    changed = true;
+  }
+  if (/Galaxy Book|Core Ultra/.test(data.profile?.deviceLabel || '')) {
+    data.profile.deviceLabel = os.hostname();
+    changed = true;
+  }
+  if (/Galaxy Book|Core Ultra/.test(data.shu?.personality || '')) {
+    data.shu.personality = DEFAULT_DATA.shu.personality;
+    changed = true;
+  }
+  return changed;
+}
+
 const DEFAULT_DATA = {
   profile: {
     userName: 'Usuário',
@@ -252,6 +270,7 @@ class StoreService {
         const raw = fs.readFileSync(this.dataPath, 'utf-8');
         const parsed = JSON.parse(raw);
         this.data = this.deepMerge(structuredClone(DEFAULT_DATA), parsed);
+        if (migrateV10(this.data)) this.save();
       } else {
         this.data = structuredClone(DEFAULT_DATA);
         this.save();
@@ -317,3 +336,4 @@ class StoreService {
 
 module.exports = new StoreService();
 module.exports.DEFAULT_DATA = DEFAULT_DATA;
+module.exports.migrateV10 = migrateV10;

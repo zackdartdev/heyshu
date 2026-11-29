@@ -47,7 +47,9 @@ function resolveLaunchTarget(input, extraApps = {}, platform = process.platform)
 
   for (const [name, target] of Object.entries(extraApps || {})) {
     if (name.toLowerCase().trim() === key && typeof target === 'string' && target.trim()) {
-      return /^https?:\/\//i.test(target) ? resolveLaunchTarget(target, {}, platform) : { kind: 'path', value: target };
+      // A taught target may itself be a known app, URL or URI ("spotify", "discord:"); only
+      // fall back to treating it as a file path when nothing else matches.
+      return resolveLaunchTarget(target, {}, platform) || { kind: 'path', value: target.trim() };
     }
   }
 
@@ -58,8 +60,7 @@ function resolveLaunchTarget(input, extraApps = {}, platform = process.platform)
     return { kind: known.kind, value: isMac ? known.mac : known.win };
   }
 
-  if (SHELL_CHARS.test(raw)) return null;
-
+  // http(s) URLs only ever go to shell.openExternal, so query strings with & % ' are fine
   if (/^https?:\/\//i.test(raw)) {
     try {
       const u = new URL(raw);
@@ -68,6 +69,8 @@ function resolveLaunchTarget(input, extraApps = {}, platform = process.platform)
       return null;
     }
   }
+
+  if (SHELL_CHARS.test(raw)) return null;
 
   const scheme = SAFE_URI_SCHEMES.find((s) => key.startsWith(s));
   if (scheme) return { kind: 'uri', value: raw };

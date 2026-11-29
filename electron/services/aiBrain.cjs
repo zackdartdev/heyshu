@@ -22,10 +22,10 @@ async function tryLocalCommand(text, store, hooks = {}) {
   // Check user-taught custom functions first
   for (const fn of data.customFunctions || []) {
     if (fn.trigger && lower.includes(fn.trigger.toLowerCase())) {
-      systemBridge.openAppOrCommand(fn.target, { [fn.target]: fn.target });
+      const res = systemBridge.openAppOrCommand(fn.target, { [fn.target]: fn.target });
       return {
         handled: true,
-        reply: `Pronto! Executei o comando "${fn.name}" abrindo ${fn.target}.`,
+        reply: res.ok ? `Pronto! Executei o comando "${fn.name}" abrindo ${fn.target}.` : res.error,
         provider: 'Shu Local Action',
         mood: 'happy',
         action: { type: 'custom', target: fn.target },

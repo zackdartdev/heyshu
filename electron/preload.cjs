@@ -78,6 +78,7 @@ contextBridge.exposeInMainWorld('shuAPI', {
       'media-updated',
       'system-stats',
       'mobile-clients',
+      'mobile-qr-updated',
       'studio-section',
     ];
     if (!allowed.includes(channel)) return () => {};

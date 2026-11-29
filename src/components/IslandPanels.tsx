@@ -510,6 +510,12 @@ export const FilesMobilePanel: React.FC<{
         <p className="text-[10px] text-white/50 font-mono-num truncate w-full">
           {mobileInfo?.url || 'Iniciando servidor...'}
         </p>
+        <button
+          onClick={() => window.shuAPI?.newMobileQr()}
+          className="text-[10px] text-white/60 hover:text-white underline underline-offset-2"
+        >
+          QR vale 5 min e serve para 1 celular · gerar novo
+        </button>
 
         <div className="w-full flex gap-1.5 mt-1">
           <button

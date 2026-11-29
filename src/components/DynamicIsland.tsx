@@ -133,6 +133,7 @@ export const DynamicIsland: React.FC = () => {
     api.getMobileInfo().then(setMobileInfo);
 
     const unsubs = [
+      api.on('mobile-qr-updated', (info) => setMobileInfo(info as MobileConnectionInfo)),
       api.on('store-updated', (data) => setStore({ ...data })),
       api.on('chat-updated', (chatHistory) =>
         setStore((prev) => (prev ? { ...prev, chatHistory } : prev))
@@ -460,8 +461,6 @@ export const DynamicIsland: React.FC = () => {
           setHoveringTop(true);
         }}
         onMouseLeave={() => {
-          // macOS has no window shape clipping: let clicks outside the pill reach the apps below
-          window.shuAPI?.setIgnoreMouseEvents(true);
           setHoveringTop(false);
           setLook({ x: 0, y: 0 });
         }}

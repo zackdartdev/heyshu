@@ -252,6 +252,12 @@ class MobileServer {
         const onListening = () => {
           this.server.removeListener('error', onError);
           this.port = candidatePort;
+          // keep the same port next launch so paired phones (key stored per address) keep working
+          const data = store.getAll();
+          if (data.mobile && data.mobile.port !== candidatePort) {
+            data.mobile.port = candidatePort;
+            store.save();
+          }
           resolve();
         };
         this.server.once('error', onError);
@@ -295,7 +301,9 @@ class MobileServer {
       width: 260,
       color: { dark: '#FFFFFF', light: '#00000000' },
     });
-    return this.getConnectionInfo();
+    const info = this.getConnectionInfo();
+    this.hooks?.broadcastDesktop?.('mobile-qr-updated', info);
+    return info;
   }
 
   async getFreshConnectionInfo() {

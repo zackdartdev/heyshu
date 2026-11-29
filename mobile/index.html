@@ -294,7 +294,7 @@
       const code = new URLSearchParams(location.hash.slice(1)).get('k');
       if (code) {
         history.replaceState(null, '', location.pathname);
-        const res = await api('/api/pair', {
+        const res = await fetch('/api/pair', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ code, name: deviceName() })
         });
@@ -492,7 +492,7 @@
       };
     }
 
-    pairIfNeeded().then((paired) => {
+    pairIfNeeded().catch(() => Boolean(deviceKey)).then((paired) => {
       if (!paired) return;
       refreshAll();
       connectWs();

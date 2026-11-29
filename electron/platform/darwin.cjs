@@ -169,10 +169,10 @@ async function sendMediaKey(action) {
 
 async function getNowPlaying() {
   const app = await runningPlayer();
-  if (!app) return { playing: false, title: '', artist: '', app: '' };
-  const res = await osa(`tell application "${app}" to (player state as string) & "||" & (name of current track) & "||" & (artist of current track)`, 2000);
-  const [state, title, artist] = res.stdout.split('||');
-  return { playing: state === 'playing', title: title || '', artist: artist || '', app };
+  if (!app) return { hasMedia: false, isPlaying: false, title: '', artist: '', album: '', app: '' };
+  const res = await osa(`tell application "${app}" to (player state as string) & "||" & (name of current track) & "||" & (artist of current track) & "||" & (album of current track)`, 2000);
+  const [state, title, artist, album] = res.stdout.split('||');
+  return { hasMedia: Boolean(title), isPlaying: state === 'playing', title: title || '', artist: artist || '', album: album || '', app };
 }
 
 module.exports = {

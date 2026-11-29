@@ -37,6 +37,15 @@ describe('defaults for public distribution', () => {
     expect(JSON.stringify(DEFAULT_DATA)).not.toMatch(/Galaxy Book|Core Ultra/);
   });
 
+  it('migrates v1.0 users off Alt+Space and the laptop-specific texts', () => {
+    const { migrateV10 } = require('../electron/services/store.cjs');
+    const old = { shu: { hotkeyToggle: 'Alt+Space', personality: 'Você vive num Galaxy Book 6 Pro' }, profile: { deviceLabel: 'Galaxy Book 6 Pro 16"' } };
+    expect(migrateV10(old)).toBe(true);
+    expect(old.shu.hotkeyToggle).toBe('Ctrl+Alt+Space');
+    expect(JSON.stringify(old)).not.toMatch(/Galaxy Book/);
+    expect(migrateV10(old)).toBe(false);
+  });
+
   it('use the v1.2 hotkey, AMOLED theme and PT-BR', () => {
     expect(DEFAULT_DATA.shu.hotkeyToggle).toBe('Ctrl+Alt+Space');
     expect(DEFAULT_DATA.shu.theme).toBe('amoled');

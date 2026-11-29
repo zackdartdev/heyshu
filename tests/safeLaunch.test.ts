@@ -24,6 +24,17 @@ describe('resolveLaunchTarget', () => {
     expect(resolveLaunchTarget('meu app', { 'meu app': 'C:\\Apps\\x.exe' }, 'win32')).toEqual({ kind: 'path', value: 'C:\\Apps\\x.exe' });
   });
 
+  it('taught targets that are known apps, URIs or URLs still resolve normally (routines, custom functions)', () => {
+    expect(resolveLaunchTarget('spotify', { spotify: 'spotify' }, 'win32')).toEqual({ kind: 'uri', value: 'spotify:' });
+    expect(resolveLaunchTarget('explorer', { explorer: 'explorer' }, 'win32')).toEqual({ kind: 'app', value: 'explorer' });
+    expect(resolveLaunchTarget('discord:', { 'discord:': 'discord:' }, 'win32')).toEqual({ kind: 'uri', value: 'discord:' });
+  });
+
+  it('keeps real-world URLs with query strings', () => {
+    expect(resolveLaunchTarget('https://www.youtube.com/watch?v=x&t=10', {}, 'win32')?.value).toBe('https://www.youtube.com/watch?v=x&t=10');
+    expect(resolveLaunchTarget('https://google.com/search?q=lofi%20beats', {}, 'win32')?.kind).toBe('url');
+  });
+
   it('rejects anything that could reach a shell or a dangerous scheme', () => {
     for (const bad of ['notepad & del C:\\x', 'javascript:alert(1)', 'file:///C:/Windows', 'cmd /c calc', 'calc | whoami', '$(rm -rf ~)', 'powershell', '', '   ']) {
       expect(resolveLaunchTarget(bad, {}, 'win32')).toBeNull();

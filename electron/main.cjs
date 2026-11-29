@@ -76,7 +76,28 @@ function buildRoundedBottomRects(x, y, width, height, radius) {
   return rects;
 }
 
+let lastShapeRect = null;
+
+// macOS has no window shapes: pass clicks through outside the pill by watching the cursor.
+// Polling (instead of mouseleave) keeps file drag-and-drop onto the pill working.
+function startMacHitTesting() {
+  let ignoring = true;
+  setInterval(() => {
+    if (!islandWindow || islandWindow.isDestroyed() || !lastShapeRect) return;
+    const p = screen.getCursorScreenPoint();
+    const b = islandWindow.getBounds();
+    const r = lastShapeRect;
+    const inside = p.x >= b.x + r.x && p.x <= b.x + r.x + r.width && p.y >= b.y + r.y && p.y <= b.y + r.y + r.height + 6;
+    const shouldIgnore = !inside && !islandExpanded;
+    if (shouldIgnore !== ignoring) {
+      ignoring = shouldIgnore;
+      islandWindow.setIgnoreMouseEvents(shouldIgnore, { forward: true });
+    }
+  }, 50);
+}
+
 function applyIslandShape(rect) {
+  lastShapeRect = rect;
   if (!islandWindow || islandWindow.isDestroyed()) return;
   try {
     const rects = buildRoundedBottomRects(rect.x, rect.y, rect.width, rect.height, rect.radius ?? 20);
@@ -584,10 +605,7 @@ if (gotTheLock) {
 app.whenReady().then(async () => {
   store.init();
   registerIpc();
-  createIslandWindow();
-  createTray();
-  registerGlobalShortcuts();
-
+  // ShuDrop first, so the island's first QR already has the LAN address
   await mobileServer.start(store, {
     getSystemStats: () => systemBridge.getSystemStats(),
     getNowPlaying: () => systemBridge.getNowPlaying(),
@@ -636,7 +654,11 @@ app.whenReady().then(async () => {
     },
   });
 
+  createIslandWindow();
+  createTray();
+  registerGlobalShortcuts();
   startBackgroundPollers();
+  if (isMac) startMacHitTesting();
 });
 }
 

@@ -218,6 +218,8 @@ export interface MobileConnectionInfo {
   url: string;
   remoteUrl: string;
   qrDataUrl: string;
+  pairingExpiresAt?: number;
+  devices?: { id: string; name: string; createdAt: string; lastSeen: string }[];
   connectedClients: number;
   transfersDir: string;
 }
@@ -255,6 +257,9 @@ declare global {
       setVolume: (level: number) => Promise<{ ok: boolean; volume: number }>;
       copyText: (text: string) => Promise<{ ok: boolean }>;
       getMobileInfo: () => Promise<MobileConnectionInfo>;
+      newMobileQr: () => Promise<MobileConnectionInfo>;
+      getMobileDevices: () => Promise<{ id: string; name: string; createdAt: string; lastSeen: string }[]>;
+      revokeMobileDevice: (deviceId: string) => Promise<{ ok: boolean }>;
       sendFileToPhone: (filePath: string) => Promise<{ ok: boolean; entry?: TransferItem; error?: string }>;
       getPathForFile: (file: File) => string;
       openTransfersFolder: () => Promise<string>;
