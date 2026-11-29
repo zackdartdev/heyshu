@@ -114,7 +114,7 @@ export const MemoryGraph: React.FC<MemoryGraphProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Procurar memória..."
-            className="w-full bg-white/6 border border-white/10 rounded-lg pl-8 pr-2.5 py-1 text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-cyan-400/50"
+            className="w-full bg-white/6 border border-white/10 rounded-lg pl-8 pr-2.5 py-1 text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-white/30"
           />
         </div>
       </div>
@@ -219,7 +219,7 @@ export const MemoryGraph: React.FC<MemoryGraphProps> = ({
         {selectedMem && (
           <div className="absolute bottom-2.5 left-2.5 right-2.5 bg-black/85 backdrop-blur-md border border-white/15 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <span className="text-[10px] uppercase tracking-wider text-cyan-400 font-semibold">
+              <span className="text-[10px] uppercase tracking-wider text-white/90 font-semibold">
                 {selectedMem.category}
               </span>
               <p className="text-xs text-white truncate">{selectedMem.text}</p>
@@ -244,11 +244,11 @@ export const MemoryGraph: React.FC<MemoryGraphProps> = ({
           value={newText}
           onChange={(e) => setNewText(e.target.value)}
           placeholder="Guardar algo importante (ex: minha meta desse mês é...)"
-          className="flex-1 bg-white/6 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-cyan-400/50"
+          className="flex-1 bg-white/6 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-white/30"
         />
         <button
           type="submit"
-          className="px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/30 text-cyan-300 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="px-3 py-2 rounded-xl bg-white/[0.09] hover:bg-white/[0.22] border border-white/10 text-white/90 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
           Guardar

@@ -83,6 +83,24 @@ function buildRoundedBottomRects(x, y, width, height, radius) {
   return rects;
 }
 
+/**
+ * Rows for the two concave "ears" at the top corners of the notch (the site's .notch-ear):
+ * each ear is an `ears`-sized square minus a quarter circle, so the notch melts into the top edge.
+ */
+function buildEarRects(x, width, ears) {
+  const e = Math.max(0, Math.round(ears || 0));
+  const rects = [];
+  for (let i = 0; i < e; i++) {
+    const d = e - (i + 0.5);
+    const inside = Math.ceil(Math.sqrt(Math.max(0, e * e - d * d)));
+    const w = e - inside;
+    if (w <= 0) continue;
+    rects.push({ x: Math.round(x - e + inside), y: i, width: w, height: 1 });
+    rects.push({ x: Math.round(x + width), y: i, width: w, height: 1 });
+  }
+  return rects;
+}
+
 let lastShapeRect = null;
 
 // macOS has no window shapes: pass clicks through outside the pill by watching the cursor.
@@ -107,7 +125,10 @@ function applyIslandShape(rect) {
   lastShapeRect = rect;
   if (!islandWindow || islandWindow.isDestroyed()) return;
   try {
-    const rects = buildRoundedBottomRects(rect.x, rect.y, rect.width, rect.height, rect.radius ?? 20);
+    const rects = [
+      ...buildRoundedBottomRects(rect.x, rect.y, rect.width, rect.height, rect.radius ?? 20),
+      ...buildEarRects(rect.x, rect.width, rect.ears),
+    ];
     islandWindow.setShape(rects);
   } catch {}
 }
@@ -191,7 +212,7 @@ function createIslandWindow() {
   if (!isMac) islandWindow.setIgnoreMouseEvents(false);
 
   // Immediately clip HWND region to the exact compact pill before showing so DWM never paints a bar
-  applyIslandShape({ x: Math.round((winW - 196) / 2), y: 0, width: 196, height: 38, radius: 20 });
+  applyIslandShape({ x: Math.round((winW - 214) / 2), y: 0, width: 214, height: 54, radius: 22, ears: 18 });
 
   islandWindow.once('ready-to-show', () => {
     if (!islandWindow || islandWindow.isDestroyed()) return;

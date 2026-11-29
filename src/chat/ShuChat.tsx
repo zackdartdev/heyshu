@@ -4,7 +4,7 @@ import type { BrainCatalog, BrainProgress, ChatStreamEvent, ShuChatSummary, ShuC
 import { t, setLang, getLang } from '../i18n';
 import { Markdown } from './MarkdownView';
 import { ModelsPanel } from './ModelsPanel';
-import './chat.css';
+import '../styles/shu-app.css';
 
 type Presence = 'idle' | 'thinking' | 'writing' | 'tool' | 'done';
 interface Stream { chatId: string; requestId: string; text: string; thought: string; tools: ToolCall[] }

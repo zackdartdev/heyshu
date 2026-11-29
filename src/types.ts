@@ -303,7 +303,7 @@ declare global {
   interface Window {
     shuAPI?: {
       setIgnoreMouseEvents: (ignore: boolean) => void;
-      setIslandShape: (rect: { x: number; y: number; width: number; height: number; radius?: number }) => void;
+      setIslandShape: (rect: { x: number; y: number; width: number; height: number; radius?: number; ears?: number }) => void;
       openStudio: (section?: string) => void;
       closeStudio: () => void;
       minimizeStudio: () => void;
