@@ -22,6 +22,9 @@ export type ShuAccessory =
 export type ShuVisorStyle = 'cyber' | 'kawaii' | 'minimal' | 'aurora';
 
 export interface ShuConfig {
+  theme?: 'amoled' | 'graphite' | 'light';
+  language?: 'pt-BR' | 'en';
+  reactionIntensity?: number;
   name: string;
   tagline: string;
   personality: string;
@@ -165,8 +168,7 @@ export interface StoreData {
   transfers: TransferItem[];
   mobile: {
     port: number;
-    pin: string;
-    requirePin: boolean;
+    devices: { id: string; name: string; createdAt: string; lastSeen: string }[];
     remoteUrl: string;
   };
 }
@@ -216,6 +218,8 @@ export interface MobileConnectionInfo {
   url: string;
   remoteUrl: string;
   qrDataUrl: string;
+  pairingExpiresAt?: number;
+  devices?: { id: string; name: string; createdAt: string; lastSeen: string }[];
   connectedClients: number;
   transfersDir: string;
 }
@@ -253,6 +257,9 @@ declare global {
       setVolume: (level: number) => Promise<{ ok: boolean; volume: number }>;
       copyText: (text: string) => Promise<{ ok: boolean }>;
       getMobileInfo: () => Promise<MobileConnectionInfo>;
+      newMobileQr: () => Promise<MobileConnectionInfo>;
+      getMobileDevices: () => Promise<{ id: string; name: string; createdAt: string; lastSeen: string }[]>;
+      revokeMobileDevice: (deviceId: string) => Promise<{ ok: boolean }>;
       sendFileToPhone: (filePath: string) => Promise<{ ok: boolean; entry?: TransferItem; error?: string }>;
       getPathForFile: (file: File) => string;
       openTransfersFolder: () => Promise<string>;

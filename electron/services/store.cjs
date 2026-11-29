@@ -3,10 +3,28 @@ const path = require('path');
 const os = require('os');
 const { app } = require('electron');
 
+/** v1.0 shipped laptop-specific defaults and Alt+Space (clashes with Windows' window menu). */
+function migrateV10(data) {
+  let changed = false;
+  if (data.shu?.hotkeyToggle === 'Alt+Space') {
+    data.shu.hotkeyToggle = DEFAULT_DATA.shu.hotkeyToggle;
+    changed = true;
+  }
+  if (/Galaxy Book|Core Ultra/.test(data.profile?.deviceLabel || '')) {
+    data.profile.deviceLabel = os.hostname();
+    changed = true;
+  }
+  if (/Galaxy Book|Core Ultra/.test(data.shu?.personality || '')) {
+    data.shu.personality = DEFAULT_DATA.shu.personality;
+    changed = true;
+  }
+  return changed;
+}
+
 const DEFAULT_DATA = {
   profile: {
     userName: 'Usuário',
-    deviceLabel: 'Galaxy Book 6 Pro 16" • Core Ultra X7',
+    deviceLabel: os.hostname(),
     xp: 120,
     level: 1,
   },
@@ -14,7 +32,7 @@ const DEFAULT_DATA = {
     name: 'Shu',
     tagline: 'Assistente Pessoal Inteligente',
     personality:
-      'Você é a Shu, uma assistente pessoal brasileira inteligente, carismática, objetiva e levemente bem-humorada. Você vive na Dynamic Island de um Samsung Galaxy Book 6 Pro 16" (Intel Core Ultra X7). Responda em português do Brasil de forma concisa, natural e útil. Quando executar uma ação no PC, confirme de forma leve e clara.',
+      'Você é a Shu, uma assistente pessoal brasileira inteligente, carismática, objetiva e levemente bem-humorada. Você vive no notch no topo da tela do computador da pessoa e roda 100% local. Responda em português do Brasil de forma concisa, natural e útil. Quando executar uma ação no PC, confirme de forma leve e clara.',
     bodyColor: '#0F172A',
     accentColor: '#38BDF8',
     eyeColor: '#38BDF8',
@@ -31,7 +49,10 @@ const DEFAULT_DATA = {
     ttsEnabled: true,
     wakeWord: 'ei shu',
     startWithWindows: false,
-    hotkeyToggle: 'Alt+Space',
+    hotkeyToggle: 'Ctrl+Alt+Space',
+    theme: 'amoled', // amoled | graphite | light
+    language: 'pt-BR', // pt-BR | en
+    reactionIntensity: 1, // 0.55 suave | 1 normal | 1.45 expressiva
     hotkeyVoice: 'Alt+V',
   },
   ai: {
@@ -197,14 +218,8 @@ const DEFAULT_DATA = {
   memories: [
     {
       id: 'm_root',
-      text: 'Galaxy Book 6 Pro 16" • Intel Core Ultra X7',
+      text: 'Meu PC',
       category: 'setup',
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: 'm_2',
-      text: 'Usa Notion para gerenciar projetos e cronograma',
-      category: 'ferramentas',
       createdAt: new Date().toISOString(),
     },
     {
@@ -213,18 +228,12 @@ const DEFAULT_DATA = {
       category: 'shu',
       createdAt: new Date().toISOString(),
     },
-    {
-      id: 'm_4',
-      text: 'Transfere arquivos e controla o PC direto pelo celular',
-      category: 'rotina',
-      createdAt: new Date().toISOString(),
-    },
   ],
   chatHistory: [
     {
       id: 'c1',
       role: 'assistant',
-      text: 'Oi! Eu sou a Shu ✨ Sua Dynamic Island nativa no Galaxy Book 6 Pro está ativa. Pode falar comigo, arrastar arquivos pra mim, conectar seu Notion ou escanear o QR Code no celular!',
+      text: 'Oi! Eu sou a Shu ✨ Estou no notch, pronta para ajudar. Pode falar comigo, arrastar arquivos pra mim, conectar seu Notion ou escanear o QR Code no celular!',
       timestamp: new Date().toISOString(),
       provider: 'Shu Core',
     },
@@ -233,8 +242,7 @@ const DEFAULT_DATA = {
   transfers: [],
   mobile: {
     port: 47821,
-    pin: String(Math.floor(1000 + Math.random() * 9000)),
-    requirePin: false,
+    devices: [],
     remoteUrl: '',
   },
 };
@@ -249,7 +257,7 @@ class StoreService {
   init() {
     const userData = app.getPath('userData');
     this.dataPath = path.join(userData, 'shu-island-store.json');
-    this.transfersDir = path.join(os.homedir(), 'Downloads', 'ShuTransfers');
+    this.transfersDir = path.join(os.homedir(), 'Downloads', 'ShuDrop');
     if (!fs.existsSync(this.transfersDir)) {
       fs.mkdirSync(this.transfersDir, { recursive: true });
     }
@@ -262,6 +270,7 @@ class StoreService {
         const raw = fs.readFileSync(this.dataPath, 'utf-8');
         const parsed = JSON.parse(raw);
         this.data = this.deepMerge(structuredClone(DEFAULT_DATA), parsed);
+        if (migrateV10(this.data)) this.save();
       } else {
         this.data = structuredClone(DEFAULT_DATA);
         this.save();
@@ -326,3 +335,5 @@ class StoreService {
 }
 
 module.exports = new StoreService();
+module.exports.DEFAULT_DATA = DEFAULT_DATA;
+module.exports.migrateV10 = migrateV10;

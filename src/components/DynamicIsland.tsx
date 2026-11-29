@@ -133,6 +133,7 @@ export const DynamicIsland: React.FC = () => {
     api.getMobileInfo().then(setMobileInfo);
 
     const unsubs = [
+      api.on('mobile-qr-updated', (info) => setMobileInfo(info as MobileConnectionInfo)),
       api.on('store-updated', (data) => setStore({ ...data })),
       api.on('chat-updated', (chatHistory) =>
         setStore((prev) => (prev ? { ...prev, chatHistory } : prev))

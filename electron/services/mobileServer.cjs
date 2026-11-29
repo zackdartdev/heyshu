@@ -8,6 +8,9 @@ const multer = require('multer');
 const QRCode = require('qrcode');
 const { WebSocketServer } = require('ws');
 const { clipboard } = require('electron');
+const pairing = require('./pairing.cjs');
+
+const MAX_UPLOAD_BYTES = 512 * 1024 * 1024;
 
 function getLocalIPv4() {
   const nets = os.networkInterfaces();
@@ -40,6 +43,9 @@ class MobileServer {
     this.qrDataUrl = '';
     this.store = null;
     this.hooks = null;
+    this.pairing = { pending: [], devices: [] };
+    this.pairingCode = '';
+    this.pairingExpiresAt = 0;
   }
 
   async start(store, hooks) {
@@ -47,6 +53,7 @@ class MobileServer {
     this.hooks = hooks;
     this.port = store.getAll().mobile?.port || 47821;
     this.ip = getLocalIPv4();
+    this.pairing = { pending: [], devices: store.getAll().mobile?.devices || [] };
 
     const app = express();
     app.use(cors());
@@ -56,17 +63,37 @@ class MobileServer {
     const storage = multer.diskStorage({
       destination: (_req, _file, cb) => cb(null, transfersDir),
       filename: (_req, file, cb) => {
-        const safeName = Buffer.from(file.originalname, 'latin1').toString('utf8').replace(/[<>:"/\\|?*]/g, '_');
+        const safeName = pairing.sanitizeFileName(Buffer.from(file.originalname, 'latin1').toString('utf8'));
         const finalName = `${Date.now()}_${safeName}`;
         cb(null, finalName);
       },
     });
-    const upload = multer({ storage, limits: { fileSize: 500 * 1024 * 1024 } }); // 500 MB
+    const upload = multer({ storage, limits: { fileSize: MAX_UPLOAD_BYTES, files: 20 } });
 
     // Serve the installable Mobile Companion PWA
     const mobileDir = path.join(__dirname, '..', '..', 'mobile');
     app.use('/mobile', express.static(mobileDir));
     app.get('/', (_req, res) => res.redirect('/mobile'));
+
+    // Pairing: the only API route that works without a device key
+    app.post('/api/pair', (req, res) => {
+      const { code, name } = req.body || {};
+      const result = pairing.redeemPairing(this.pairing, code, name);
+      if (!result) return res.status(401).json({ ok: false, error: 'Código expirado ou já usado. Abra o ShuDrop no PC e escaneie o QR de novo.' });
+      this.persistDevices();
+      hooks.notifyIsland({ title: 'Celular pareado', subtitle: String(name || 'Celular').slice(0, 40), type: 'mobile' });
+      // the QR just used is spent; show a fresh one
+      this.refreshPairing().catch(() => {});
+      res.json({ ok: true, key: result.key, deviceId: result.deviceId });
+    });
+
+    // Every other API call needs a paired device key
+    app.use('/api', (req, res, next) => {
+      const device = this.authenticate(req);
+      if (!device) return res.status(401).json({ ok: false, error: 'Celular não pareado' });
+      req.device = device;
+      next();
+    });
 
     // Status & Full State for phone
     app.get('/api/status', async (_req, res) => {
@@ -128,8 +155,14 @@ class MobileServer {
       res.json({ ok: true });
     });
 
-    // Upload file(s) Phone -> Galaxy Book (.exe)
-    app.post('/api/files/upload', upload.array('files', 20), (req, res) => {
+    // Upload file(s) phone -> PC
+    app.post('/api/files/upload', (req, res, next) => {
+      upload.array('files', 20)(req, res, (err) => {
+        if (!err) return next();
+        if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ ok: false, error: 'Arquivo maior que 512 MB' });
+        return res.status(400).json({ ok: false, error: err.message });
+      });
+    }, (req, res) => {
       const uploaded = (req.files || []).map((f) => {
         const cleanName = f.filename.replace(/^\d+_/, '');
         const entry = {
@@ -183,12 +216,18 @@ class MobileServer {
     this.wss = new WebSocketServer({ noServer: true });
 
     this.server.on('upgrade', (request, socket, head) => {
+      if (!this.authenticate(request)) {
+        socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
+        socket.destroy();
+        return;
+      }
       this.wss.handleUpgrade(request, socket, head, (ws) => {
         this.wss.emit('connection', ws, request);
       });
     });
 
-    this.wss.on('connection', (ws) => {
+    this.wss.on('connection', (ws, request) => {
+      ws.deviceId = this.authenticate(request)?.id;
       this.clients.add(ws);
       hooks.broadcastDesktop('mobile-clients', this.clients.size);
 
@@ -213,6 +252,12 @@ class MobileServer {
         const onListening = () => {
           this.server.removeListener('error', onError);
           this.port = candidatePort;
+          // keep the same port next launch so paired phones (key stored per address) keep working
+          const data = store.getAll();
+          if (data.mobile && data.mobile.port !== candidatePort) {
+            data.mobile.port = candidatePort;
+            store.save();
+          }
           resolve();
         };
         this.server.once('error', onError);
@@ -222,14 +267,64 @@ class MobileServer {
       tryListen(this.port, 15);
     });
 
-    const url = this.getUrl();
-    this.qrDataUrl = await QRCode.toDataURL(url, {
+    await this.refreshPairing();
+    return this.getConnectionInfo();
+  }
+
+  /** Reads the device key from `Authorization: Bearer` or `?k=` (downloads and WebSocket). */
+  authenticate(req) {
+    const header = req.headers?.authorization || '';
+    let key = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+    if (!key) {
+      try {
+        key = new URL(req.url, 'http://local').searchParams.get('k') || '';
+      } catch {}
+    }
+    const device = pairing.verifyKey(this.pairing, key);
+    if (device) device.lastSeen = new Date().toISOString();
+    return device;
+  }
+
+  persistDevices() {
+    const data = this.store.getAll();
+    data.mobile = { ...(data.mobile || {}), devices: this.pairing.devices };
+    this.store.save();
+  }
+
+  /** New one-time QR code (valid 5 min). Called on start, after each pairing and when Studio opens ShuDrop. */
+  async refreshPairing() {
+    const { code, expiresAt } = pairing.createPairing(this.pairing);
+    this.pairingCode = code;
+    this.pairingExpiresAt = expiresAt;
+    this.qrDataUrl = await QRCode.toDataURL(`${this.getUrl()}#k=${code}`, {
       margin: 2,
       width: 260,
       color: { dark: '#FFFFFF', light: '#00000000' },
     });
+    const info = this.getConnectionInfo();
+    this.hooks?.broadcastDesktop?.('mobile-qr-updated', info);
+    return info;
+  }
 
+  async getFreshConnectionInfo() {
+    if (Date.now() > this.pairingExpiresAt - 30 * 1000) await this.refreshPairing();
     return this.getConnectionInfo();
+  }
+
+  listDevices() {
+    return this.pairing.devices.map(({ id, name, createdAt, lastSeen }) => ({ id, name, createdAt, lastSeen }));
+  }
+
+  revokeDevice(deviceId) {
+    const ok = pairing.revokeDevice(this.pairing, deviceId);
+    if (ok) {
+      this.persistDevices();
+      // drop open sockets so the revoked phone loses live updates immediately
+      for (const ws of this.clients) {
+        if (ws.deviceId === deviceId) ws.close();
+      }
+    }
+    return ok;
   }
 
   addPcFileForPhone(sourcePath) {
@@ -285,6 +380,8 @@ class MobileServer {
       url: `http://${this.ip}:${this.port}/mobile`,
       remoteUrl: this.store?.getAll()?.mobile?.remoteUrl || '',
       qrDataUrl: this.qrDataUrl,
+      pairingExpiresAt: this.pairingExpiresAt,
+      devices: this.listDevices(),
       connectedClients: this.clients.size,
       transfersDir: this.store?.getTransfersDir() || '',
     };

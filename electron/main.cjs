@@ -28,6 +28,7 @@ let lastClipboardText = '';
 let islandExpanded = false;
 
 const isDev = process.env.SHU_DEV === '1';
+const isMac = process.platform === 'darwin';
 const DEV_URL = 'http://localhost:5177';
 
 // Single-instance lock: prevent duplicate Dynamic Islands & EADDRINUSE conflicts
@@ -48,7 +49,7 @@ if (!gotTheLock) {
   });
 }
 
-// Keep smooth rendering on Galaxy Book 6 Pro without zero-copy DWM artifacts
+// Keep animations smooth when the island is in the background
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 
 // Build exact Win32 SetWindowRgn rectangles matching a top-flush Dynamic Island pill
@@ -75,7 +76,28 @@ function buildRoundedBottomRects(x, y, width, height, radius) {
   return rects;
 }
 
+let lastShapeRect = null;
+
+// macOS has no window shapes: pass clicks through outside the pill by watching the cursor.
+// Polling (instead of mouseleave) keeps file drag-and-drop onto the pill working.
+function startMacHitTesting() {
+  let ignoring = true;
+  setInterval(() => {
+    if (!islandWindow || islandWindow.isDestroyed() || !lastShapeRect) return;
+    const p = screen.getCursorScreenPoint();
+    const b = islandWindow.getBounds();
+    const r = lastShapeRect;
+    const inside = p.x >= b.x + r.x && p.x <= b.x + r.x + r.width && p.y >= b.y + r.y && p.y <= b.y + r.y + r.height + 6;
+    const shouldIgnore = !inside && !islandExpanded;
+    if (shouldIgnore !== ignoring) {
+      ignoring = shouldIgnore;
+      islandWindow.setIgnoreMouseEvents(shouldIgnore, { forward: true });
+    }
+  }, 50);
+}
+
 function applyIslandShape(rect) {
+  lastShapeRect = rect;
   if (!islandWindow || islandWindow.isDestroyed()) return;
   try {
     const rects = buildRoundedBottomRects(rect.x, rect.y, rect.width, rect.height, rect.radius ?? 20);
@@ -128,7 +150,8 @@ function createIslandWindow() {
     title: '',
     frame: false,
     thickFrame: false,
-    transparent: false,
+    // Windows clips the window to the pill with setShape; macOS needs a transparent window instead
+    transparent: isMac,
     roundedCorners: false,
     autoHideMenuBar: true,
     resizable: false,
@@ -139,7 +162,7 @@ function createIslandWindow() {
     hasShadow: false,
     alwaysOnTop: true,
     fullscreenable: false,
-    backgroundColor: '#000000',
+    backgroundColor: isMac ? '#00000000' : '#000000',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -148,13 +171,14 @@ function createIslandWindow() {
     },
   });
 
+  if (isMac) islandWindow.setIgnoreMouseEvents(true, { forward: true });
   islandWindow.setMenu(null);
   islandWindow.removeMenu();
 
   // Highest Windows Z-order layer so Dynamic Island stays above ALL apps like a native OS feature
   islandWindow.setAlwaysOnTop(true, 'screen-saver', 1);
   islandWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  islandWindow.setIgnoreMouseEvents(false);
+  if (!isMac) islandWindow.setIgnoreMouseEvents(false);
 
   // Immediately clip HWND region to the exact compact pill before showing so DWM never paints a bar
   applyIslandShape({ x: Math.round((winW - 196) / 2), y: 0, width: 196, height: 38, radius: 20 });
@@ -167,7 +191,7 @@ function createIslandWindow() {
 
   islandWindow.loadURL(getRendererUrl('/island'));
 
-  // Re-center if display resolution/DPI changes (e.g. docking Galaxy Book)
+  // Re-center if display resolution/DPI changes (e.g. docking a laptop)
   screen.on('display-metrics-changed', () => {
     if (!islandWindow || islandWindow.isDestroyed()) return;
     const d = screen.getPrimaryDisplay();
@@ -203,7 +227,7 @@ function createStudioWindow(initialSection = 'home') {
     minHeight: 620,
     frame: false,
     titleBarStyle: 'hidden',
-    backgroundColor: '#090B10',
+    backgroundColor: '#000000',
     icon: createTrayIcon(),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -221,10 +245,10 @@ function createStudioWindow(initialSection = 'home') {
 
 function createTray() {
   tray = new Tray(createTrayIcon());
-  tray.setToolTip('Shu Island — Assistente Nativa Galaxy Book');
+  tray.setToolTip('Shu Island');
   const menu = Menu.buildFromTemplate([
     {
-      label: 'Abrir Dynamic Island (Alt+Space)',
+      label: 'Mostrar ou esconder a Shu (Ctrl+Alt+Space)',
       click: () => {
         if (islandWindow) {
           islandWindow.show();
@@ -242,7 +266,7 @@ function createTray() {
     },
     { type: 'separator' },
     {
-      label: 'Abrir pasta ShuTransfers',
+      label: 'Abrir pasta ShuDrop',
       click: () => shell.openPath(store.getTransfersDir()),
     },
     { type: 'separator' },
@@ -340,7 +364,7 @@ function getAiHooks() {
     },
     triggerDiagnostic: () => {
       broadcastDesktop('island-notify', {
-        title: 'Verificando seu Galaxy Book...',
+        title: 'Verificando seu PC...',
         subtitle: 'Acompanhe o diagnóstico em Meu PC',
         type: 'diagnostic',
       });
@@ -355,8 +379,12 @@ function registerIpc() {
   ipcMain.on('island:ignore-mouse', (_e, ignore) => {
     // With native Win32 setShape clipping, outside-pill clicks already pass through natively.
     // Keep pointer events active inside the clipped island shape.
-    if (islandWindow && !islandWindow.isDestroyed() && ignore === false) {
+    if (!islandWindow || islandWindow.isDestroyed()) return;
+    if (ignore === false) {
       islandWindow.setIgnoreMouseEvents(false);
+    } else if (isMac) {
+      // forward: true keeps mouseenter events flowing so the island can take the mouse back
+      islandWindow.setIgnoreMouseEvents(true, { forward: true });
     }
   });
 
@@ -503,7 +531,10 @@ function registerIpc() {
   });
 
   // Mobile
-  ipcMain.handle('mobile:info', () => mobileServer.getConnectionInfo());
+  ipcMain.handle('mobile:info', () => mobileServer.getFreshConnectionInfo());
+  ipcMain.handle('mobile:new-qr', () => mobileServer.refreshPairing());
+  ipcMain.handle('mobile:devices', () => mobileServer.listDevices());
+  ipcMain.handle('mobile:revoke', (_e, deviceId) => ({ ok: mobileServer.revokeDevice(String(deviceId)) }));
   ipcMain.handle('mobile:send-file', (_e, filePath) => {
     try {
       const entry = mobileServer.addPcFileForPhone(filePath);
@@ -522,7 +553,8 @@ function registerIpc() {
 
     for (const act of routine.actions || []) {
       if (act.type === 'open_url' || act.type === 'open_app') {
-        systemBridge.openAppOrCommand(act.value);
+        // routines are configured by the user in Studio, so their targets count as taught apps
+        systemBridge.openAppOrCommand(act.value, { [act.value]: act.value });
       } else if (act.type === 'start_timer') {
         broadcastDesktop('island-timer', { seconds: (act.value || 25) * 60, label: act.label || routine.name });
       } else if (act.type === 'set_volume') {
@@ -542,13 +574,17 @@ function registerIpc() {
 
 function registerGlobalShortcuts() {
   globalShortcut.unregisterAll();
-  globalShortcut.register('Alt+Space', () => {
+  const toggleIsland = () => {
     if (islandWindow && !islandWindow.isDestroyed()) {
       islandWindow.show();
       islandWindow.setAlwaysOnTop(true, 'screen-saver', 1);
       islandWindow.webContents.send('island-toggle');
     }
-  });
+  };
+  const toggleKey = store.getAll().shu?.hotkeyToggle || 'Ctrl+Alt+Space';
+  if (!globalShortcut.register(toggleKey, toggleIsland) && toggleKey !== 'Ctrl+Alt+Space') {
+    globalShortcut.register('Ctrl+Alt+Space', toggleIsland);
+  }
   globalShortcut.register('Alt+V', () => {
     if (islandWindow && !islandWindow.isDestroyed()) {
       islandWindow.show();
@@ -569,10 +605,7 @@ if (gotTheLock) {
 app.whenReady().then(async () => {
   store.init();
   registerIpc();
-  createIslandWindow();
-  createTray();
-  registerGlobalShortcuts();
-
+  // ShuDrop first, so the island's first QR already has the LAN address
   await mobileServer.start(store, {
     getSystemStats: () => systemBridge.getSystemStats(),
     getNowPlaying: () => systemBridge.getNowPlaying(),
@@ -621,7 +654,11 @@ app.whenReady().then(async () => {
     },
   });
 
+  createIslandWindow();
+  createTray();
+  registerGlobalShortcuts();
   startBackgroundPollers();
+  if (isMac) startMacHitTesting();
 });
 }
 

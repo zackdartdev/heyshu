@@ -13,7 +13,8 @@
     "build:exe": "vite build && electron-builder --win",
     "build:portable": "vite build && electron-builder --win portable",
     "start": "vite build && electron .",
-    "build:mac": "vite build && electron-builder --mac"
+    "build:mac": "vite build && electron-builder --mac",
+    "test": "vitest run"
   },
   "build": {
     "appId": "dev.zackdartdev.heyshu",
@@ -94,6 +95,7 @@
     "tailwindcss": "^4.0.9",
     "typescript": "^5.7.3",
     "vite": "^6.2.0",
+    "vitest": "^3.2.7",
     "wait-on": "^8.0.2"
   },
   "productName": "HeyShu",

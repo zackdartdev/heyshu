@@ -120,7 +120,7 @@ export const MemoryGraph: React.FC<MemoryGraphProps> = ({
       </div>
 
       {/* Obsidian-style Force/Radial Knowledge Graph */}
-      <div className="relative flex-1 rounded-2xl bg-[#05070C] border border-white/8 overflow-hidden min-h-[220px]">
+      <div className="relative flex-1 rounded-2xl bg-[var(--shu-surface1)] border border-white/8 overflow-hidden min-h-[220px]">
         <svg viewBox="0 0 580 270" className="w-full h-full">
           {/* Center -> Category Edges */}
           {graph.catNodes.map((c) => (
