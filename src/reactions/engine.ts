@@ -18,6 +18,7 @@ export interface ReactionEngine {
   play(name: string): Promise<void>;
   stop(): void;
   setIntensity(k: number): void;
+  setBlink(on: boolean): void;
   look(x: number, y: number): void;
   busy(): boolean;
   destroy(): void;
@@ -49,10 +50,11 @@ export function eyeMarkup(): string {
   return '<div class="r-pill"></div>' + Object.entries(G).map(([k, v]) => `<svg class="r-glyph g-${k}" viewBox="0 0 28 32">${v}</svg>`).join('');
 }
 
-export function createReactionEngine(refs: ReactionRefs, opts: { intensity?: number; reduceMotion?: boolean } = {}): ReactionEngine {
+export function createReactionEngine(refs: ReactionRefs, opts: { intensity?: number; reduceMotion?: boolean; blink?: boolean } = {}): ReactionEngine {
   const { stage, face, eyeL, eyeR, mid, fx, glow } = refs;
   const reduce = !!opts.reduceMotion;
   let K = opts.intensity ?? 1;
+  let blinks = opts.blink !== false;
   const pillL = eyeL.querySelector('.r-pill') as HTMLElement;
   const pillR = eyeR.querySelector('.r-pill') as HTMLElement;
   const glyph = (l: string, r = l) => {
@@ -70,6 +72,8 @@ export function createReactionEngine(refs: ReactionRefs, opts: { intensity?: num
     return a.finished.then(() => undefined).catch(() => undefined);
   };
   const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, reduce ? Math.min(ms, 300) : ms));
+  /** Delayed particle: dies with the reaction that asked for it. */
+  const later = (id: number, ms: number, fn: () => void) => setTimeout(() => { if (alive(id)) fn(); }, ms);
   const px = (v: number) => `${(v * K * S).toFixed(1)}px`;
   const deg = (v: number) => `${(v * K).toFixed(1)}deg`;
   const both = (kf: Keyframe[], o?: Parameters<typeof A>[2]) => Promise.all([A(pillL, kf, o), A(pillR, kf, o)]);
@@ -312,9 +316,9 @@ export function createReactionEngine(refs: ReactionRefs, opts: { intensity?: num
       glyph('arc');
       await A(face, [{ transform: 'translateY(0) rotate(0)' }, { transform: `translateY(${px(-5)}) rotate(${deg(3)})` }, { transform: 'translateY(0) rotate(0)' }, { transform: `translateY(${px(-5)}) rotate(${deg(-3)})` }, { transform: 'translateY(0) rotate(0)' }], { d: 420, i: 5, e: INOUT });
     },
-    Apaixonada: async () => {
+    Apaixonada: async (id) => {
       glyph('heart');
-      for (let i = 0; i < 5; i++) setTimeout(() => spawn(HEART, { x: (Math.random() - 0.5) * 200, y: 10, size: 12 + Math.random() * 8, color: '#f43f5e' }, floatUp((Math.random() - 0.5) * 30, 60)), i * 260);
+      for (let i = 0; i < 5; i++) later(id, i * 260, () => spawn(HEART, { x: (Math.random() - 0.5) * 200, y: 10, size: 12 + Math.random() * 8, color: '#f43f5e' }, floatUp((Math.random() - 0.5) * 30, 60)));
       await eyes([{ transform: 'scale(1)' }, { transform: `scale(${1 + 0.2 * K})` }, { transform: 'scale(1)' }], { d: 520, i: 4, e: INOUT });
     },
     Surpresa: async () => {
@@ -371,10 +375,10 @@ export function createReactionEngine(refs: ReactionRefs, opts: { intensity?: num
       spawn('z', { x: 90, y: -4, size: 16, color: '#fff' }, floatUp(26, 30), { d: 1600 });
       await wait(900);
     },
-    Dormindo: async () => {
+    Dormindo: async (id) => {
       glyph('line');
       A(stage, [{ transform: 'scale(1)' }, { transform: `scale(${1 + 0.02 * K})` }, { transform: 'scale(1)' }], { d: 2000, i: 2, e: INOUT });
-      ['z', 'z', 'Z'].forEach((t, i) => setTimeout(() => spawn(t, { x: 80 + i * 10, y: -2, size: 12 + i * 5, color: '#fff' }, floatUp(20 + i * 8, 30), { d: 1800 }), i * 600));
+      ['z', 'z', 'Z'].forEach((t, i) => later(id, i * 600, () => spawn(t, { x: 80 + i * 10, y: -2, size: 12 + i * 5, color: '#fff' }, floatUp(20 + i * 8, 30), { d: 1800 })));
       await wait(4000);
     },
     Acordando: async () => {
@@ -410,8 +414,8 @@ export function createReactionEngine(refs: ReactionRefs, opts: { intensity?: num
       spawn('!', { x: 130, y: -6, size: 26, color: '#fbbf24' }, floatUp(6, 10), { d: 1800 });
       await both([{ scale: '1' }, { scale: '1.2' }, { scale: '1' }], { d: 500, i: 3 });
     },
-    'Tocando música': async () => {
-      for (let i = 0; i < 4; i++) setTimeout(() => spawn(NOTE, { x: (i % 2 ? 1 : -1) * (110 + Math.random() * 20), y: 4, size: 15, color: '#fde68a' }, floatUp((i % 2 ? 1 : -1) * 10, 30)), i * 450);
+    'Tocando música': async (id) => {
+      for (let i = 0; i < 4; i++) later(id, i * 450, () => spawn(NOTE, { x: (i % 2 ? 1 : -1) * (110 + Math.random() * 20), y: 4, size: 15, color: '#fde68a' }, floatUp((i % 2 ? 1 : -1) * 10, 30)));
       await Promise.all([
         A(face, [{ transform: 'translateY(0) rotate(0)' }, { transform: `translateY(${px(4)}) rotate(${deg(-6)})` }, { transform: 'translateY(0) rotate(0)' }, { transform: `translateY(${px(4)}) rotate(${deg(6)})` }, { transform: 'translateY(0) rotate(0)' }], { d: 1000, i: 3, e: INOUT }),
         both([{ scale: '1 1' }, { scale: '1 .85' }, { scale: '1 1' }], { d: 500, i: 6, e: INOUT }),
@@ -501,7 +505,7 @@ export function createReactionEngine(refs: ReactionRefs, opts: { intensity?: num
   let blinkTimer: ReturnType<typeof setTimeout>;
   const blinkLoop = () => {
     blinkTimer = setTimeout(() => {
-      if (!playing && eyeL.dataset.g === 'pill' && !reduce && !destroyed) {
+      if (blinks && !playing && eyeL.dataset.g === 'pill' && !reduce && !destroyed) {
         const dbl = Math.random() < 0.2;
         both(dbl ? [{ scale: '1 1' }, { scale: '1 .08' }, { scale: '1 1' }, { scale: '1 .08' }, { scale: '1 1' }] : [{ scale: '1 1' }, { scale: '1 .08' }, { scale: '1 1' }], { d: dbl ? 420 : 220, e: INOUT });
       }
@@ -528,12 +532,13 @@ export function createReactionEngine(refs: ReactionRefs, opts: { intensity?: num
   }
 
   async function play(name: string) {
+    if (destroyed || !Object.prototype.hasOwnProperty.call(R, name)) return;
     const fn = R[name];
-    if (!fn || destroyed) return;
     const id = ++runId;
     reset();
     playing = true;
     await wait(40);
+    if (!alive(id)) return; // another reaction started meanwhile
     try {
       await fn(id);
     } catch (err) {
@@ -556,6 +561,9 @@ export function createReactionEngine(refs: ReactionRefs, opts: { intensity?: num
     },
     setIntensity(k: number) {
       K = k;
+    },
+    setBlink(on: boolean) {
+      blinks = on;
     },
     look(x: number, y: number) {
       tx = Math.max(-1, Math.min(1, x)) * 11 * S;

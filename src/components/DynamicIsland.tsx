@@ -47,6 +47,7 @@ import {
 import '../styles/island.css';
 import { startMic, stopMic, playSamples, saySystem, micLevel } from '../voice/mic';
 import { ReactionFace, type ReactionFaceHandle } from '../reactions/ReactionFace';
+import { createReactionQueue } from '../reactions/queue';
 import { reactionForVoice, reactionForMood, reactionForStats, reactionForTool } from '../reactions/events';
 
 /** Views of the expanded notch. "home", "music" and "grid" are the site's own views. */
@@ -154,8 +155,8 @@ export const DynamicIsland: React.FC = () => {
   /** The microphone is open (dictation, command or wake word): shown as a red dot, always. */
   const [micOpen, setMicOpen] = useState(false);
   const faceRef = useRef<ReactionFaceHandle>(null);
-  /** Latest reaction asked for while the face was hidden; replayed when it shows again (6 s). */
-  const pendingReaction = useRef<{ name: string; at: number } | null>(null);
+  /** Latest reaction asked for while the face was hidden; replayed when it shows again. */
+  const reactionQueue = useRef(createReactionQueue());
   const faceVisibleRef = useRef(false);
   const lastBattery = useRef<{ battery?: number; charging?: boolean } | null>(null);
   const lastInteraction = useRef(Date.now());
@@ -562,23 +563,27 @@ export const DynamicIsland: React.FC = () => {
     if (!name) return;
     lastInteraction.current = Date.now();
     if (faceVisibleRef.current && faceRef.current) faceRef.current.play(name);
-    else pendingReaction.current = { name, at: Date.now() };
+    else reactionQueue.current.hold(name);
   }
 
   function onFaceReady() {
-    const p = pendingReaction.current;
-    pendingReaction.current = null;
-    if (p && Date.now() - p.at < 6000) setTimeout(() => faceRef.current?.play(p.name), 350);
+    const name = reactionQueue.current.take();
+    if (name) setTimeout(() => faceRef.current?.play(name), 350);
   }
 
   // Once a day: "Olá" the first time the island shows
   useEffect(() => {
     const today = new Date().toDateString();
+    let helloTimer = 0;
     let last = '';
     try { last = localStorage.getItem('shu-hello-day') || ''; } catch {}
     if (last !== today) {
-      try { localStorage.setItem('shu-hello-day', today); } catch {}
-      setTimeout(() => react('Olá'), 1500);
+      helloTimer = window.setTimeout(() => {
+        // Only counts as said when the face is there to say it; otherwise it waits for next launch
+        if (!faceVisibleRef.current) return;
+        try { localStorage.setItem('shu-hello-day', today); } catch {}
+        react('Olá');
+      }, 1500);
     }
     // 10 min without anything happening → bored; late at night → sleepy, once an hour
     const id = window.setInterval(() => {
@@ -587,9 +592,21 @@ export const DynamicIsland: React.FC = () => {
       if (idleMs > 10 * 60 * 1000) react('Entediada');
       if ((now.getHours() >= 23 || now.getHours() < 6) && now.getMinutes() === 0) react('Sonolenta');
     }, 60 * 1000);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearInterval(id);
+      window.clearTimeout(helloTimer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A click still waiting to become a double click dies with the idle face (a toast may replace it)
+  useEffect(
+    () => () => {
+      if (clickTimer.current) window.clearTimeout(clickTimer.current);
+      clickTimer.current = null;
+    },
+    [faceVisible],
+  );
 
   const open = (tab: IslandTab) => {
     setActiveTab(tab);
@@ -700,7 +717,7 @@ export const DynamicIsland: React.FC = () => {
                 {compact === 'idle' ? (
                   <div className="notch-idle-view" style={{ height: '100%', position: 'relative' }}>
                     {micOpen && <span className="mic-dot" aria-label="Microfone aberto" style={{ position: 'absolute', right: 20, top: '50%', transform: 'translateY(-50%)', zIndex: 4 }} />}
-                    <ReactionFace ref={faceRef} intensity={shu?.reactionIntensity ?? 1} onReady={onFaceReady} />
+                    <ReactionFace ref={faceRef} intensity={shu?.reactionIntensity ?? 1} blink={shu?.blinkEnabled !== false} onReady={onFaceReady} />
                   </div>
                 ) : (
                   <div className="notch-compact-bar">

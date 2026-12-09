@@ -9,7 +9,7 @@ export interface ReactionFaceHandle {
 
 /** The idle notch face: two eyes, a centre slot, particles and glow, animated by the reaction engine. */
 export const ReactionFace = forwardRef<ReactionFaceHandle, { intensity?: number; blink?: boolean; onReady?: () => void }>(
-  function ReactionFace({ intensity = 1, onReady }, ref) {
+  function ReactionFace({ intensity = 1, blink = true, onReady }, ref) {
     const stage = useRef<HTMLDivElement>(null);
     const face = useRef<HTMLDivElement>(null);
     const eyeL = useRef<HTMLDivElement>(null);
@@ -26,7 +26,7 @@ export const ReactionFace = forwardRef<ReactionFaceHandle, { intensity?: number;
       const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       engine.current = createReactionEngine(
         { stage: stage.current, face: face.current, eyeL: eyeL.current, eyeR: eyeR.current, mid: mid.current, fx: fx.current, glow: glow.current },
-        { intensity, reduceMotion },
+        { intensity, reduceMotion, blink },
       );
       onReady?.();
       return () => {
@@ -40,6 +40,10 @@ export const ReactionFace = forwardRef<ReactionFaceHandle, { intensity?: number;
     useEffect(() => {
       engine.current?.setIntensity(intensity);
     }, [intensity]);
+
+    useEffect(() => {
+      engine.current?.setBlink(blink);
+    }, [blink]);
 
     useImperativeHandle(ref, () => ({
       play: (name) => { engine.current?.play(name); },

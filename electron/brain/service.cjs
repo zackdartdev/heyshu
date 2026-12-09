@@ -222,7 +222,10 @@ function createBrainService({ store, engine, modelsDir, broadcast, bridge, hooks
     const model = activeModel();
     if (!model) return null;
     const turns = [...history.slice(-8).map((m) => ({ role: m.role, text: m.text })), { role: 'user', text }];
-    const r = await generate({ requestId: `i_${crypto.randomBytes(6).toString('hex')}`, model, messages: turns, think: false });
+    const r = await generate({ requestId: `i_${crypto.randomBytes(6).toString('hex')}`, model, messages: turns, think: false,
+      // Shu Chat streams its own tool events; this tells the island to react to voice/island ones
+      onTool: (tool) => broadcast('chat-stream', { chatId: null, requestId: null, kind: 'tool', tool }),
+    });
     const { text: reply, mood } = splitMood(r.text);
     return { text: reply, mood, provider: model.label };
   }

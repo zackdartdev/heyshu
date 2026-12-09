@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { REACTION_NAMES, REACTION_GROUPS } from '../src/reactions/catalog';
 import { ENGINE_REACTIONS } from '../src/reactions/engine';
+import { createReactionQueue, PENDING_TTL_MS } from '../src/reactions/queue';
 import { reactionForVoice, reactionForMood, reactionForStats, reactionForTool } from '../src/reactions/events';
 
 describe('reaction catalog', () => {
@@ -9,6 +10,26 @@ describe('reaction catalog', () => {
     expect(new Set(REACTION_NAMES).size).toBe(45);
     expect(Object.keys(REACTION_GROUPS)).toEqual(['Pensando', 'Escutando', 'Concluído', 'Emoções', 'Energia', 'Sistema', 'Interação']);
     expect([...ENGINE_REACTIONS].sort()).toEqual([...REACTION_NAMES].sort());
+  });
+});
+
+describe('reaction queue', () => {
+  it('outlasts the 7 s timer toast, keeps only the latest and plays it once', () => {
+    let t = 0;
+    const q = createReactionQueue(() => t);
+    q.hold('Feliz');
+    q.hold('Timer acabou');
+    t = 7000;
+    expect(q.take()).toBe('Timer acabou');
+    expect(q.take()).toBeNull();
+  });
+
+  it('drops a reaction that waited too long', () => {
+    let t = 0;
+    const q = createReactionQueue(() => t);
+    q.hold('Feliz');
+    t = PENDING_TTL_MS + 1;
+    expect(q.take()).toBeNull();
   });
 });
 

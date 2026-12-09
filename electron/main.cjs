@@ -323,12 +323,7 @@ function startBrain() {
   llmEngine = createEngine({
     spawnWorker: () => utilityProcess.fork(path.join(__dirname, 'brain', 'llmWorker.mjs'), [], { serviceName: 'HeyShu LLM' }),
     totalRamGB,
-    runTool: async (name, args) => {
-      const result = await brain.runTool(name, args);
-      // the island maps tool events to reactions (src/reactions/events.ts)
-      broadcastDesktop('chat-stream', { chatId: null, requestId: null, kind: 'tool', tool: { name, args, result } });
-      return result;
-    },
+    runTool: (name, args) => brain.runTool(name, args),
   });
   brain = createBrainService({
     store,
@@ -353,7 +348,12 @@ function startRevealWatcher() {
     if (!islandWindow || islandWindow.isDestroyed()) return;
     const shuCfg = store.getAll().shu;
     // Eyes follow the cursor anywhere on screen (spec §8: global cursor, ~20 Hz while visible)
-    if (shuCfg.eyeTrackingEnabled !== false && !islandExpanded) {
+    const tracking = shuCfg.eyeTrackingEnabled !== false && !islandExpanded && sent !== false;
+    if (!tracking && lastLook) {
+      lastLook = null;
+      islandWindow.webContents.send('island-look', { x: 0, y: 0 }); // eyes back to the centre
+    }
+    if (tracking) {
       const p = screen.getCursorScreenPoint();
       const b = islandWindow.getBounds();
       const dx = p.x - (b.x + b.width / 2);
