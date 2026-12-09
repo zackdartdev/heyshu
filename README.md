@@ -12,7 +12,13 @@ Windows 10/11 · macOS (Apple Silicon, beta) · Local AI · No account · No clo
 
 ---
 
-> **Status: v1.2 in active development (experimental).** v1.0 reached 7,870 downloads.
+| Device | Download |
+| --- | --- |
+| Windows 10/11 (64-bit) | [HeyShu-Setup.exe](https://github.com/zackdartdev/heyshu/releases/latest/download/HeyShu-Setup.exe) |
+| Mac (Apple Silicon, experimental) | [HeyShu-mac-arm64.dmg](https://github.com/zackdartdev/heyshu/releases/latest/download/HeyShu-mac-arm64.dmg) |
+| Phone (Android, iPhone) | No install: scan the QR code in ShuStudio → ShuDrop e celular |
+
+> **Status: v1.2 beta (experimental).** v1.0 reached 7,870 downloads.
 > v1.2 is a ground-up refinement: local models, real voice, ShuStudio, ShuDrop and more.
 > Builds are unsigned, so Windows SmartScreen and macOS Gatekeeper will warn on first launch.
 

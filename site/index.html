@@ -2424,6 +2424,21 @@
       color: var(--ink-2); background: #fff; border: 1px solid var(--border-strong);
     }
 
+    .dl-list { display: flex; flex-direction: column; gap: 10px; }
+    .dl-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--bg-soft); color: var(--ink); transition: border-color 380ms var(--ease-morph), background 380ms var(--ease-morph); }
+    .dl-row:hover { border-color: var(--border-strong); background: #eceef3; }
+    .dl-row:focus-visible, .dl-phone summary:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+    .dl-row strong { display: block; font-size: 14.5px; font-weight: 600; }
+    .dl-row small { font-size: 12.5px; color: var(--ink-2); }
+    .dl-row b { flex-shrink: 0; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border-strong); }
+    .dl-row.mine { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .dl-row.mine small { color: rgba(255, 255, 255, 0.72); }
+    .dl-row.mine b { background: #fff; color: var(--ink); border-color: #fff; }
+    .dl-phone { display: block; }
+    .dl-phone summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; cursor: pointer; list-style: none; }
+    .dl-phone summary::-webkit-details-marker { display: none; }
+    .dl-phone p { margin-top: 12px; font-size: 13.5px; line-height: 1.5; }
+
     /* ========================================================================
        CHEGANDO NA SHU — MINI APP DO SHUSTUDIO
        ======================================================================== */
@@ -2556,7 +2571,7 @@
         <p class="hero-sub" data-reveal-item>A Shu vive em um pequeno notch preto no topo da sua tela.</p>
 
         <div class="hero-cta" data-reveal-item>
-          <button class="btn-dark lg" id="openDownloadHero">⊞ Baixar para Windows</button>
+          <button class="btn-dark lg" id="openDownloadHero">⊞ Baixar a Shu</button>
           <a href="#what-it-does" class="btn-subtle lg">Veja o que ela faz</a>
         </div>
 
@@ -3398,9 +3413,9 @@
           <div class="coming-side" role="tablist" aria-label="Recursos que estão chegando">
             <div class="win-dots"><i></i><i></i><i></i></div>
             <div class="coming-brand"><span class="mini-pill"><span class="shu-eye"></span><span class="shu-eye"></span></span>ShuStudio</div>
-            <button class="cf-btn" role="tab" id="cft-chat" aria-controls="cfp-chat" aria-selected="true" data-cf="chat">Shu Chat<small>Em desenvolvimento</small></button>
+            <button class="cf-btn" role="tab" id="cft-chat" aria-controls="cfp-chat" aria-selected="true" data-cf="chat">Shu Chat<small>Disponível</small></button>
 <button class="cf-btn" role="tab" id="cft-pc" aria-controls="cfp-pc" aria-selected="false" data-cf="pc">Uso do computador<small>Experimental</small></button>
-<button class="cf-btn" role="tab" id="cft-drop" aria-controls="cfp-drop" aria-selected="false" data-cf="drop">ShuDrop e Shu Mobile<small>Em desenvolvimento</small></button>
+<button class="cf-btn" role="tab" id="cft-drop" aria-controls="cfp-drop" aria-selected="false" data-cf="drop">ShuDrop e Shu Mobile<small>Disponível</small></button>
 <button class="cf-btn" role="tab" id="cft-studio" aria-controls="cfp-studio" aria-selected="false" data-cf="studio">ShuStudio<small>Em desenvolvimento</small></button>
 <button class="cf-btn" role="tab" id="cft-reports" aria-controls="cfp-reports" aria-selected="false" data-cf="reports">Relatórios<small>Em breve</small></button>
 <button class="cf-btn" role="tab" id="cft-connect" aria-controls="cfp-connect" aria-selected="false" data-cf="connect">Integrações e MCP<small>Em breve</small></button>
@@ -3408,9 +3423,9 @@
 <button class="cf-btn" role="tab" id="cft-more" aria-controls="cfp-more" aria-selected="false" data-cf="more">Tela, reuniões e seleção<small>Em breve</small></button>
           </div>
           <div class="coming-main">
-            <div class="cf-pane active" role="tabpanel" id="cfp-chat" aria-labelledby="cft-chat"><span class="cf-status">Em desenvolvimento</span><h3>Uma conversa de verdade, no seu PC.</h3><p>Janela de chat dedicada com respostas em tempo real do modelo local, arquivos e prints anexados, histórico salvo no computador e modo de raciocínio que você liga e desliga.</p><div class="cf-mock"><div class="cf-bubble me">Resume esse PDF e cria 3 tarefas pra semana</div><div class="cf-bubble">Pronto. O contrato vence dia 12. Criei: revisar cláusula 4, enviar proposta, marcar reunião com a Ana.</div></div></div>
+            <div class="cf-pane active" role="tabpanel" id="cfp-chat" aria-labelledby="cft-chat"><span class="cf-status">Disponível</span><h3>Uma conversa de verdade, no seu PC.</h3><p>Janela de chat dedicada com respostas em tempo real do modelo local, arquivos e prints anexados, histórico salvo no computador e modo de raciocínio que você liga e desliga.</p><div class="cf-mock"><div class="cf-bubble me">Resume esse PDF e cria 3 tarefas pra semana</div><div class="cf-bubble">Pronto. O contrato vence dia 12. Criei: revisar cláusula 4, enviar proposta, marcar reunião com a Ana.</div></div></div>
 <div class="cf-pane" role="tabpanel" id="cfp-pc" aria-labelledby="cft-pc"><span class="cf-status">Experimental</span><h3>Ela mexe nos apps por você.</h3><p>Peça e a Shu clica, digita e navega no Windows usando a acessibilidade do sistema. Uma borda mostra quando ela está no controle, Esc para tudo na hora, e ela sempre pergunta antes de enviar, comprar ou apagar.</p><div class="cf-mock"><div class="cf-steps"><div><i class="done">✓</i>Abrir o Excel</div><div><i class="done">✓</i>Selecionar a planilha Vendas</div><div><i class="now">3</i>Criar gráfico de colunas</div><div><i>4</i>Salvar como PDF</div></div></div></div>
-<div class="cf-pane" role="tabpanel" id="cfp-drop" aria-labelledby="cft-drop"><span class="cf-status">Em desenvolvimento</span><h3>Do celular para o PC, sem nuvem.</h3><p>Mande arquivos e textos entre o celular e o computador pela sua rede Wi-Fi. O que você cola no celular cai direto no ShuDrop e na área de transferência. O app do celular também controla música, volume e a própria Shu.</p><div class="cf-mock"><div class="cf-row"><b>foto_recibo.jpg</b><span>Celular → PC · 2,1 MB</span></div><div class="cf-row"><b>"Endereço: Rua das Flores, 120"</b><span>Colado no PC</span></div><div class="cf-row"><b>relatorio_semana.pdf</b><span>PC → Celular</span></div></div></div>
+<div class="cf-pane" role="tabpanel" id="cfp-drop" aria-labelledby="cft-drop"><span class="cf-status">Disponível</span><h3>Do celular para o PC, sem nuvem.</h3><p>Mande arquivos e textos entre o celular e o computador pela sua rede Wi-Fi. O que você cola no celular cai direto no ShuDrop e na área de transferência. O app do celular também controla música, volume e a própria Shu.</p><div class="cf-mock"><div class="cf-row"><b>foto_recibo.jpg</b><span>Celular → PC · 2,1 MB</span></div><div class="cf-row"><b>"Endereço: Rua das Flores, 120"</b><span>Colado no PC</span></div><div class="cf-row"><b>relatorio_semana.pdf</b><span>PC → Celular</span></div></div></div>
 <div class="cf-pane" role="tabpanel" id="cfp-studio" aria-labelledby="cft-studio"><span class="cf-status">Em desenvolvimento</span><h3>O painel de controle da Shu.</h3><p>Dashboard com o seu dia e a saúde do PC, temas (preto AMOLED, grafite e claro), modelos, atalhos, integrações, memória e privacidade num só lugar.</p><div class="cf-mock"><div class="cf-kpis"><div class="cf-kpi"><strong>4</strong><span>compromissos hoje</span></div><div class="cf-kpi"><strong>38%</strong><span>uso de RAM</span></div><div class="cf-kpi"><strong>Qwen3 4B</strong><span>modelo ativo</span></div></div></div></div>
 <div class="cf-pane" role="tabpanel" id="cfp-reports" aria-labelledby="cft-reports"><span class="cf-status soon">Em breve</span><h3>Peça um relatório de qualquer coisa.</h3><p>"Relatório da minha semana", "resumo desta pasta", "saúde do PC". A Shu junta seus dados locais e as integrações conectadas e entrega em Markdown, PDF ou HTML.</p><div class="cf-mock"><div class="cf-row"><b>Minha semana · 23 a 29 nov</b><span>PDF · 2 páginas</span></div><div class="cf-row"><b>Saúde do Galaxy Book</b><span>HTML</span></div></div></div>
 <div class="cf-pane" role="tabpanel" id="cfp-connect" aria-labelledby="cft-connect"><span class="cf-status soon">Em breve</span><h3>Conecte a Shu a tudo que você usa.</h3><p>Google Agenda, Tarefas e Drive, Notion, pastas e cofres do Obsidian. E qualquer servidor MCP vira uma ferramenta da Shu. Tudo opcional: o núcleo continua 100% offline.</p><div class="cf-mock"><div class="cf-row"><b>Google Agenda</b><span>Conectado</span></div><div class="cf-row"><b>Obsidian · Notas</b><span>Pasta local</span></div><div class="cf-row"><b>Servidor MCP · GitHub</b><span>Perguntar antes</span></div></div></div>
@@ -3528,11 +3543,21 @@
         </div>
         <button class="icon-circle-btn" aria-label="Fechar" onclick="closeModals()">✕</button>
       </div>
-      <p style="font-size:14px;color:var(--ink-2);margin-bottom:20px;">Escolha a versão para o seu sistema operacional. Instalação rápida e 100% local.</p>
-      <div style="display:flex;flex-direction:column;gap:10px;">
-        <button class="btn-dark lg" style="width:100%;" onclick="startDownload('Windows (x64 · .exe)')">⊞ Baixar para Windows 10/11 (.exe)</button>
-        <button class="btn-subtle lg" style="width:100%;" onclick="startDownload('macOS Apple Silicon (Beta · .dmg)')"> Baixar para Mac (Apple Silicon Beta · .dmg)</button>
+      <p style="font-size:14px;color:var(--ink-2);margin-bottom:20px;">Versão beta <strong id="dlVersion">1.2</strong>. Escolha o seu aparelho.</p>
+      <div class="dl-list">
+        <a class="dl-row" data-device="windows" href="https://github.com/zackdartdev/heyshu/releases/latest/download/HeyShu-Setup.exe" download>
+          <span><strong>Windows 10 e 11</strong><small>64 bits, instalador .exe<span data-size="HeyShu-Setup.exe"></span></small></span><b>Baixar</b>
+        </a>
+        <a class="dl-row" data-device="mac" href="https://github.com/zackdartdev/heyshu/releases/latest/download/HeyShu-mac-arm64.dmg" download>
+          <span><strong>Mac com Apple Silicon</strong><small>Experimental, .dmg<span data-size="HeyShu-mac-arm64.dmg"></span></small></span><b>Baixar</b>
+        </a>
+        <details class="dl-row dl-phone" data-device="phone">
+          <summary><span><strong>Celular Android ou iPhone</strong><small>Não precisa instalar nada</small></span><b>Como usar</b></summary>
+          <p>Instale a Shu no computador, abra <strong>ShuStudio → ShuDrop e celular</strong> e aponte a câmera do celular para o QR code. Os dois precisam estar no mesmo Wi-Fi.</p>
+        </details>
       </div>
+      <p style="font-size:12.5px;color:var(--ink-2);margin-top:14px;">O app ainda não tem assinatura digital, então o sistema pergunta antes de abrir. No Windows: “Mais informações” e “Executar assim mesmo”. No Mac: Ajustes → Privacidade e Segurança → “Abrir Mesmo Assim”.</p>
+      <p style="font-size:12.5px;margin-top:8px;text-align:center;"><a href="https://github.com/zackdartdev/heyshu/releases" target="_blank" rel="noopener" style="color:var(--accent-blue);font-weight:600;">Todas as versões e conferência SHA-256</a></p>
       <p style="font-size:12px;color:var(--ink-3);margin-top:14px;text-align:center;">Gratuito para sempre · Sem conta obrigatória</p>
     </div>
   </div>
@@ -4264,11 +4289,13 @@
       showToast('Obrigado! Você avaliou a Shu Island com ' + selectedStars + ' estrelas ★');
     }
 
-    function startDownload(platform) {
-      closeModals();
-      window.open('https://github.com/zackdartdev/heyshu/releases/latest', '_blank', 'noopener');
-      showToast('Iniciando download da Shu Island 1.2 para ' + platform + '...');
-    }
+    // Destaca o aparelho de quem está visitando
+    (function highlightDevice() {
+      const ua = navigator.userAgent;
+      const device = /Android|iPhone|iPad/i.test(ua) ? 'phone' : /Macintosh/i.test(ua) ? 'mac' : 'windows';
+      document.querySelector('.dl-row[data-device="' + device + '"]').classList.add('mine');
+      document.querySelectorAll('a.dl-row').forEach((a) => a.addEventListener('click', () => showToast('Download iniciado.')));
+    })();
 
     let toastTimer = null;
     function showToast(msg) {
@@ -4303,16 +4330,27 @@
         };
         requestAnimationFrame(step);
       };
+      // Versão e tamanho reais dos arquivos na janela de download
+      const showRelease = (rel) => {
+        if (!rel) return;
+        document.getElementById('dlVersion').textContent = rel.tag_name.replace(/^v/, '').replace('-beta.', ' beta ');
+        (rel.assets || []).forEach((x) => {
+          const slot = document.querySelector('[data-size="' + x.name + '"]');
+          if (slot) slot.textContent = ', ' + Math.round(x.size / 1048576) + ' MB';
+        });
+      };
       let cached = null;
       try { cached = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
       if (cached && typeof cached.total === 'number') show(cached.total); else show(BASE);
-      if (cached && Date.now() - cached.at < 10 * 60 * 1000) return;
+      if (cached && cached.rel) showRelease(cached.rel);
+      if (cached && cached.rel && Date.now() - cached.at < 10 * 60 * 1000) return;
       fetch(API, { headers: { Accept: 'application/vnd.github+json' } })
         .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
         .then((releases) => {
-          const sum = releases.reduce((acc, rel) => acc + (rel.assets || []).reduce((a, x) => a + (x.download_count || 0), 0), 0);
+          const sum = releases.reduce((acc, rel) => acc + (rel.assets || []).filter((x) => /\.(exe|dmg)$/.test(x.name)).reduce((a, x) => a + (x.download_count || 0), 0), 0);
           const total = BASE + sum;
-          try { localStorage.setItem(KEY, JSON.stringify({ total, at: Date.now() })); } catch {}
+          showRelease(releases[0]);
+          try { localStorage.setItem(KEY, JSON.stringify({ total, at: Date.now(), rel: releases[0] && { tag_name: releases[0].tag_name, assets: releases[0].assets.map(({ name, size }) => ({ name, size })) } })); } catch {}
           show(total);
         })
         .catch(() => {});
