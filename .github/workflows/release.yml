@@ -17,7 +17,7 @@ jobs:
           - os: windows-latest
             target: --win nsis
             file: HeyShu-Setup.exe
-          - os: macos-14
+          - os: macos-latest
             target: --mac dmg
             file: HeyShu-mac-arm64.dmg
     runs-on: ${{ matrix.os }}

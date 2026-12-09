@@ -1,6 +1,6 @@
 {
   "name": "heyshu",
-  "version": "1.2.0-beta.1",
+  "version": "1.2.0-beta.2",
   "description": "Shu Island: a free, offline-first voice assistant that lives in a notch at the top of your screen.",
   "main": "electron/main.cjs",
   "author": "zackdartdev",
