@@ -140,6 +140,7 @@ function createVoiceService({ worker, mic, paste, ask, notify, speak, settings, 
   }
 
   function setWake(on) {
+    if (settings().micAllowed === false) cancelDictation(); // permission withdrawn: close it now
     wakeOn = !!on && !!worker.ready().wake && settings().micAllowed !== false;
     syncMic();
     return wakeOn;

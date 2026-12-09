@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { app, safeStorage } = require('electron');
-const { sealSecrets, openSecrets, hasPlainSecret } = require('./secrets.cjs');
+const { redactRaw, sealSecrets, openSecrets, hasPlainSecret } = require('./secrets.cjs');
 
 /** v1.0 shipped laptop-specific defaults and Alt+Space (clashes with Windows' window menu). */
 // Same text as the "Elegante" preset in src/studio/personalities.ts (tests/personality.test.ts checks it).
@@ -206,7 +206,10 @@ class StoreService {
       if (fs.existsSync(this.dataPath)) {
         const raw = fs.readFileSync(this.dataPath, 'utf-8');
         const parsed = JSON.parse(raw);
-        this.data = this.deepMerge(structuredClone(DEFAULT_DATA), openSecrets(parsed, safeStorage));
+        let locked = false;
+        this.data = this.deepMerge(structuredClone(DEFAULT_DATA), openSecrets(parsed, safeStorage, () => { locked = true; }));
+        // Keys this session cannot open (macOS Keychain refused, other PC) are kept aside, still encrypted
+        if (locked) this.keepCopy('locked');
         const migrated = migrateV10(this.data);
         if (migrated || hasPlainSecret(parsed)) this.save();
       } else {
@@ -215,7 +218,7 @@ class StoreService {
       }
     } catch (err) {
       console.error('[Store] Failed to load store, resetting defaults:', err);
-      this.keepCorruptCopy();
+      this.keepCopy('corrupt');
       this.data = structuredClone(DEFAULT_DATA);
       this.save();
     }
@@ -223,9 +226,10 @@ class StoreService {
   }
 
   /** An unreadable store is set aside, never overwritten: it may hold memories worth recovering. */
-  keepCorruptCopy() {
+  keepCopy(reason) {
     try {
-      fs.copyFileSync(this.dataPath, `${this.dataPath}.corrupt-${Date.now()}`);
+      const raw = fs.readFileSync(this.dataPath, 'utf-8');
+      fs.writeFileSync(`${this.dataPath}.${reason}-${Date.now()}`, redactRaw(raw), 'utf-8');
     } catch (err) {
       console.error('[Store] Could not keep a copy of the unreadable store:', err);
     }
@@ -233,7 +237,14 @@ class StoreService {
 
   /** "Delete everything": from here on, nothing is written to disk again. */
   close() {
+    this.closedPath = this.dataPath;
     this.dataPath = null;
+  }
+
+  /** Deleting failed midway: keep working, and put the data in memory back on disk. */
+  reopen() {
+    this.dataPath = this.closedPath || this.dataPath;
+    this.save();
   }
 
   deepMerge(target, source) {
@@ -258,7 +269,14 @@ class StoreService {
       // Write aside and rename, so a crash mid-write never leaves half a file
       const tmp = `${this.dataPath}.tmp`;
       fs.writeFileSync(tmp, JSON.stringify(sealSecrets(this.data, safeStorage), null, 2), 'utf-8');
-      fs.renameSync(tmp, this.dataPath);
+      try {
+        fs.renameSync(tmp, this.dataPath);
+      } catch (err) {
+        // An antivirus may hold the file for a moment on Windows: write over it instead
+        console.error('[Store] Rename failed, writing in place:', err.message);
+        fs.copyFileSync(tmp, this.dataPath);
+        fs.rmSync(tmp, { force: true });
+      }
     } catch (err) {
       console.error('[Store] Failed to save:', err);
     }

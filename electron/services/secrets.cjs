@@ -19,17 +19,19 @@ function mapSecrets(data, fn) {
 
 const canEncrypt = (crypt) => !!crypt?.isEncryptionAvailable?.();
 
+/** Without the system's encryption, secrets live in memory only: they are never written in plain text. */
 function sealSecrets(data, crypt) {
-  if (!canEncrypt(crypt)) return data;
+  if (!canEncrypt(crypt)) return mapSecrets(data, () => '');
   return mapSecrets(data, (v) => PREFIX + crypt.encryptString(v).toString('base64'));
 }
 
-function openSecrets(data, crypt) {
+function openSecrets(data, crypt, onLocked = () => {}) {
   return mapSecrets(data, (v) => {
     if (!v.startsWith(PREFIX)) return v; // written by an older version
     try {
       return crypt.decryptString(Buffer.from(v.slice(PREFIX.length), 'base64'));
     } catch {
+      onLocked();
       return ''; // copied from another computer or user account: ask for it again
     }
   });
@@ -45,4 +47,9 @@ function hasPlainSecret(data) {
   return plain;
 }
 
-module.exports = { sealSecrets, openSecrets, hasPlainSecret, mapSecrets };
+/** Blanks plain-text secrets in a file too broken to parse. */
+function redactRaw(raw) {
+  return raw.replace(/("(?:apiKey|token)"\s*:\s*")(?!enc:v1:)[^"\r\n]+/g, '$1');
+}
+
+module.exports = { redactRaw, sealSecrets, openSecrets, hasPlainSecret, mapSecrets };

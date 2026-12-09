@@ -35,7 +35,7 @@ export function DashboardSection({ store, connectedPhones, update, go }: Props) 
   const chats = store.chats ?? [];
   const recent = chats.filter((c) => c.messages.length > 0).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 3);
   const model = catalog?.models.find((m) => m.id === catalog.activeModel)?.label;
-  const complete = (id: string) => update('tasks', store.tasks.map((t) => (t.id === id ? { ...t, done: true } : t)));
+  const complete = (id: string) => update('tasks', store.tasks.map((t) => (t.id === id ? { ...t, done: true, completedAt: new Date().toISOString() } : t)));
 
   return (
     <div className="cf-pane">

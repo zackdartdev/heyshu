@@ -56,6 +56,7 @@ export interface TaskItem {
   id: string;
   title: string;
   done: boolean;
+  completedAt?: string;
   priority: 'low' | 'medium' | 'high';
   source: 'local' | 'notion' | 'mobile';
   due?: string;

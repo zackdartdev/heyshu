@@ -42,7 +42,7 @@ export function PrivacySection({ micAllowed, onMic }: { micAllowed: boolean; onM
         <div className="cf-row">
           <div>
             <b>Exportar meus dados</b>
-            <div className="sub">Conversas, tarefas, memórias e ajustes em um arquivo JSON. Chaves e senhas ficam de fora.</div>
+            <div className="sub">Conversas, tarefas, memórias e ajustes em um arquivo JSON. Chaves e área de transferência ficam de fora.</div>
           </div>
           <button type="button" className="cf-subtle" disabled={busy} onClick={exportData}>Exportar</button>
         </div>

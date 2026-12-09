@@ -38,6 +38,11 @@ describe('secrets at rest', () => {
     expect(openSecrets(sealed, safeStorage)).toEqual(live);
   });
 
+  it('never writes plain text when the system cannot encrypt', () => {
+    const sealed = sealSecrets(sample(), { isEncryptionAvailable: () => false });
+    expect(JSON.stringify(sealed)).not.toMatch(/ntn_secret|gsk_secret/);
+  });
+
   it('reads old plaintext, and drops a secret this computer cannot decrypt', () => {
     expect(openSecrets(sample(), safeStorage).notion.token).toBe('ntn_secret');
     const broken = { ...safeStorage, decryptString: () => { throw new Error('other PC'); } };
@@ -85,16 +90,36 @@ describe('store file', () => {
     store.close();
     store.save();
     expect(fs.existsSync(file())).toBe(false);
+    store.reopen();
+    expect(fs.existsSync(file())).toBe(true);
+  });
+
+  it('strips plain secrets from the copy of a corrupt file', () => {
+    fs.writeFileSync(file(), '{ "notion": { "token": "ntn_old" }, broken');
+    store.init();
+    const copy = fs.readdirSync(userData).find((f) => f.includes('.corrupt-'));
+    expect(fs.readFileSync(path.join(userData, copy!), 'utf8')).not.toContain('ntn_old');
+  });
+
+  it('keeps encrypted keys aside when this session cannot open them', () => {
+    fs.writeFileSync(file(), JSON.stringify({ notion: { token: 'enc:v1:AAAA' } }));
+    const original = safeStorage.decryptString;
+    safeStorage.decryptString = () => { throw new Error('keychain refused'); };
+    store.init();
+    store.save();
+    safeStorage.decryptString = original;
+    const copy = fs.readdirSync(userData).find((f) => f.includes('.locked-'));
+    expect(fs.readFileSync(path.join(userData, copy!), 'utf8')).toContain('enc:v1:AAAA');
   });
 });
 
 describe('export and delete', () => {
   it('exports everything the user made, without keys or paired-phone hashes', () => {
-    const out = buildExport(sample(), new Date('2026-12-09T10:00:00Z'));
+    const out = buildExport({ ...sample(), clipboardHistory: [{ text: 'senha123' }] }, new Date('2026-12-09T10:00:00Z'));
     const text = JSON.stringify(out);
     expect(text).toContain('Comprar pão');
     expect(text).toContain('Celular');
-    expect(text).not.toMatch(/ntn_secret|gsk_secret|abc123/);
+    expect(text).not.toMatch(/ntn_secret|gsk_secret|abc123|senha123/);
     expect(out.exportedAt).toBe('2026-12-09T10:00:00.000Z');
   });
 

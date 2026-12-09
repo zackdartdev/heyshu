@@ -35,6 +35,17 @@ describe('report facts', () => {
   });
 });
 
+describe('report size', () => {
+  it('caps long lists and counts only tasks finished in the period', () => {
+    const open = Array.from({ length: 40 }, (_, i) => ({ title: `t${i}`, done: false }));
+    const tasks = [...open, { title: 'de ontem', done: true, completedAt: '2026-12-08T10:00:00Z' }, { title: 'de hoje', done: true, completedAt: NOW.toISOString() }];
+    const facts = collectFacts('today', { data: { tasks }, now: NOW });
+    expect(facts).toContain('e mais 15');
+    expect(facts).toContain('de hoje');
+    expect(facts).not.toContain('de ontem');
+  });
+});
+
 describe('reports', () => {
   it('writes with the model, appends the facts, lists and deletes', async () => {
     const { reports, write } = setup();

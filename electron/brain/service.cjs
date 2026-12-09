@@ -221,6 +221,7 @@ function createBrainService({ store, engine, modelsDir, broadcast, bridge, hooks
   async function write({ system, prompt }) {
     const model = activeModel();
     if (!model) return null;
+    if (engine.status().busy) return { text: '', aborted: true }; // never cut off a reply being written
     const r = await engine.chat({
       requestId: `w_${crypto.randomBytes(6).toString('hex')}`, modelPath: modelPath(model), contextSize: model.contextSize,
       think: false, tools: false, systemPrompt: system, messages: [{ role: 'user', text: prompt }],

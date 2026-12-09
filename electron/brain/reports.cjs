@@ -14,14 +14,19 @@ const reportId = (type, d) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-${type}`;
 
 const bullets = (items) => items.map((x) => `- ${x}`).join('\n');
-const section = (title, items) => (items.length ? `### ${title}\n${bullets(items)}` : '');
+const MAX_ITEMS = 25; // keeps the facts inside the model's context
+const section = (title, items) => {
+  if (!items.length) return '';
+  const extra = items.length > MAX_ITEMS ? [`e mais ${items.length - MAX_ITEMS}`] : [];
+  return `### ${title}\n${bullets([...items.slice(0, MAX_ITEMS), ...extra])}`;
+};
 
 function activityFacts(data, since) {
   const recent = (x) => new Date(x.updatedAt || x.createdAt || x.timestamp || x.date || 0) >= since;
   const tasks = data.tasks || [];
   return [
     section('Tarefas abertas', tasks.filter((t) => !t.done).map((t) => t.title)),
-    section('Tarefas concluídas', tasks.filter((t) => t.done).map((t) => t.title)),
+    section('Tarefas concluídas', tasks.filter((t) => t.done && new Date(t.completedAt || 0) >= since).map((t) => t.title)),
     section('Agenda de hoje', (data.schedule || []).map((s) => `${s.time} ${s.title}${s.done ? ' (feito)' : ''}`)),
     section('Hábitos', (data.habits || []).map((h) => `${h.title}: ${h.doneToday ? 'feito hoje' : 'ainda não'}`)),
     section('Conversas com a Shu', (data.chats || []).filter((c) => c.messages?.length && recent(c)).map((c) => c.title)),
@@ -91,7 +96,7 @@ function createReports({ dir, store, getStats, write, now = () => new Date() }) 
     let written = false;
     if (facts) {
       const r = await write({ system: SYSTEM, prompt: `Relatório: ${TYPES[type]}.\n\nDados:\n${facts}` });
-      if (r?.aborted) return { ok: false, error: 'O relatório parou porque a Shu começou outra conversa. Tente de novo.' };
+      if (r?.aborted) return { ok: false, error: 'O relatório parou porque a Shu está respondendo em outra conversa. Tente de novo daqui a pouco.' };
       text = r?.text || '';
       written = !!text;
     }

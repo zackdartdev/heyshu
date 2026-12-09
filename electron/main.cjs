@@ -49,6 +49,8 @@ let lastClipboardText = '';
 let islandExpanded = false;
 
 const isDev = process.env.SHU_DEV === '1';
+// Same value as src/studio/consent.ts: raise both to ask everyone again
+const CONSENT_VERSION = '1.2';
 const isMac = process.platform === 'darwin';
 const DEV_URL = 'http://localhost:5177';
 
@@ -400,6 +402,13 @@ function setIslandMode(mode) {
   createTray();
 }
 
+/** Chromium opens the microphone by default: only with the user's consent, and never the camera. */
+function guardMicrophone() {
+  const allowed = (permission, types = []) => permission !== 'media' || (!!store.getAll().consent?.mic && !types.includes('video'));
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, done, details) => done(allowed(permission, details?.mediaTypes)));
+  session.defaultSession.setPermissionCheckHandler((_wc, permission, _origin, details) => allowed(permission, [details?.mediaType]));
+}
+
 /** ShuStudio → Relatórios. */
 function registerReportsIpc() {
   reports = createReports({
@@ -438,7 +447,9 @@ function registerReportsIpc() {
 
 /** Prints a page in a hidden window that can run no scripts. */
 async function htmlToPdf(html) {
-  const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false } });
+  const offline = session.fromPartition('report-pdf');
+  offline.webRequest.onBeforeRequest((d, done) => done({ cancel: !d.url.startsWith('data:') }));
+  const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false, session: offline } });
   try {
     await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
     return await win.webContents.printToPDF({ pageSize: 'A4', printBackground: true });
@@ -471,7 +482,7 @@ function registerPrivacyIpc() {
       type: 'warning',
       title: 'Apagar tudo',
       message: 'Apagar todos os seus dados da Shu?',
-      detail: 'Conversas, memórias, tarefas, ajustes e celulares pareados serão apagados. Não dá para desfazer. Os arquivos em Downloads/ShuDrop ficam.',
+      detail: 'Conversas, memórias, tarefas, ajustes e celulares pareados serão apagados. Não dá para desfazer. Ficam só os arquivos em Downloads/ShuDrop e os prints em Imagens/ShuCaptures.',
       buttons: ['Cancelar', 'Apagar meus dados', 'Apagar dados e modelos baixados'],
       defaultId: 0,
       cancelId: 0,
@@ -489,6 +500,7 @@ function registerPrivacyIpc() {
       await session.defaultSession.clearStorageData();
     } catch (err) {
       console.error('[privacy] delete failed:', err);
+      store.reopen();
       return { ok: false };
     }
     app.relaunch();
@@ -1026,6 +1038,7 @@ app.whenReady().then(async () => {
   registerIpc();
   registerPrivacyIpc();
   registerReportsIpc();
+  guardMicrophone();
   startBrain();
   startVoice();
   // ShuDrop first, so the island's first QR already has the LAN address
@@ -1064,7 +1077,7 @@ app.whenReady().then(async () => {
       }
       if (type === 'toggle_task') {
         const data = store.getAll();
-        data.tasks = data.tasks.map((t) => (t.id === payload.id ? { ...t, done: !t.done } : t));
+        data.tasks = data.tasks.map((t) => (t.id === payload.id ? { ...t, done: !t.done, completedAt: t.done ? undefined : new Date().toISOString() } : t));
         store.save();
         broadcastDesktop('store-updated', data);
         return { ok: true };
@@ -1081,7 +1094,7 @@ app.whenReady().then(async () => {
   createTray();
   registerGlobalShortcuts();
   startBackgroundPollers();
-  if (!store.getAll().consent?.acceptedAt) createStudioWindow('home'); // welcome screen
+  if (store.getAll().consent?.version !== CONSENT_VERSION) createStudioWindow('home'); // welcome screen
   startRevealWatcher();
   if (isMac) startMacHitTesting();
 });

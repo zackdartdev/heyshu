@@ -34,14 +34,12 @@ import { MemoryGraph } from './MemoryGraph';
 import { DashboardSection } from '../studio/DashboardSection';
 import { ModelsSection } from '../studio/ModelsSection';
 import { ReportsSection } from '../studio/ReportsSection';
+import { CONSENT_VERSION } from '../studio/consent';
 import { Onboarding } from '../studio/Onboarding';
 import { PERSONALITIES, personalityId } from '../studio/personalities';
 import { PrivacySection } from '../studio/PrivacySection';
 import { REACTION_GROUPS } from '../reactions/catalog';
 import type { VoiceStatus } from '../types';
-
-/** Raise it when the terms change enough to ask again. */
-const CONSENT_VERSION = '1.2';
 
 type StudioSection = 'home' | 'customize' | 'voice' | 'brain' | 'notion' | 'functions' | 'mobile' | 'visual' | 'privacy' | 'models' | 'reports' | 'memory' | 'routines';
 
@@ -122,7 +120,7 @@ export const ShuStudio: React.FC = () => {
     await window.shuAPI?.updateSection(sec, patch);
   };
 
-  if (!store.consent?.acceptedAt) {
+  if (store.consent?.version !== CONSENT_VERSION) {
     return (
       <Onboarding
         version={CONSENT_VERSION}
