@@ -24,6 +24,9 @@ const mobileServer = require('./services/mobileServer.cjs');
 const { createEngine } = require('./brain/engine.cjs');
 const { createBrainService } = require('./brain/service.cjs');
 const { ramGBFromBytes } = require('./brain/catalog.cjs');
+const { createIntegrations } = require('./integrations/service.cjs');
+const { createMcpHub } = require('./integrations/mcp.cjs');
+const { createGoogle } = require('./integrations/google.cjs');
 const { createReports } = require('./brain/reports.cjs');
 const { buildExport, wipeTargets } = require('./services/dataControl.cjs');
 const { nextReveal } = require('./services/revealZone.cjs');
@@ -42,6 +45,7 @@ let llmEngine = null;
 let voice = null;
 let voiceWorker = null;
 let reports = null;
+let integrations = null;
 let voiceDownload = null; // AbortController of the running voice model download
 let tray = null;
 let isQuitting = false;
@@ -163,7 +167,11 @@ function getRendererUrl(routeHash) {
   return `file://${indexPath.replace(/\\/g, '/')}#${routeHash}`;
 }
 
-function broadcastDesktop(channel, payload) {
+/** Windows never receive the integrations' tokens: ShuStudio asks for their status instead. */
+const forWindows = ({ integrations: _private, ...data }) => data;
+
+function broadcastDesktop(channel, data) {
+  const payload = channel === 'store-updated' && data ? forWindows(data) : data;
   if (islandWindow && !islandWindow.isDestroyed()) {
     islandWindow.webContents.send(channel, payload);
   }
@@ -324,12 +332,51 @@ function createChatWindow() {
   });
 }
 
+/** A yes or no the model cannot answer for the user. No answer in a minute means no. */
+async function confirmAction({ message, detail }) {
+  const { response } = await dialog.showMessageBox({
+    type: 'question', title: 'Shu', message, detail, buttons: ['Não', 'Permitir'], defaultId: 0, cancelId: 0, noLink: true,
+    signal: AbortSignal.timeout(60000),
+  });
+  return response === 1;
+}
+
+/** The Google client of this build, written by CI from repository secrets. Missing in local builds. */
+function googleClient() {
+  try {
+    const { id, secret } = require('./integrations/google-client.json');
+    return id ? { id, secret } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Folders, MCP servers and Google (ShuStudio → Integrações). */
+function startIntegrations() {
+  const saved = () => store.getAll().integrations;
+  integrations = createIntegrations({
+    store,
+    broadcast: broadcastDesktop,
+    confirm: confirmAction,
+    pickFolder: async () => (await dialog.showOpenDialog(studioWindow, { properties: ['openDirectory'] })).filePaths[0],
+    hub: createMcpHub({ servers: () => saved().mcp, onChange: () => integrations.changed() }),
+    google: createGoogle({
+      client: googleClient(),
+      get: () => saved().google,
+      set: (google) => { saved().google = google; store.save(); },
+      openExternal: (url) => shell.openExternal(url),
+    }),
+  });
+  integrations.registerIpc(ipcMain);
+  integrations.start();
+}
+
 function startBrain() {
   const totalRamGB = ramGBFromBytes(require('os').totalmem());
   llmEngine = createEngine({
     spawnWorker: () => utilityProcess.fork(path.join(__dirname, 'brain', 'llmWorker.mjs'), [], { serviceName: 'HeyShu LLM' }),
     totalRamGB,
-    runTool: (name, args) => brain.runTool(name, args),
+    runTool: (name, args, ctx) => brain.runTool(name, args, ctx),
   });
   brain = createBrainService({
     store,
@@ -340,6 +387,7 @@ function startBrain() {
     hooks: getAiHooks(),
     userApps: aiBrain.userApps,
     totalRamGB,
+    integrations,
     fastPath: (text) => aiBrain.tryLocalCommand(text, store, getAiHooks()),
   });
   brain.registerIpc(ipcMain);
@@ -495,6 +543,7 @@ function registerPrivacyIpc() {
       store.close(); // nothing may rewrite the file while we delete it
       llmEngine?.unload();
       voiceWorker?.kill();
+      await integrations?.stop();
       await new Promise((r) => setTimeout(r, 800)); // the workers release the model files
       for (const name of targets) fs.rmSync(path.join(dir, name), { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
       await session.defaultSession.clearStorageData();
@@ -843,8 +892,9 @@ function registerIpc() {
   });
 
   // Store
-  ipcMain.handle('store:get', () => store.getAll());
+  ipcMain.handle('store:get', () => forWindows(store.getAll()));
   ipcMain.handle('store:update', (_e, { section, patch }) => {
+    if (section === 'integrations') return null; // its own channels ask the user first
     const updated = store.updateSection(section, patch);
     broadcastDesktop('store-updated', store.getAll());
     if (section === 'shu' && patch && 'islandMode' in patch) createTray();
@@ -1039,6 +1089,7 @@ app.whenReady().then(async () => {
   registerPrivacyIpc();
   registerReportsIpc();
   guardMicrophone();
+  startIntegrations();
   startBrain();
   startVoice();
   // ShuDrop first, so the island's first QR already has the LAN address
@@ -1104,6 +1155,7 @@ app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   llmEngine?.unload();
   voiceWorker?.kill();
+  integrations?.stop();
 });
 
 app.on('window-all-closed', () => {

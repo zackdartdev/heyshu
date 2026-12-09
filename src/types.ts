@@ -306,6 +306,24 @@ export interface ChatStreamEvent {
   model?: string;
 }
 
+export interface McpServerStatus {
+  id: string;
+  name: string;
+  transport: 'stdio' | 'http';
+  target: string;
+  enabled: boolean;
+  hasToken: boolean;
+  state: 'off' | 'connecting' | 'on' | 'error';
+  error: string | null;
+  tools: { name: string; description: string; enabled: boolean; ask: boolean }[];
+}
+
+export interface IntegrationsStatus {
+  folders: { id: string; path: string }[];
+  mcp: McpServerStatus[];
+  google: { available: boolean; connected: boolean };
+}
+
 export type ReportType = 'today' | 'week' | 'pc';
 
 export interface ReportSummary {
@@ -375,6 +393,8 @@ declare global {
       voiceDownload: (ids: string[]) => Promise<{ ok: boolean; error?: string }>;
       voiceCancelDownload: () => Promise<{ ok: boolean }>;
       voiceApplySettings: () => Promise<{ ok: boolean; wake: boolean }>;
+      integrationsStatus: () => Promise<IntegrationsStatus>;
+      integrationsAction: (action: string, arg?: unknown) => Promise<{ ok: boolean; cancelled?: boolean; error?: string }>;
       reportsList: () => Promise<ReportSummary[]>;
       reportsRead: (id: string) => Promise<{ id: string; markdown: string } | null>;
       reportsCreate: (type: ReportType) => Promise<{ ok: boolean; id?: string; written?: boolean; error?: string }>;

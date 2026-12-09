@@ -46,7 +46,8 @@ function createEngine({ spawnWorker, totalRamGB, runTool, idleMs = 5 * 60 * 1000
         return p?.onThought?.(msg.text);
       case 'tool': {
         if (!p) return;
-        Promise.resolve(runTool(msg.name, msg.args))
+        Promise.resolve()
+          .then(() => runTool(msg.name, msg.args, { requestId: msg.requestId }))
           .catch((e) => ({ ok: false, error: String(e?.message || e) }))
           .then((result) => {
             p.onTool?.({ name: msg.name, args: msg.args, result });
@@ -105,7 +106,7 @@ function createEngine({ spawnWorker, totalRamGB, runTool, idleMs = 5 * 60 * 1000
     if (pending.has(requestId) && worker) worker.postMessage({ type: 'abort', requestId });
   }
 
-  async function chat({ requestId, modelPath, contextSize, messages, systemPrompt, think, onToken, onThought, onTool, tools = true }) {
+  async function chat({ requestId, modelPath, contextSize, messages, systemPrompt, think, onToken, onThought, onTool, tools = true, extraTools = {} }) {
     clearIdle();
     if (current && current !== requestId) {
       const prev = current;
@@ -123,7 +124,7 @@ function createEngine({ spawnWorker, totalRamGB, runTool, idleMs = 5 * 60 * 1000
     current = requestId;
     return new Promise((resolve, reject) => {
       pending.set(requestId, { resolve, reject, onToken, onThought, onTool });
-      worker.postMessage({ type: 'chat', requestId, messages, systemPrompt, think: !!think, tools });
+      worker.postMessage({ type: 'chat', requestId, messages, systemPrompt, think: !!think, tools, extraTools });
     });
   }
 

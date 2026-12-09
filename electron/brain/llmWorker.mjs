@@ -33,12 +33,12 @@ function toSchema(params) {
   return { type: 'object', properties };
 }
 
-function buildFunctions(requestId) {
+function buildFunctions(requestId, extraTools = {}) {
   const fns = {};
-  for (const [name, spec] of Object.entries(TOOL_SPECS)) {
+  for (const [name, spec] of Object.entries({ ...extraTools, ...TOOL_SPECS })) {
     fns[name] = defineChatSessionFunction({
       description: spec.description,
-      params: toSchema(spec.params),
+      params: spec.schema || toSchema(spec.params),
       handler: (args) => new Promise((resolve) => {
         const callId = `k${++callSeq}`;
         toolWaiters.set(callId, resolve);
@@ -76,7 +76,7 @@ async function load({ path, contextSize }) {
   }
 }
 
-async function chat({ requestId, messages, systemPrompt, think, tools }) {
+async function chat({ requestId, messages, systemPrompt, think, tools, extraTools }) {
   if (abortedEarly.delete(requestId)) return send({ type: 'done', requestId, text: '', aborted: true });
   if (!context) return send({ type: 'error', requestId, message: 'Nenhum modelo carregado.' });
   const ctrl = new AbortController();
@@ -97,7 +97,7 @@ async function chat({ requestId, messages, systemPrompt, think, tools }) {
     session.setChatHistory(history);
     const last = messages[messages.length - 1]?.text || '';
     const text = await session.prompt(last, {
-      functions: tools === false ? undefined : buildFunctions(requestId),
+      functions: tools === false ? undefined : buildFunctions(requestId, extraTools),
       signal: ctrl.signal,
       stopOnAbortSignal: true,
       temperature: think ? 0.6 : 0.7,

@@ -19,6 +19,13 @@ contextBridge.exposeInMainWorld('shuAPI', {
   askShu: (text) => ipcRenderer.invoke('ai:ask', text),
   testAi: (provider, prompt) => ipcRenderer.invoke('ai:test', { provider, prompt }),
 
+  // Integrations
+  integrationsStatus: () => ipcRenderer.invoke('integrations:status'),
+  integrationsAction: (action, arg) => {
+    const allowed = ['folder-add', 'folder-remove', 'mcp-add', 'mcp-remove', 'mcp-toggle', 'mcp-tool', 'google-connect', 'google-disconnect'];
+    return allowed.includes(action) ? ipcRenderer.invoke(`integrations:${action}`, arg) : Promise.resolve({ ok: false });
+  },
+
   // Reports
   reportsList: () => ipcRenderer.invoke('reports:list'),
   reportsRead: (id) => ipcRenderer.invoke('reports:read', id),
@@ -104,6 +111,7 @@ contextBridge.exposeInMainWorld('shuAPI', {
   on: (channel, callback) => {
     const allowed = [
       'store-updated',
+      'integrations-updated',
       'chat-updated',
       'diagnostic-progress',
       'island-notify',
