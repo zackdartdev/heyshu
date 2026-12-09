@@ -19,6 +19,10 @@ contextBridge.exposeInMainWorld('shuAPI', {
   askShu: (text) => ipcRenderer.invoke('ai:ask', text),
   testAi: (provider, prompt) => ipcRenderer.invoke('ai:test', { provider, prompt }),
 
+  // Privacy
+  privacyExport: () => ipcRenderer.invoke('privacy:export'),
+  privacyDeleteAll: () => ipcRenderer.invoke('privacy:delete-all'),
+
   // Voice (local Whisper / Piper)
   sendPcm: (samples) => ipcRenderer.send('voice:pcm', samples),
   voiceMicError: (message) => ipcRenderer.send('voice:mic-error', message),

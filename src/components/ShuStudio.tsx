@@ -31,10 +31,11 @@ import {
 } from '../types';
 import { formatBytes } from './IslandPanels';
 import { PERSONALITIES, personalityId } from '../studio/personalities';
+import { PrivacySection } from '../studio/PrivacySection';
 import { REACTION_GROUPS } from '../reactions/catalog';
 import type { VoiceStatus } from '../types';
 
-type StudioSection = 'home' | 'customize' | 'voice' | 'brain' | 'notion' | 'functions' | 'mobile' | 'visual';
+type StudioSection = 'home' | 'customize' | 'voice' | 'brain' | 'notion' | 'functions' | 'mobile' | 'visual' | 'privacy';
 
 /** The site's seven eye colours (site/index.html, #make-it-yours). */
 const EYE_COLORS = [
@@ -165,6 +166,7 @@ export const ShuStudio: React.FC = () => {
     { id: 'functions', label: 'Funções e comandos', hint: store.customFunctions.length ? String(store.customFunctions.length) : undefined },
     { id: 'mobile', label: 'ShuDrop e celular', hint: (mobileInfo?.connectedClients || 0) > 0 ? 'Online' : undefined },
     { id: 'visual', label: 'Sistema e janela' },
+    { id: 'privacy', label: 'Privacidade' },
   ];
 
   return (
@@ -456,6 +458,8 @@ export const ShuStudio: React.FC = () => {
               </div>
             );
           })()}
+
+          {section === 'privacy' && <PrivacySection />}
 
           {section === 'brain' && (
             <div className="max-w-4xl mx-auto space-y-5">

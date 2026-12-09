@@ -363,6 +363,8 @@ declare global {
       voiceDownload: (ids: string[]) => Promise<{ ok: boolean; error?: string }>;
       voiceCancelDownload: () => Promise<{ ok: boolean }>;
       voiceApplySettings: () => Promise<{ ok: boolean; wake: boolean }>;
+      privacyExport: () => Promise<{ ok: boolean; cancelled?: boolean; path?: string }>;
+      privacyDeleteAll: () => Promise<{ ok: boolean; cancelled?: boolean }>;
       openChat: () => void;
       reactOnIsland: (name: string) => void;
       chatWindow: (action: 'close' | 'minimize' | 'maximize') => void;

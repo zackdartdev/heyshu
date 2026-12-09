@@ -1,7 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { app } = require('electron');
+const { app, safeStorage } = require('electron');
+const { sealSecrets, openSecrets, hasPlainSecret } = require('./secrets.cjs');
 
 /** v1.0 shipped laptop-specific defaults and Alt+Space (clashes with Windows' window menu). */
 // Same text as the "Elegante" preset in src/studio/personalities.ts (tests/personality.test.ts checks it).
@@ -286,18 +287,34 @@ class StoreService {
       if (fs.existsSync(this.dataPath)) {
         const raw = fs.readFileSync(this.dataPath, 'utf-8');
         const parsed = JSON.parse(raw);
-        this.data = this.deepMerge(structuredClone(DEFAULT_DATA), parsed);
-        if (migrateV10(this.data)) this.save();
+        this.data = this.deepMerge(structuredClone(DEFAULT_DATA), openSecrets(parsed, safeStorage));
+        const migrated = migrateV10(this.data);
+        if (migrated || hasPlainSecret(parsed)) this.save();
       } else {
         this.data = structuredClone(DEFAULT_DATA);
         this.save();
       }
     } catch (err) {
       console.error('[Store] Failed to load store, resetting defaults:', err);
+      this.keepCorruptCopy();
       this.data = structuredClone(DEFAULT_DATA);
       this.save();
     }
     return this.data;
+  }
+
+  /** An unreadable store is set aside, never overwritten: it may hold memories worth recovering. */
+  keepCorruptCopy() {
+    try {
+      fs.copyFileSync(this.dataPath, `${this.dataPath}.corrupt-${Date.now()}`);
+    } catch (err) {
+      console.error('[Store] Could not keep a copy of the unreadable store:', err);
+    }
+  }
+
+  /** "Delete everything": from here on, nothing is written to disk again. */
+  close() {
+    this.dataPath = null;
   }
 
   deepMerge(target, source) {
@@ -319,7 +336,10 @@ class StoreService {
   save() {
     if (!this.dataPath) return;
     try {
-      fs.writeFileSync(this.dataPath, JSON.stringify(this.data, null, 2), 'utf-8');
+      // Write aside and rename, so a crash mid-write never leaves half a file
+      const tmp = `${this.dataPath}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(sealSecrets(this.data, safeStorage), null, 2), 'utf-8');
+      fs.renameSync(tmp, this.dataPath);
     } catch (err) {
       console.error('[Store] Failed to save:', err);
     }

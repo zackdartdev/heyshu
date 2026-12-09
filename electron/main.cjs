@@ -13,6 +13,7 @@ const {
   shell,
   dialog,
   utilityProcess,
+  session,
 } = require('electron');
 
 const store = require('./services/store.cjs');
@@ -23,6 +24,7 @@ const mobileServer = require('./services/mobileServer.cjs');
 const { createEngine } = require('./brain/engine.cjs');
 const { createBrainService } = require('./brain/service.cjs');
 const { ramGBFromBytes } = require('./brain/catalog.cjs');
+const { buildExport, wipeTargets } = require('./services/dataControl.cjs');
 const { nextReveal } = require('./services/revealZone.cjs');
 const { createVoiceService } = require('./voice/service.cjs');
 const { createVoiceWorkerClient } = require('./voice/workerClient.cjs');
@@ -394,6 +396,56 @@ function setIslandMode(mode) {
   store.updateSection('shu', { islandMode: mode });
   broadcastDesktop('store-updated', store.getAll());
   createTray();
+}
+
+/** ShuStudio → Privacidade (PRIVACY.md section 7). */
+function registerPrivacyIpc() {
+  ipcMain.handle('privacy:export', async () => {
+    const day = new Date().toISOString().slice(0, 10);
+    const { canceled, filePath } = await dialog.showSaveDialog(studioWindow, {
+      title: 'Exportar meus dados',
+      defaultPath: path.join(app.getPath('documents'), `shu-meus-dados-${day}.json`),
+      filters: [{ name: 'JSON', extensions: ['json'] }],
+    });
+    if (canceled || !filePath) return { ok: false, cancelled: true };
+    try {
+      fs.writeFileSync(filePath, JSON.stringify(buildExport(store.getAll()), null, 2), 'utf-8');
+      return { ok: true, path: filePath };
+    } catch (err) {
+      console.error('[privacy] export failed:', err);
+      return { ok: false };
+    }
+  });
+
+  ipcMain.handle('privacy:delete-all', async () => {
+    const { response } = await dialog.showMessageBox(studioWindow, {
+      type: 'warning',
+      title: 'Apagar tudo',
+      message: 'Apagar todos os seus dados da Shu?',
+      detail: 'Conversas, memórias, tarefas, ajustes e celulares pareados serão apagados. Não dá para desfazer. Os arquivos em Downloads/ShuDrop ficam.',
+      buttons: ['Cancelar', 'Apagar meus dados', 'Apagar dados e modelos baixados'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    });
+    if (response === 0) return { ok: false, cancelled: true };
+    const dir = app.getPath('userData');
+    try {
+      const targets = wipeTargets(fs.readdirSync(dir), { includeModels: response === 2 });
+      store.close(); // nothing may rewrite the file while we delete it
+      llmEngine?.unload();
+      voiceWorker?.kill();
+      await new Promise((r) => setTimeout(r, 800)); // the workers release the model files
+      for (const name of targets) fs.rmSync(path.join(dir, name), { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+      await session.defaultSession.clearStorageData();
+    } catch (err) {
+      console.error('[privacy] delete failed:', err);
+      return { ok: false };
+    }
+    app.relaunch();
+    app.exit(0);
+    return { ok: true };
+  });
 }
 
 /** Voice: Right Ctrl dictation, double tap / Alt+V commands, wake word, spoken replies. */
@@ -923,6 +975,7 @@ if (gotTheLock) {
 app.whenReady().then(async () => {
   store.init();
   registerIpc();
+  registerPrivacyIpc();
   startBrain();
   startVoice();
   // ShuDrop first, so the island's first QR already has the LAN address
