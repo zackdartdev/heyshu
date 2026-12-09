@@ -217,6 +217,18 @@ function createBrainService({ store, engine, modelsDir, broadcast, bridge, hooks
     }
   }
 
+  /** Plain writing (reports): no tools, no personality. Null when no model is installed. */
+  async function write({ system, prompt }) {
+    const model = activeModel();
+    if (!model) return null;
+    if (engine.status().busy) return { text: '', aborted: true }; // never cut off a reply being written
+    const r = await engine.chat({
+      requestId: `w_${crypto.randomBytes(6).toString('hex')}`, modelPath: modelPath(model), contextSize: model.contextSize,
+      think: false, tools: false, systemPrompt: system, messages: [{ role: 'user', text: prompt }],
+    });
+    return { text: splitMood(r.text).text, aborted: r.aborted };
+  }
+
   /** Island / phone question: one-shot answer grounded in the recent island history. */
   async function ask(text, history = []) {
     const model = activeModel();
@@ -260,7 +272,7 @@ function createBrainService({ store, engine, modelsDir, broadcast, bridge, hooks
     ipcMain.handle('chat:abort', (_e, requestId) => { engine.abort(String(requestId)); return { ok: true }; });
   }
 
-  return { catalog, startDownload, cancelDownload, deleteModel, setActive, sendChat, ask, activeModel, registerIpc, runTool: (name, args) => runTool(name, args, toolCtx()) };
+  return { catalog, startDownload, cancelDownload, deleteModel, setActive, sendChat, ask, write, activeModel, registerIpc, runTool: (name, args) => runTool(name, args, toolCtx()) };
 }
 
 module.exports = { createBrainService, splitMood, withAttachments, claimsAction };

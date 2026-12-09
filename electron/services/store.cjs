@@ -1,7 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { app } = require('electron');
+const { app, safeStorage } = require('electron');
+const { redactRaw, sealSecrets, openSecrets, hasPlainSecret } = require('./secrets.cjs');
 
 /** v1.0 shipped laptop-specific defaults and Alt+Space (clashes with Windows' window menu). */
 // Same text as the "Elegante" preset in src/studio/personalities.ts (tests/personality.test.ts checks it).
@@ -107,80 +108,10 @@ const DEFAULT_DATA = {
     lastSync: null,
     cachedPages: [],
   },
-  tasks: [
-    {
-      id: 't1',
-      title: 'Conectar API do Notion na Shu Island',
-      done: false,
-      priority: 'high',
-      source: 'local',
-      due: 'Hoje',
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: 't2',
-      title: 'Parear celular via QR Code para transferir arquivos',
-      done: false,
-      priority: 'medium',
-      source: 'local',
-      due: 'Hoje',
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: 't3',
-      title: 'Configurar chave Gemini ou Groq no Cérebro da Shu',
-      done: false,
-      priority: 'medium',
-      source: 'local',
-      due: 'Hoje',
-      createdAt: new Date().toISOString(),
-    },
-  ],
-  schedule: [
-    {
-      id: 's1',
-      title: 'Bloco de Foco Profundo',
-      time: '09:00',
-      endTime: '11:00',
-      category: 'trabalho',
-      color: '#38BDF8',
-      done: false,
-      notes: 'Revisão de metas e prioridades no Notion',
-    },
-    {
-      id: 's2',
-      title: 'Alinhamento & Revisão do Cronograma',
-      time: '14:00',
-      endTime: '15:00',
-      category: 'reuniao',
-      color: '#A78BFA',
-      done: false,
-      notes: 'Checar entregas da semana',
-    },
-    {
-      id: 's3',
-      title: 'Pausa + Organização de Arquivos',
-      time: '17:30',
-      endTime: '18:00',
-      category: 'pessoal',
-      color: '#34D399',
-      done: false,
-      notes: 'Sincronizar notas e arquivos do celular',
-    },
-  ],
-  reminders: [
-    {
-      id: 'r1',
-      title: 'Beber água e descansar os olhos',
-      time: 'A cada 1h',
-      active: true,
-    },
-  ],
-  habits: [
-    { id: 'h1', title: 'Revisar cronograma do dia', doneToday: false, streak: 3 },
-    { id: 'h2', title: 'Organizar inbox do Notion', doneToday: false, streak: 5 },
-    { id: 'h3', title: '1h de foco sem distrações', doneToday: false, streak: 2 },
-  ],
+  tasks: [],
+  schedule: [],
+  reminders: [],
+  habits: [],
   routines: [
     {
       id: 'rt1',
@@ -227,20 +158,7 @@ const DEFAULT_DATA = {
       target: 'https://www.youtube.com',
     },
   ],
-  memories: [
-    {
-      id: 'm_root',
-      text: 'Meu PC',
-      category: 'setup',
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: 'm_3',
-      text: 'A assistente principal se chama Shu e roda na Dynamic Island',
-      category: 'shu',
-      createdAt: new Date().toISOString(),
-    },
-  ],
+  memories: [],
   chatHistory: [
     {
       id: 'c1',
@@ -255,6 +173,8 @@ const DEFAULT_DATA = {
     think: false,
   },
   chats: [],
+  // Asked in the welcome screen; the microphone stays closed until `mic` is true (LGPD art. 7, I)
+  consent: { version: null, acceptedAt: null, mic: false },
   clipboardHistory: [],
   transfers: [],
   mobile: {
@@ -286,18 +206,45 @@ class StoreService {
       if (fs.existsSync(this.dataPath)) {
         const raw = fs.readFileSync(this.dataPath, 'utf-8');
         const parsed = JSON.parse(raw);
-        this.data = this.deepMerge(structuredClone(DEFAULT_DATA), parsed);
-        if (migrateV10(this.data)) this.save();
+        let locked = false;
+        this.data = this.deepMerge(structuredClone(DEFAULT_DATA), openSecrets(parsed, safeStorage, () => { locked = true; }));
+        // Keys this session cannot open (macOS Keychain refused, other PC) are kept aside, still encrypted
+        if (locked) this.keepCopy('locked');
+        const migrated = migrateV10(this.data);
+        if (migrated || hasPlainSecret(parsed)) this.save();
       } else {
         this.data = structuredClone(DEFAULT_DATA);
         this.save();
       }
     } catch (err) {
       console.error('[Store] Failed to load store, resetting defaults:', err);
+      this.keepCopy('corrupt');
       this.data = structuredClone(DEFAULT_DATA);
       this.save();
     }
     return this.data;
+  }
+
+  /** An unreadable store is set aside, never overwritten: it may hold memories worth recovering. */
+  keepCopy(reason) {
+    try {
+      const raw = fs.readFileSync(this.dataPath, 'utf-8');
+      fs.writeFileSync(`${this.dataPath}.${reason}-${Date.now()}`, redactRaw(raw), 'utf-8');
+    } catch (err) {
+      console.error('[Store] Could not keep a copy of the unreadable store:', err);
+    }
+  }
+
+  /** "Delete everything": from here on, nothing is written to disk again. */
+  close() {
+    this.closedPath = this.dataPath;
+    this.dataPath = null;
+  }
+
+  /** Deleting failed midway: keep working, and put the data in memory back on disk. */
+  reopen() {
+    this.dataPath = this.closedPath || this.dataPath;
+    this.save();
   }
 
   deepMerge(target, source) {
@@ -319,7 +266,17 @@ class StoreService {
   save() {
     if (!this.dataPath) return;
     try {
-      fs.writeFileSync(this.dataPath, JSON.stringify(this.data, null, 2), 'utf-8');
+      // Write aside and rename, so a crash mid-write never leaves half a file
+      const tmp = `${this.dataPath}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(sealSecrets(this.data, safeStorage), null, 2), 'utf-8');
+      try {
+        fs.renameSync(tmp, this.dataPath);
+      } catch (err) {
+        // An antivirus may hold the file for a moment on Windows: write over it instead
+        console.error('[Store] Rename failed, writing in place:', err.message);
+        fs.copyFileSync(tmp, this.dataPath);
+        fs.rmSync(tmp, { force: true });
+      }
     } catch (err) {
       console.error('[Store] Failed to save:', err);
     }

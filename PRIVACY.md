@@ -1,6 +1,6 @@
 # Privacy Policy · Política de Privacidade
 
-Last updated · Última atualização: 2026-11-29 · Applies to Shu Island v1.2
+Last updated · Última atualização: 2026-12-09 · Applies to Shu Island v1.2
 
 [English](#english) · [Português (Brasil)](#português-brasil)
 
@@ -33,6 +33,8 @@ The core features work offline. Shu connects to the internet only to:
 - **Optional integrations you turn on** (for example Google Calendar, Google Tasks, Google Drive,
   Notion, MCP servers). Data flows directly between your device and that service, under that
   service's own privacy policy. We never receive it.
+- **Cloud AI, if you add your own key** (Groq, Gemini, OpenAI or Claude): your question and the recent
+  conversation go to that provider. Without a key, everything is answered on your computer.
 - **Check releases** on GitHub, only if you open the download page or enable update checks.
 
 ShuDrop works over your local network only and requires pairing each phone with a QR code.
@@ -49,12 +51,15 @@ Policy, including the Limited Use requirements.
 ### 6. Legal bases (LGPD, Brazil)
 Because processing happens on your own device, under your control, we do not act as a data
 controller of that data. Where Brazilian law (Lei 13.709/2018) applies, processing relies on your
-**consent** (art. 7, I), asked separately for the microphone, wake word, model download,
-computer use and each integration, and can be withdrawn at any time.
+**consent** (art. 7, I): the microphone and the model download are asked on first launch; the wake
+word, computer use and each integration start off and only work after you turn them on. You can
+withdraw it at any time.
 
 ### 7. Your rights and controls
 You can, at any time and without contacting us: export all your data (ShuStudio → Privacy →
-Export), delete all data (ShuStudio → Privacy → Delete everything), disconnect integrations,
+Export; keys and clipboard history are left out for safety), delete all data (ShuStudio → Privacy →
+Delete everything; files you received in `Downloads/ShuDrop` and screenshots in `Pictures/ShuCaptures`
+are yours and stay), disconnect integrations,
 unpair phones, turn off the microphone and wake word, or uninstall the app. LGPD rights (art. 18)
 can also be raised through the contact above.
 
@@ -94,6 +99,8 @@ Os recursos principais funcionam offline. A Shu só se conecta à internet para:
 - **Integrações opcionais que você ativar** (por exemplo Google Agenda, Google Tarefas, Google Drive,
   Notion, servidores MCP). Os dados trafegam direto entre o seu dispositivo e o serviço, sob a
   política de privacidade dele. Nós nunca recebemos esses dados.
+- **IA na nuvem, se você cadastrar a sua chave** (Groq, Gemini, OpenAI ou Claude): a sua pergunta e a
+  conversa recente vão para esse provedor. Sem chave, tudo é respondido no seu computador.
 - **Verificar versões** no GitHub, apenas se você abrir a página de download ou ativar a busca por
   atualizações.
 
@@ -111,12 +118,15 @@ API Services User Data Policy, incluindo os requisitos de Uso Limitado.
 ### 6. Bases legais (LGPD)
 Como o tratamento acontece no seu próprio dispositivo, sob o seu controle, nós não atuamos como
 controladores desses dados. Quando a Lei 13.709/2018 se aplicar, o tratamento se baseia no seu
-**consentimento** (art. 7º, I), pedido separadamente para o microfone, a palavra de ativação, o
-download de modelos, o uso do computador e cada integração, e pode ser revogado a qualquer momento.
+**consentimento** (art. 7º, I): o microfone e o download do modelo são pedidos na primeira abertura; a
+palavra de ativação, o uso do computador e cada integração começam desligados e só funcionam depois
+que você liga. Você pode revogar a qualquer momento.
 
 ### 7. Seus direitos e controles
 A qualquer momento, sem precisar falar conosco, você pode: exportar todos os seus dados
-(ShuStudio → Privacidade → Exportar), apagar tudo (ShuStudio → Privacidade → Apagar tudo),
+(ShuStudio → Privacidade → Exportar; chaves e área de transferência ficam de fora, por segurança), apagar tudo
+(ShuStudio → Privacidade → Apagar tudo; os arquivos em `Downloads/ShuDrop` e os prints em
+`Imagens/ShuCaptures` são seus e ficam),
 desconectar integrações, despareiar celulares, desligar o microfone e a palavra de ativação ou
 desinstalar o app. Os direitos do art. 18 da LGPD também podem ser exercidos pelo contato acima.
 

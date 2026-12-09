@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { createVoiceService, COMMAND_TIMEOUT_MS } = require('../electron/voice/service.cjs');
 
-function setup({ asr = true, wake = true, transcript = 'é então vírgula tudo certo ponto final', reply = { text: 'Abri o Spotify.', mood: 'happy' } } = {}) {
+function setup({ asr = true, wake = true, transcript = 'é então vírgula tudo certo ponto final', reply = { text: 'Abri o Spotify.', mood: 'happy' }, micAllowed = true } = {}) {
   const events: any[] = [];
   let micOn = false;
   const mic = { start: vi.fn(() => { micOn = true; }), stop: vi.fn(() => { micOn = false; }) };
@@ -20,7 +20,7 @@ function setup({ asr = true, wake = true, transcript = 'é então vírgula tudo 
   const ask = vi.fn(async () => reply);
   const speak = vi.fn();
   const timers = { setTimeout: vi.fn((fn: any, ms: number) => ({ fn, ms })), clearTimeout: vi.fn() };
-  const svc = createVoiceService({ worker, mic, paste, ask, speak, notify: (e: any) => events.push(e), settings: () => ({ language: 'pt-BR', speakReplies: true }), timers });
+  const svc = createVoiceService({ worker, mic, paste, ask, speak, notify: (e: any) => events.push(e), settings: () => ({ language: 'pt-BR', speakReplies: true, micAllowed }), timers });
   const second = new Float32Array(16000).fill(0.1);
   return { svc, events, mic, worker, paste, ask, speak, timers, second, micOn: () => micOn };
 }
@@ -112,6 +112,15 @@ describe('voice service', () => {
     svc.onWake('Eixo.');
     expect(svc.state()).toBe('listening');
     expect(events.some((e) => e.state === 'woke')).toBe(true);
+  });
+
+  it('without consent the microphone never opens', () => {
+    const { svc, events, mic } = setup({ micAllowed: false });
+    expect(svc.startDictation()).toBe(false);
+    expect(svc.command()).toBe(false);
+    expect(svc.setWake(true)).toBe(false);
+    expect(mic.start).not.toHaveBeenCalled();
+    expect(events[0]).toMatchObject({ error: 'no-consent' });
   });
 
   it('without models it explains instead of opening the mic', () => {

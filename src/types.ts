@@ -56,6 +56,7 @@ export interface TaskItem {
   id: string;
   title: string;
   done: boolean;
+  completedAt?: string;
   priority: 'low' | 'medium' | 'high';
   source: 'local' | 'notion' | 'mobile';
   due?: string;
@@ -166,6 +167,8 @@ export interface StoreData {
   habits: HabitItem[];
   routines: RoutineItem[];
   customFunctions: CustomFunctionItem[];
+  chats?: { id: string; title: string; updatedAt: string; messages: unknown[] }[];
+  consent?: { version: string | null; acceptedAt: string | null; mic: boolean };
   memories: MemoryItem[];
   chatHistory: ChatMessage[];
   clipboardHistory: ClipboardItem[];
@@ -303,6 +306,15 @@ export interface ChatStreamEvent {
   model?: string;
 }
 
+export type ReportType = 'today' | 'week' | 'pc';
+
+export interface ReportSummary {
+  id: string;
+  type: ReportType;
+  title: string;
+  createdAt: string;
+}
+
 export interface VoiceStatus {
   ramGB: number;
   asr: string;
@@ -363,6 +375,13 @@ declare global {
       voiceDownload: (ids: string[]) => Promise<{ ok: boolean; error?: string }>;
       voiceCancelDownload: () => Promise<{ ok: boolean }>;
       voiceApplySettings: () => Promise<{ ok: boolean; wake: boolean }>;
+      reportsList: () => Promise<ReportSummary[]>;
+      reportsRead: (id: string) => Promise<{ id: string; markdown: string } | null>;
+      reportsCreate: (type: ReportType) => Promise<{ ok: boolean; id?: string; written?: boolean; error?: string }>;
+      reportsRemove: (id: string) => Promise<{ ok: boolean }>;
+      reportsExport: (payload: { id: string; html: string }) => Promise<{ ok: boolean; cancelled?: boolean; path?: string; error?: string }>;
+      privacyExport: () => Promise<{ ok: boolean; cancelled?: boolean; path?: string }>;
+      privacyDeleteAll: () => Promise<{ ok: boolean; cancelled?: boolean }>;
       openChat: () => void;
       reactOnIsland: (name: string) => void;
       chatWindow: (action: 'close' | 'minimize' | 'maximize') => void;

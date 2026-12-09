@@ -92,7 +92,7 @@ export const NotionSchedulePanel: React.FC<{
   };
 
   const toggleTask = async (id: string) => {
-    const updated = store.tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t));
+    const updated = store.tasks.map((t) => (t.id === id ? { ...t, done: !t.done, completedAt: t.done ? undefined : new Date().toISOString() } : t));
     await onUpdateSection('tasks', updated);
   };
 

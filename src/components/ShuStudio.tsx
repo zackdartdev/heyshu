@@ -29,12 +29,19 @@ import {
   ShuVisorStyle,
   StoreData,
 } from '../types';
-import { formatBytes } from './IslandPanels';
+import { formatBytes, RoutinesPanel } from './IslandPanels';
+import { MemoryGraph } from './MemoryGraph';
+import { DashboardSection } from '../studio/DashboardSection';
+import { ModelsSection } from '../studio/ModelsSection';
+import { ReportsSection } from '../studio/ReportsSection';
+import { CONSENT_VERSION } from '../studio/consent';
+import { Onboarding } from '../studio/Onboarding';
 import { PERSONALITIES, personalityId } from '../studio/personalities';
+import { PrivacySection } from '../studio/PrivacySection';
 import { REACTION_GROUPS } from '../reactions/catalog';
 import type { VoiceStatus } from '../types';
 
-type StudioSection = 'home' | 'customize' | 'voice' | 'brain' | 'notion' | 'functions' | 'mobile' | 'visual';
+type StudioSection = 'home' | 'customize' | 'voice' | 'brain' | 'notion' | 'functions' | 'mobile' | 'visual' | 'privacy' | 'models' | 'reports' | 'memory' | 'routines';
 
 /** The site's seven eye colours (site/index.html, #make-it-yours). */
 const EYE_COLORS = [
@@ -113,6 +120,18 @@ export const ShuStudio: React.FC = () => {
     await window.shuAPI?.updateSection(sec, patch);
   };
 
+  if (store.consent?.version !== CONSENT_VERSION) {
+    return (
+      <Onboarding
+        version={CONSENT_VERSION}
+        onDone={async (consent) => {
+          await update('consent', consent);
+          await window.shuAPI?.voiceApplySettings();
+        }}
+      />
+    );
+  }
+
   const handleTestAi = async () => {
     if (!window.shuAPI) return;
     setTestingAi(true);
@@ -158,13 +177,18 @@ export const ShuStudio: React.FC = () => {
 
   const NAV: Array<{ id: StudioSection; label: string; hint?: string }> = [
     { id: 'home', label: 'Painel' },
+    { id: 'reports', label: 'Relatórios' },
+    { id: 'models', label: 'Modelos' },
+    { id: 'memory', label: 'Memória', hint: store.memories.length ? String(store.memories.length) : undefined },
+    { id: 'routines', label: 'Rotinas' },
     { id: 'customize', label: 'Aparência', hint: store.shu.theme === 'light' ? 'Claro' : store.shu.theme === 'graphite' ? 'Grafite' : 'AMOLED' },
     { id: 'voice', label: 'Voz e ditado', hint: voiceStatus?.ready.asr ? 'Pronta' : undefined },
-    { id: 'brain', label: 'Cérebro (IA)', hint: 'Local' },
+    { id: 'brain', label: 'IA na nuvem (opcional)' },
     { id: 'notion', label: 'Notion e agenda', hint: store.notion.connected ? 'Conectado' : undefined },
     { id: 'functions', label: 'Funções e comandos', hint: store.customFunctions.length ? String(store.customFunctions.length) : undefined },
     { id: 'mobile', label: 'ShuDrop e celular', hint: (mobileInfo?.connectedClients || 0) > 0 ? 'Online' : undefined },
     { id: 'visual', label: 'Sistema e janela' },
+    { id: 'privacy', label: 'Privacidade' },
   ];
 
   return (
@@ -188,19 +212,6 @@ export const ShuStudio: React.FC = () => {
             <span className="cf-btn-title">Shu Chat</span>
             <small>Abrir</small>
           </button>
-          <div className="cf-mock" style={{ marginTop: 8, padding: 12, gap: 6 }}>
-            <b style={{ fontSize: 12.5 }}>Atalhos</b>
-            {[
-              ['Mostrar ou esconder', store.shu.hotkeyToggle || 'Ctrl+Alt+Space'],
-              ['Falar com a Shu', store.shu.hotkeyVoice || 'Alt+V'],
-              ['Enviar arquivo', 'Alt+D'],
-            ].map(([k, v]) => (
-              <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 11.5 }}>
-                <span className="sub" style={{ color: 'var(--text-faint)' }}>{k}</span>
-                <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{v}</span>
-              </div>
-            ))}
-          </div>
         </div>
       </aside>
 
@@ -217,44 +228,33 @@ export const ShuStudio: React.FC = () => {
         <div className="cf-column studio-column">
           {/* ==================== SECTION: HOME ==================== */}
           {section === 'home' && (
+            <DashboardSection store={store} connectedPhones={mobileInfo?.connectedClients || 0} update={update} go={setSection} />
+          )}
+          {section === 'models' && <ModelsSection />}
+          {section === 'reports' && <ReportsSection />}
+          {section === 'memory' && (
             <div className="cf-pane">
-              <span className="cf-status">{store.shu.name} está ativa</span>
-              <h3>Olá, {store.profile.userName}.</h3>
-              <p className="lead">O painel de controle da Shu: o seu dia, a saúde do PC e cada ajuste num só lugar. Tudo fica neste computador.</p>
-              <div className="cf-mock">
-                <div className="cf-kpis">
-                  <div className="cf-kpi"><strong>{store.tasks.filter((t) => !t.done).length}</strong><span>tarefas abertas</span></div>
-                  <div className="cf-kpi"><strong>{store.memories.length}</strong><span>memórias guardadas</span></div>
-                  <div className="cf-kpi"><strong>{mobileInfo?.connectedClients || 0}</strong><span>celulares conectados</span></div>
-                </div>
-              </div>
-              <div className="cf-mock">
-                {NAV.filter((n) => n.id !== 'home').map((n) => (
-                  <button key={n.id} type="button" className="cf-row" onClick={() => setSection(n.id)}>
-                    <b>{n.label}</b>
-                    <span className="sub">{n.hint || 'Abrir'}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="cf-mock">
-                <div className="cf-row" style={{ background: 'transparent', padding: '4px 4px' }}>
-                  <div>
-                    <b>Como a Shu deve te chamar?</b>
-                    <div className="sub">Usado nas saudações, na memória e nas respostas.</div>
-                  </div>
-                  <input
-                    aria-label="Seu nome"
-                    value={store.profile.userName}
-                    onChange={(e) => update('profile', { userName: e.target.value })}
-                    className="studio-input"
-                    style={{ width: 220 }}
-                  />
-                </div>
+              <h3>Memória</h3>
+              <p className="lead">O que a Shu lembra sobre você. Ela usa isso nas conversas, e só neste PC.</p>
+              <div className="cf-mock" style={{ height: 470 }}>
+                <MemoryGraph
+                  memories={store.memories}
+                  userName={store.profile.userName}
+                  accentColor={store.shu.eyeColor || '#FFFFFF'}
+                  onAddMemory={(text, category) => update('memories', [...store.memories, { id: `m_${Date.now()}`, text, category, createdAt: new Date().toISOString() }])}
+                  onDeleteMemory={(id) => update('memories', store.memories.filter((m) => m.id !== id))}
+                />
               </div>
             </div>
           )}
+          {section === 'routines' && (
+            <div className="cf-pane">
+              <h3>Rotinas</h3>
+              <p className="lead">Várias ações em um toque só.</p>
+              <div className="cf-mock"><RoutinesPanel store={store} /></div>
+            </div>
+          )}
 
-          {/* ==================== SECTION: PERSONALIZAR SHU ==================== */}
           {section === 'customize' && (
             <div className="cf-pane">
               <span className="cf-status">Deixe com a sua cara</span>
@@ -457,13 +457,15 @@ export const ShuStudio: React.FC = () => {
             );
           })()}
 
+          {section === 'privacy' && <PrivacySection micAllowed={!!store.consent?.mic} onMic={async (mic) => { await update('consent', { mic }); await window.shuAPI?.voiceApplySettings(); }} />}
+
           {section === 'brain' && (
             <div className="max-w-4xl mx-auto space-y-5">
               <div className="cf-mock">
-                <button type="button" className="cf-row" onClick={() => window.shuAPI?.openChat()}>
+                <button type="button" className="cf-row" onClick={() => setSection('models')}>
                   <div>
                     <b>Modelos locais Qwen3</b>
-                    <div className="sub">O cérebro principal da Shu, offline. Baixe e troque de modelo no Shu Chat.</div>
+                    <div className="sub">O cérebro principal da Shu, offline. Baixe e troque de modelo em Modelos.</div>
                   </div>
                   <span className="cf-status">Recomendado</span>
                 </button>

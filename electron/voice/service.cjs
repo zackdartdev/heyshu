@@ -32,8 +32,15 @@ function createVoiceService({ worker, mic, paste, ask, notify, speak, settings, 
     return out;
   }
 
+  /** The user decides about the microphone in the welcome screen (PRIVACY.md section 6). */
+  function micRefused() {
+    if (settings().micAllowed !== false) return false;
+    notify({ state: 'idle', error: 'no-consent' });
+    return true;
+  }
+
   function startDictation() {
-    if (state !== 'idle') return false;
+    if (state !== 'idle' || micRefused()) return false;
     if (!worker.ready().asr) { notify({ state: 'idle', error: 'no-model' }); return false; }
     chunks = [];
     set('dictating');
@@ -82,7 +89,7 @@ function createVoiceService({ worker, mic, paste, ask, notify, speak, settings, 
   }
 
   function command() {
-    if (state !== 'idle') return false;
+    if (state !== 'idle' || micRefused()) return false;
     if (!worker.ready().asr) { notify({ state: 'idle', error: 'no-model' }); return false; }
     set('listening');
     worker.listenStart();
@@ -133,7 +140,8 @@ function createVoiceService({ worker, mic, paste, ask, notify, speak, settings, 
   }
 
   function setWake(on) {
-    wakeOn = !!on && !!worker.ready().wake;
+    if (settings().micAllowed === false) cancelDictation(); // permission withdrawn: close it now
+    wakeOn = !!on && !!worker.ready().wake && settings().micAllowed !== false;
     syncMic();
     return wakeOn;
   }

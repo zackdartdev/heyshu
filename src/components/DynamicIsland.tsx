@@ -295,6 +295,7 @@ export const DynamicIsland: React.FC = () => {
         if (ev.error) {
           const ERR: Record<string, [string, string?]> = {
             'no-model': ['Baixe a voz da Shu', 'ShuStudio → Voz e ditado'],
+            'no-consent': ['O microfone está desligado', 'Ligue em ShuStudio → Privacidade'],
             mic: ['Não consegui usar o microfone', 'Verifique a permissão do microfone no Windows'],
             empty: ['Não ouvi nada'],
             paste: ['Ditado copiado', 'Cole com Ctrl+V'],

@@ -13,6 +13,7 @@ const {
   shell,
   dialog,
   utilityProcess,
+  session,
 } = require('electron');
 
 const store = require('./services/store.cjs');
@@ -23,6 +24,8 @@ const mobileServer = require('./services/mobileServer.cjs');
 const { createEngine } = require('./brain/engine.cjs');
 const { createBrainService } = require('./brain/service.cjs');
 const { ramGBFromBytes } = require('./brain/catalog.cjs');
+const { createReports } = require('./brain/reports.cjs');
+const { buildExport, wipeTargets } = require('./services/dataControl.cjs');
 const { nextReveal } = require('./services/revealZone.cjs');
 const { createVoiceService } = require('./voice/service.cjs');
 const { createVoiceWorkerClient } = require('./voice/workerClient.cjs');
@@ -38,6 +41,7 @@ let brain = null;
 let llmEngine = null;
 let voice = null;
 let voiceWorker = null;
+let reports = null;
 let voiceDownload = null; // AbortController of the running voice model download
 let tray = null;
 let isQuitting = false;
@@ -45,6 +49,8 @@ let lastClipboardText = '';
 let islandExpanded = false;
 
 const isDev = process.env.SHU_DEV === '1';
+// Same value as src/studio/consent.ts: raise both to ask everyone again
+const CONSENT_VERSION = '1.2';
 const isMac = process.platform === 'darwin';
 const DEV_URL = 'http://localhost:5177';
 
@@ -396,13 +402,120 @@ function setIslandMode(mode) {
   createTray();
 }
 
+/** Chromium opens the microphone by default: only with the user's consent, and never the camera. */
+function guardMicrophone() {
+  const allowed = (permission, types = []) => permission !== 'media' || (!!store.getAll().consent?.mic && !types.includes('video'));
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, done, details) => done(allowed(permission, details?.mediaTypes)));
+  session.defaultSession.setPermissionCheckHandler((_wc, permission, _origin, details) => allowed(permission, [details?.mediaType]));
+}
+
+/** ShuStudio → Relatórios. */
+function registerReportsIpc() {
+  reports = createReports({
+    dir: path.join(app.getPath('userData'), 'reports'),
+    store,
+    getStats: () => systemBridge.getSystemStats(),
+    write: (request) => brain.write(request),
+  });
+  const failed = (err) => {
+    console.error('[reports]', err);
+    return { ok: false, error: 'O relatório não saiu desta vez. Tente de novo.' };
+  };
+  ipcMain.handle('reports:list', () => reports.list());
+  ipcMain.handle('reports:read', (_e, id) => reports.read(id));
+  ipcMain.handle('reports:remove', (_e, id) => reports.remove(id));
+  ipcMain.handle('reports:create', (_e, type) => reports.create(String(type)).catch(failed));
+  ipcMain.handle('reports:export', async (_e, { id, html } = {}) => {
+    const report = reports.read(id);
+    if (!report || typeof html !== 'string') return { ok: false };
+    const { canceled, filePath } = await dialog.showSaveDialog(studioWindow, {
+      title: 'Exportar relatório',
+      defaultPath: path.join(app.getPath('documents'), `${report.id}.pdf`),
+      filters: [{ name: 'PDF', extensions: ['pdf'] }, { name: 'Página HTML', extensions: ['html'] }, { name: 'Markdown', extensions: ['md'] }],
+    });
+    if (canceled || !filePath) return { ok: false, cancelled: true };
+    try {
+      const ext = path.extname(filePath).toLowerCase();
+      const content = ext === '.md' ? report.markdown : ext === '.html' ? html : await htmlToPdf(html);
+      fs.writeFileSync(filePath, content);
+      return { ok: true, path: filePath };
+    } catch (err) {
+      return failed(err);
+    }
+  });
+}
+
+/** Prints a page in a hidden window that can run no scripts. */
+async function htmlToPdf(html) {
+  const offline = session.fromPartition('report-pdf');
+  offline.webRequest.onBeforeRequest((d, done) => done({ cancel: !d.url.startsWith('data:') }));
+  const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false, session: offline } });
+  try {
+    await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+    return await win.webContents.printToPDF({ pageSize: 'A4', printBackground: true });
+  } finally {
+    win.destroy();
+  }
+}
+
+/** ShuStudio → Privacidade (PRIVACY.md section 7). */
+function registerPrivacyIpc() {
+  ipcMain.handle('privacy:export', async () => {
+    const day = new Date().toISOString().slice(0, 10);
+    const { canceled, filePath } = await dialog.showSaveDialog(studioWindow, {
+      title: 'Exportar meus dados',
+      defaultPath: path.join(app.getPath('documents'), `shu-meus-dados-${day}.json`),
+      filters: [{ name: 'JSON', extensions: ['json'] }],
+    });
+    if (canceled || !filePath) return { ok: false, cancelled: true };
+    try {
+      fs.writeFileSync(filePath, JSON.stringify(buildExport(store.getAll(), new Date(), reports.list().map((r) => reports.read(r.id))), null, 2), 'utf-8');
+      return { ok: true, path: filePath };
+    } catch (err) {
+      console.error('[privacy] export failed:', err);
+      return { ok: false };
+    }
+  });
+
+  ipcMain.handle('privacy:delete-all', async () => {
+    const { response } = await dialog.showMessageBox(studioWindow, {
+      type: 'warning',
+      title: 'Apagar tudo',
+      message: 'Apagar todos os seus dados da Shu?',
+      detail: 'Conversas, memórias, tarefas, ajustes e celulares pareados serão apagados. Não dá para desfazer. Ficam só os arquivos em Downloads/ShuDrop e os prints em Imagens/ShuCaptures.',
+      buttons: ['Cancelar', 'Apagar meus dados', 'Apagar dados e modelos baixados'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    });
+    if (response === 0) return { ok: false, cancelled: true };
+    const dir = app.getPath('userData');
+    try {
+      const targets = wipeTargets(fs.readdirSync(dir), { includeModels: response === 2 });
+      store.close(); // nothing may rewrite the file while we delete it
+      llmEngine?.unload();
+      voiceWorker?.kill();
+      await new Promise((r) => setTimeout(r, 800)); // the workers release the model files
+      for (const name of targets) fs.rmSync(path.join(dir, name), { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+      await session.defaultSession.clearStorageData();
+    } catch (err) {
+      console.error('[privacy] delete failed:', err);
+      store.reopen();
+      return { ok: false };
+    }
+    app.relaunch();
+    app.exit(0);
+    return { ok: true };
+  });
+}
+
 /** Voice: Right Ctrl dictation, double tap / Alt+V commands, wake word, spoken replies. */
 function startVoice() {
   const root = path.join(app.getPath('userData'), 'voice');
   const ramGB = ramGBFromBytes(require('os').totalmem());
   const settings = () => {
     const s = store.getAll().shu;
-    return { language: s.language, speakReplies: s.ttsEnabled !== false, wakeWord: !!s.wakeWordEnabled, voice: s.voice };
+    return { language: s.language, speakReplies: s.ttsEnabled !== false, wakeWord: !!s.wakeWordEnabled, voice: s.voice, micAllowed: !!store.getAll().consent?.mic };
   };
   const sendIsland = (ch, payload) => {
     if (islandWindow && !islandWindow.isDestroyed()) islandWindow.webContents.send(ch, payload);
@@ -923,6 +1036,9 @@ if (gotTheLock) {
 app.whenReady().then(async () => {
   store.init();
   registerIpc();
+  registerPrivacyIpc();
+  registerReportsIpc();
+  guardMicrophone();
   startBrain();
   startVoice();
   // ShuDrop first, so the island's first QR already has the LAN address
@@ -961,7 +1077,7 @@ app.whenReady().then(async () => {
       }
       if (type === 'toggle_task') {
         const data = store.getAll();
-        data.tasks = data.tasks.map((t) => (t.id === payload.id ? { ...t, done: !t.done } : t));
+        data.tasks = data.tasks.map((t) => (t.id === payload.id ? { ...t, done: !t.done, completedAt: t.done ? undefined : new Date().toISOString() } : t));
         store.save();
         broadcastDesktop('store-updated', data);
         return { ok: true };
@@ -978,6 +1094,7 @@ app.whenReady().then(async () => {
   createTray();
   registerGlobalShortcuts();
   startBackgroundPollers();
+  if (store.getAll().consent?.version !== CONSENT_VERSION) createStudioWindow('home'); // welcome screen
   startRevealWatcher();
   if (isMac) startMacHitTesting();
 });
