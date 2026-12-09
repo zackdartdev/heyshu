@@ -6,7 +6,7 @@
 
 **A free, offline-first voice assistant that lives in a black notch at the top of your screen.**
 
-Windows 10/11 · macOS (Apple Silicon, beta) · Local AI · No account · No cloud
+Windows 10/11 · macOS (Apple Silicon, beta) · Local AI · Works offline
 
 [Website](https://zackdartdev.github.io/heyshu/) · [All versions](https://github.com/zackdartdev/heyshu/releases) · [Reactions preview](https://zackdartdev.github.io/heyshu/reacoes.html)
 
@@ -68,7 +68,7 @@ with your consent, and everything works offline afterwards. All Qwen3 models are
 
 ## Privacy
 
-Shu has no servers and collects no telemetry. Audio, transcripts, chats and files stay on your
+Shu collects no telemetry. Signing in once with a free account needs the internet; after that, audio, transcripts, chats and files stay on your
 device. Optional integrations talk directly from your PC to that service, only after you connect
 them. See [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) (English and Brazilian Portuguese, LGPD).
 
