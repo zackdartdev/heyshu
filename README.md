@@ -1,12 +1,14 @@
 <div align="center">
 
+<img src="site/icon.png" alt="" width="96">
+
 # Shu Island
 
 **A free, offline-first voice assistant that lives in a black notch at the top of your screen.**
 
 Windows 10/11 · macOS (Apple Silicon, beta) · Local AI · No account · No cloud
 
-[Website](https://zackdartdev.github.io/heyshu/) · [Download](https://github.com/zackdartdev/heyshu/releases) · [Reactions preview](https://zackdartdev.github.io/heyshu/reacoes.html) · [Design](docs/superpowers/specs/2026-11-29-heyshu-design.md)
+[Website](https://zackdartdev.github.io/heyshu/) · [All versions](https://github.com/zackdartdev/heyshu/releases) · [Reactions preview](https://zackdartdev.github.io/heyshu/reacoes.html)
 
 </div>
 
@@ -70,30 +72,9 @@ Shu has no servers and collects no telemetry. Audio, transcripts, chats and file
 device. Optional integrations talk directly from your PC to that service, only after you connect
 them. See [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) (English and Brazilian Portuguese, LGPD).
 
-## Build from source
+## Help
 
-Requirements: Node.js 20+, Windows 10/11 x64 or macOS on Apple Silicon.
-
-```bash
-npm install
-npm run dev          # renderer + Electron in development mode
-npm run build:exe    # Windows installer in release/
-```
-
-## Project layout
-
-```
-electron/   main process: windows, services (AI, system bridge, ShuDrop server, store)
-src/        React renderer: island, ShuStudio, avatar, memory graph
-mobile/     Shu Mobile (PWA served by the desktop app)
-site/       landing page and reactions preview (GitHub Pages)
-docs/       design documents
-```
-
-## Roadmap
-
-See the [design document](docs/superpowers/specs/2026-11-29-heyshu-design.md), section 15.9, for the
-delivery order of v1.2.
+Write to **support.shuisland@gmail.com** or [open an issue](https://github.com/zackdartdev/heyshu/issues).
 
 ## License
 

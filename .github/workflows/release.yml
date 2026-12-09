@@ -1,10 +1,13 @@
 name: Release
 
-# A tag v* builds the Windows and macOS apps and publishes one release with fixed file names, so
+# Builds a tag of the private source repository and publishes it here with fixed file names, so
 # https://github.com/zackdartdev/heyshu/releases/latest/download/<file> always serves the newest one.
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the source repository, such as v1.2.0-beta.7
+        required: true
 
 permissions:
   contents: read
@@ -23,8 +26,15 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+      FIREBASE_CLIENT_ID: ${{ vars.FIREBASE_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          repository: zackdartdev/heyshu-src
+          ref: refs/tags/${{ inputs.tag }}
+          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -32,7 +42,13 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:renderer
-      # Optional: without these secrets the app shows Google as "coming soon"
+      - name: Account sign-in
+        if: env.FIREBASE_API_KEY != ''
+        shell: bash
+        run: |
+          node -e "fs.writeFileSync('electron/account/firebase.json', JSON.stringify({ apiKey: process.env.FIREBASE_API_KEY, client: { id: process.env.FIREBASE_CLIENT_ID, secret: process.env.FIREBASE_CLIENT_SECRET } }))"
+        env:
+          FIREBASE_CLIENT_SECRET: ${{ secrets.FIREBASE_CLIENT_SECRET }}
       - name: Google client
         if: env.GOOGLE_CLIENT_ID != ''
         shell: bash
@@ -56,6 +72,11 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          repository: zackdartdev/heyshu-src
+          ref: refs/tags/${{ inputs.tag }}
+          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           path: out
@@ -64,8 +85,8 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag }}
         run: |
           notes="docs/releases/$TAG.md"
           [ -f "$notes" ] || { echo "Missing $notes"; exit 1; }
-          gh release create "$TAG" out/* --title "Shu Island ${TAG#v}" --notes-file "$notes" --latest
+          gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --target main --title "Shu Island ${TAG#v}" --notes-file "$notes" --latest
