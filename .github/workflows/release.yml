@@ -36,7 +36,8 @@ jobs:
       - name: Google client
         if: env.GOOGLE_CLIENT_ID != ''
         shell: bash
-        run: node -e "fs.writeFileSync('electron/integrations/google-client.json', JSON.stringify({ id: process.env.GOOGLE_CLIENT_ID, secret: process.env.GOOGLE_CLIENT_SECRET }))"
+        run: |
+          node -e "fs.writeFileSync('electron/integrations/google-client.json', JSON.stringify({ id: process.env.GOOGLE_CLIENT_ID, secret: process.env.GOOGLE_CLIENT_SECRET }))"
         env:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       - run: npx electron-builder ${{ matrix.target }} --publish never
