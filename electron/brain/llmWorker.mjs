@@ -76,7 +76,7 @@ async function load({ path, contextSize }) {
   }
 }
 
-async function chat({ requestId, messages, systemPrompt, think }) {
+async function chat({ requestId, messages, systemPrompt, think, tools }) {
   if (abortedEarly.delete(requestId)) return send({ type: 'done', requestId, text: '', aborted: true });
   if (!context) return send({ type: 'error', requestId, message: 'Nenhum modelo carregado.' });
   const ctrl = new AbortController();
@@ -97,7 +97,7 @@ async function chat({ requestId, messages, systemPrompt, think }) {
     session.setChatHistory(history);
     const last = messages[messages.length - 1]?.text || '';
     const text = await session.prompt(last, {
-      functions: buildFunctions(requestId),
+      functions: tools === false ? undefined : buildFunctions(requestId),
       signal: ctrl.signal,
       stopOnAbortSignal: true,
       temperature: think ? 0.6 : 0.7,

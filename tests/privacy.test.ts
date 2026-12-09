@@ -99,8 +99,8 @@ describe('export and delete', () => {
   });
 
   it('deletes the store and its copies; models only when asked; nothing else', () => {
-    const entries = ['shu-island-store.json', 'shu-island-store.json.bak-voicetest', 'shu-island-store.json.corrupt-1', 'models', 'voice', 'GPUCache', 'Preferences'];
-    expect(wipeTargets(entries, { includeModels: false })).toEqual(entries.slice(0, 3));
-    expect(wipeTargets(entries, { includeModels: true })).toEqual(entries.slice(0, 5));
+    const entries = ['shu-island-store.json', 'shu-island-store.json.bak-voicetest', 'shu-island-store.json.corrupt-1', 'reports', 'models', 'voice', 'GPUCache', 'Preferences'];
+    expect(wipeTargets(entries, { includeModels: false })).toEqual(entries.slice(0, 4));
+    expect(wipeTargets(entries, { includeModels: true })).toEqual(entries.slice(0, 6));
   });
 });

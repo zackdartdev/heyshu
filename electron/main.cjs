@@ -24,6 +24,7 @@ const mobileServer = require('./services/mobileServer.cjs');
 const { createEngine } = require('./brain/engine.cjs');
 const { createBrainService } = require('./brain/service.cjs');
 const { ramGBFromBytes } = require('./brain/catalog.cjs');
+const { createReports } = require('./brain/reports.cjs');
 const { buildExport, wipeTargets } = require('./services/dataControl.cjs');
 const { nextReveal } = require('./services/revealZone.cjs');
 const { createVoiceService } = require('./voice/service.cjs');
@@ -40,6 +41,7 @@ let brain = null;
 let llmEngine = null;
 let voice = null;
 let voiceWorker = null;
+let reports = null;
 let voiceDownload = null; // AbortController of the running voice model download
 let tray = null;
 let isQuitting = false;
@@ -398,6 +400,53 @@ function setIslandMode(mode) {
   createTray();
 }
 
+/** ShuStudio → Relatórios. */
+function registerReportsIpc() {
+  reports = createReports({
+    dir: path.join(app.getPath('userData'), 'reports'),
+    store,
+    getStats: () => systemBridge.getSystemStats(),
+    write: (request) => brain.write(request),
+  });
+  const failed = (err) => {
+    console.error('[reports]', err);
+    return { ok: false, error: 'O relatório não saiu desta vez. Tente de novo.' };
+  };
+  ipcMain.handle('reports:list', () => reports.list());
+  ipcMain.handle('reports:read', (_e, id) => reports.read(id));
+  ipcMain.handle('reports:remove', (_e, id) => reports.remove(id));
+  ipcMain.handle('reports:create', (_e, type) => reports.create(String(type)).catch(failed));
+  ipcMain.handle('reports:export', async (_e, { id, html } = {}) => {
+    const report = reports.read(id);
+    if (!report || typeof html !== 'string') return { ok: false };
+    const { canceled, filePath } = await dialog.showSaveDialog(studioWindow, {
+      title: 'Exportar relatório',
+      defaultPath: path.join(app.getPath('documents'), `${report.id}.pdf`),
+      filters: [{ name: 'PDF', extensions: ['pdf'] }, { name: 'Página HTML', extensions: ['html'] }, { name: 'Markdown', extensions: ['md'] }],
+    });
+    if (canceled || !filePath) return { ok: false, cancelled: true };
+    try {
+      const ext = path.extname(filePath).toLowerCase();
+      const content = ext === '.md' ? report.markdown : ext === '.html' ? html : await htmlToPdf(html);
+      fs.writeFileSync(filePath, content);
+      return { ok: true, path: filePath };
+    } catch (err) {
+      return failed(err);
+    }
+  });
+}
+
+/** Prints a page in a hidden window that can run no scripts. */
+async function htmlToPdf(html) {
+  const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false } });
+  try {
+    await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+    return await win.webContents.printToPDF({ pageSize: 'A4', printBackground: true });
+  } finally {
+    win.destroy();
+  }
+}
+
 /** ShuStudio → Privacidade (PRIVACY.md section 7). */
 function registerPrivacyIpc() {
   ipcMain.handle('privacy:export', async () => {
@@ -409,7 +458,7 @@ function registerPrivacyIpc() {
     });
     if (canceled || !filePath) return { ok: false, cancelled: true };
     try {
-      fs.writeFileSync(filePath, JSON.stringify(buildExport(store.getAll()), null, 2), 'utf-8');
+      fs.writeFileSync(filePath, JSON.stringify(buildExport(store.getAll(), new Date(), reports.list().map((r) => reports.read(r.id))), null, 2), 'utf-8');
       return { ok: true, path: filePath };
     } catch (err) {
       console.error('[privacy] export failed:', err);
@@ -454,7 +503,7 @@ function startVoice() {
   const ramGB = ramGBFromBytes(require('os').totalmem());
   const settings = () => {
     const s = store.getAll().shu;
-    return { language: s.language, speakReplies: s.ttsEnabled !== false, wakeWord: !!s.wakeWordEnabled, voice: s.voice };
+    return { language: s.language, speakReplies: s.ttsEnabled !== false, wakeWord: !!s.wakeWordEnabled, voice: s.voice, micAllowed: !!store.getAll().consent?.mic };
   };
   const sendIsland = (ch, payload) => {
     if (islandWindow && !islandWindow.isDestroyed()) islandWindow.webContents.send(ch, payload);
@@ -976,6 +1025,7 @@ app.whenReady().then(async () => {
   store.init();
   registerIpc();
   registerPrivacyIpc();
+  registerReportsIpc();
   startBrain();
   startVoice();
   // ShuDrop first, so the island's first QR already has the LAN address
@@ -1031,6 +1081,7 @@ app.whenReady().then(async () => {
   createTray();
   registerGlobalShortcuts();
   startBackgroundPollers();
+  if (!store.getAll().consent?.acceptedAt) createStudioWindow('home'); // welcome screen
   startRevealWatcher();
   if (isMac) startMacHitTesting();
 });

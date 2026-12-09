@@ -3,7 +3,7 @@ import { useState } from 'react';
 type Status = { tone: 'ok' | 'error'; text: string } | null;
 
 /** ShuStudio → Privacidade: export and delete, as promised in PRIVACY.md section 7. */
-export function PrivacySection() {
+export function PrivacySection({ micAllowed, onMic }: { micAllowed: boolean; onMic: (on: boolean) => void }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Status>(null);
 
@@ -57,6 +57,10 @@ export function PrivacySection() {
       <p className={`cf-note ${status?.tone === 'error' ? 'warn' : ''}`} role="status">{status?.text}</p>
 
       <div className="cf-mock">
+        <div className="cf-row">
+          <div><b>Permitir microfone</b><div className="sub">Necessário para ditar e falar com a Shu.</div></div>
+          <button type="button" role="switch" aria-checked={micAllowed} aria-label="Permitir microfone" className="switch" onClick={() => onMic(!micAllowed)} />
+        </div>
         {[
           ['Microfone', 'Aberto só ao ditar, dar um comando ou com o “Ei Shu” ligado. O áudio nunca é salvo.'],
           ['Chaves de integração', 'Criptografadas pelo próprio sistema. Só funcionam neste computador.'],

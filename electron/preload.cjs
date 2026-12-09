@@ -19,6 +19,13 @@ contextBridge.exposeInMainWorld('shuAPI', {
   askShu: (text) => ipcRenderer.invoke('ai:ask', text),
   testAi: (provider, prompt) => ipcRenderer.invoke('ai:test', { provider, prompt }),
 
+  // Reports
+  reportsList: () => ipcRenderer.invoke('reports:list'),
+  reportsRead: (id) => ipcRenderer.invoke('reports:read', id),
+  reportsCreate: (type) => ipcRenderer.invoke('reports:create', type),
+  reportsRemove: (id) => ipcRenderer.invoke('reports:remove', id),
+  reportsExport: (payload) => ipcRenderer.invoke('reports:export', payload),
+
   // Privacy
   privacyExport: () => ipcRenderer.invoke('privacy:export'),
   privacyDeleteAll: () => ipcRenderer.invoke('privacy:delete-all'),

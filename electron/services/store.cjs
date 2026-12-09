@@ -256,6 +256,8 @@ const DEFAULT_DATA = {
     think: false,
   },
   chats: [],
+  // Asked in the welcome screen; the microphone stays closed until `mic` is true (LGPD art. 7, I)
+  consent: { version: null, acceptedAt: null, mic: false },
   clipboardHistory: [],
   transfers: [],
   mobile: {

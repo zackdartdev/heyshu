@@ -105,7 +105,7 @@ function createEngine({ spawnWorker, totalRamGB, runTool, idleMs = 5 * 60 * 1000
     if (pending.has(requestId) && worker) worker.postMessage({ type: 'abort', requestId });
   }
 
-  async function chat({ requestId, modelPath, contextSize, messages, systemPrompt, think, onToken, onThought, onTool }) {
+  async function chat({ requestId, modelPath, contextSize, messages, systemPrompt, think, onToken, onThought, onTool, tools = true }) {
     clearIdle();
     if (current && current !== requestId) {
       const prev = current;
@@ -123,7 +123,7 @@ function createEngine({ spawnWorker, totalRamGB, runTool, idleMs = 5 * 60 * 1000
     current = requestId;
     return new Promise((resolve, reject) => {
       pending.set(requestId, { resolve, reject, onToken, onThought, onTool });
-      worker.postMessage({ type: 'chat', requestId, messages, systemPrompt, think: !!think });
+      worker.postMessage({ type: 'chat', requestId, messages, systemPrompt, think: !!think, tools });
     });
   }
 
