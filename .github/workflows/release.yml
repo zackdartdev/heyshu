@@ -1,36 +1,61 @@
 name: Release
 
+# A tag v* builds the Windows and macOS apps and publishes one release with fixed file names, so
+# https://github.com/zackdartdev/heyshu/releases/latest/download/<file> always serves the newest one.
 on:
   push:
     tags: ['v*']
-  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     strategy:
-      fail-fast: false
       matrix:
         include:
           - os: windows-latest
-            target: --win
+            target: --win nsis
+            file: HeyShu-Setup.exe
           - os: macos-14
-            target: --mac
+            target: --mac dmg
+            file: HeyShu-mac-arm64.dmg
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm test
       - run: npm run build:renderer
-      - name: Package
-        run: npx electron-builder ${{ matrix.target }} --publish always
+      - run: npx electron-builder ${{ matrix.target }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: release/${{ matrix.file }}
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - run: cd out && sha256sum HeyShu-* > SHA256SUMS.txt
+      - name: Publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-          SHU_GOOGLE_CLIENT_ID: ${{ secrets.SHU_GOOGLE_CLIENT_ID }}
-          SHU_GOOGLE_CLIENT_SECRET: ${{ secrets.SHU_GOOGLE_CLIENT_SECRET }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          notes="docs/releases/$TAG.md"
+          [ -f "$notes" ] || { echo "Missing $notes"; exit 1; }
+          gh release create "$TAG" out/* --title "Shu Island ${TAG#v}" --notes-file "$notes" --latest
