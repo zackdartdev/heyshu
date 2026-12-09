@@ -21,6 +21,8 @@ jobs:
             target: --mac dmg
             file: HeyShu-mac-arm64.dmg
     runs-on: ${{ matrix.os }}
+    env:
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,6 +32,13 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:renderer
+      # Optional: without these secrets the app shows Google as "coming soon"
+      - name: Google client
+        if: env.GOOGLE_CLIENT_ID != ''
+        shell: bash
+        run: node -e "fs.writeFileSync('electron/integrations/google-client.json', JSON.stringify({ id: process.env.GOOGLE_CLIENT_ID, secret: process.env.GOOGLE_CLIENT_SECRET }))"
+        env:
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       - run: npx electron-builder ${{ matrix.target }} --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'

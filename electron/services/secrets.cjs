@@ -9,6 +9,14 @@ function mapSecrets(data, fn) {
   const value = (v) => (typeof v === 'string' && v ? fn(v) : v);
   const out = { ...data };
   if (data.notion) out.notion = { ...data.notion, token: value(data.notion.token) };
+  if (data.integrations) {
+    const { mcp = [], google } = data.integrations;
+    out.integrations = {
+      ...data.integrations,
+      mcp: mcp.map((s) => ({ ...s, token: value(s.token) })),
+      google: google ? { ...google, token: value(google.token) } : google,
+    };
+  }
   const providers = data.ai?.providers;
   if (providers) {
     const mapped = Object.entries(providers).map(([id, p]) => [id, p && 'apiKey' in p ? { ...p, apiKey: value(p.apiKey) } : p]);

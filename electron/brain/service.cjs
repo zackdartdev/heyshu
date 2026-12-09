@@ -41,7 +41,7 @@ function withAttachments(text, attachments) {
   return parts.join('');
 }
 
-function createBrainService({ store, engine, modelsDir, broadcast, bridge, hooks = {}, userApps = () => ({}), totalRamGB = ramGBFromBytes(os.totalmem()), download = downloadFile, fastPath = null }) {
+function createBrainService({ store, engine, modelsDir, broadcast, bridge, hooks = {}, userApps = () => ({}), totalRamGB = ramGBFromBytes(os.totalmem()), download = downloadFile, fastPath = null, integrations = null }) {
   const downloads = new Map(); // id -> AbortController
   let hw = { ramGB: totalRamGB, vramGB: 0, gpu: null, probed: false };
 
@@ -152,6 +152,14 @@ function createBrainService({ store, engine, modelsDir, broadcast, bridge, hooks
 
   const toolCtx = () => ({ bridge, store, hooks, userApps: userApps(store.getAll()) });
 
+  /** Integration tools first, then Shu's own. */
+  async function useTool(name, args, ctx) {
+    const external = await integrations?.run(name, args, ctx);
+    if (external) return external;
+    if (integrations && !(await integrations.allows(name, args, ctx))) return { ok: false, error: 'A pessoa não autorizou esta ação.' };
+    return runTool(name, args, toolCtx());
+  }
+
   /** Runs one model turn. Used by Shu Chat and by the island (askShu). */
   async function generate({ requestId, model, messages, think, onToken, onThought, onTool }) {
     const data = store.getAll();
@@ -159,6 +167,7 @@ function createBrainService({ store, engine, modelsDir, broadcast, bridge, hooks
       requestId, modelPath: modelPath(model), contextSize: model.contextSize, think,
       systemPrompt: conv.buildSystemPrompt(data),
       messages,
+      extraTools: integrations?.specs() || {},
       onToken, onThought, onTool,
     });
   }
@@ -272,7 +281,7 @@ function createBrainService({ store, engine, modelsDir, broadcast, bridge, hooks
     ipcMain.handle('chat:abort', (_e, requestId) => { engine.abort(String(requestId)); return { ok: true }; });
   }
 
-  return { catalog, startDownload, cancelDownload, deleteModel, setActive, sendChat, ask, write, activeModel, registerIpc, runTool: (name, args) => runTool(name, args, toolCtx()) };
+  return { catalog, startDownload, cancelDownload, deleteModel, setActive, sendChat, ask, write, activeModel, registerIpc, runTool: useTool };
 }
 
 module.exports = { createBrainService, splitMood, withAttachments, claimsAction };

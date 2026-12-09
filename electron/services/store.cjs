@@ -173,6 +173,8 @@ const DEFAULT_DATA = {
     think: false,
   },
   chats: [],
+  // Optional connections (electron/integrations). Tokens are encrypted on disk and never sent to the windows.
+  integrations: { folders: [], mcp: [], google: null },
   // Asked in the welcome screen; the microphone stays closed until `mic` is true (LGPD art. 7, I)
   consent: { version: null, acceptedAt: null, mic: false },
   clipboardHistory: [],

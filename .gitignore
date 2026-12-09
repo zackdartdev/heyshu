@@ -16,3 +16,4 @@ models/
 .env
 .env.*
 .claude/
+electron/integrations/google-client.json

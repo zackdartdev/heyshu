@@ -1,47 +1,27 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Home,
-  Palette,
-  Cpu,
-  BookOpen,
-  Smartphone,
-  Sparkles,
-  Sliders,
-  Minus,
-  Square,
-  X,
-  Check,
-  RefreshCw,
-  Send,
-  Upload,
-  FolderOpen,
-  Plus,
-  Trash2,
-  ExternalLink,
-  Volume2,
-  Keyboard,
-  Shield,
-} from 'lucide-react';
-import {
-  MobileConnectionInfo,
-  ShuAccessory,
-  ShuMood,
-  ShuVisorStyle,
-  StoreData,
-} from '../types';
+import { Minus, Square, X } from 'lucide-react';
+import type { MobileConnectionInfo, StoreData } from '../types';
 import { formatBytes, RoutinesPanel } from './IslandPanels';
 import { MemoryGraph } from './MemoryGraph';
 import { DashboardSection } from '../studio/DashboardSection';
 import { ModelsSection } from '../studio/ModelsSection';
 import { ReportsSection } from '../studio/ReportsSection';
 import { CONSENT_VERSION } from '../studio/consent';
+import { CloudSection } from '../studio/CloudSection';
+import { FunctionsSection } from '../studio/FunctionsSection';
+import { IntegrationsSection } from '../studio/IntegrationsSection';
+import { MobileSection } from '../studio/MobileSection';
+import { SystemSection } from '../studio/SystemSection';
 import { Onboarding } from '../studio/Onboarding';
 import { PERSONALITIES, personalityId } from '../studio/personalities';
 import { PrivacySection } from '../studio/PrivacySection';
 import { REACTION_GROUPS } from '../reactions/catalog';
 import type { VoiceStatus } from '../types';
 
-type StudioSection = 'home' | 'customize' | 'voice' | 'brain' | 'notion' | 'functions' | 'mobile' | 'visual' | 'privacy' | 'models' | 'reports' | 'memory' | 'routines';
+type StudioSection = 'home' | 'customize' | 'voice' | 'brain' | 'integrations' | 'functions' | 'mobile' | 'visual' | 'privacy' | 'models' | 'reports' | 'memory' | 'routines';
+
+/** The island still says 'notion' for what is now Integrações. */
+const toSection = (id?: string) => (id === 'notion' ? 'integrations' : id || 'home') as StudioSection;
 
 /** The site's seven eye colours (site/index.html, #make-it-yours). */
 const EYE_COLORS = [
@@ -58,7 +38,7 @@ export const ShuStudio: React.FC = () => {
   const initialSec = (() => {
     const hash = window.location.hash;
     const match = hash.match(/section=([a-z]+)/i);
-    return (match?.[1] as StudioSection) || 'home';
+    return toSection(match?.[1]);
   })();
 
   const [section, setSection] = useState<StudioSection>(initialSec);
@@ -67,36 +47,17 @@ export const ShuStudio: React.FC = () => {
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
   const [voiceProgress, setVoiceProgress] = useState<{ state: string; received?: number; total?: number; error?: string } | null>(null);
 
-  // AI Test
-  const [testPrompt, setTestPrompt] = useState('Oi Shu! Me conte uma curiosidade rápida.');
-  const [testResult, setTestResult] = useState('');
-  const [testingAi, setTestingAi] = useState(false);
-
-  // Notion
-  const [notionToken, setNotionToken] = useState('');
-  const [notionDbs, setNotionDbs] = useState<Array<{ id: string; title: string }>>([]);
-  const [notionMsg, setNotionMsg] = useState('');
-  const [testingNotion, setTestingNotion] = useState(false);
-
-  // New Custom Function
-  const [fnName, setFnName] = useState('');
-  const [fnTrigger, setFnTrigger] = useState('');
-  const [fnTarget, setFnTarget] = useState('');
-
   useEffect(() => {
     const api = window.shuAPI;
     if (!api) return;
-    api.getStore().then((d) => {
-      setStore(d);
-      setNotionToken(d.notion.token || '');
-    });
+    api.getStore().then(setStore);
     api.getMobileInfo().then(setMobileInfo);
     api.voiceStatus?.().then(setVoiceStatus);
 
     const unsubs = [
       api.on('mobile-qr-updated', (info) => setMobileInfo(info as MobileConnectionInfo)),
       api.on('store-updated', (d) => setStore({ ...d })),
-      api.on('studio-section', (sec) => setSection(sec as StudioSection)),
+      api.on('studio-section', (sec) => setSection(toSection(sec as string))),
       api.on('voice-progress', (p) => {
         setVoiceProgress(p);
         if (p.state !== 'downloading') api.voiceStatus?.().then(setVoiceStatus);
@@ -132,49 +93,6 @@ export const ShuStudio: React.FC = () => {
     );
   }
 
-  const handleTestAi = async () => {
-    if (!window.shuAPI) return;
-    setTestingAi(true);
-    setTestResult('');
-    const res = await window.shuAPI.testAi(store.ai.selectedProvider, testPrompt);
-    setTestResult(`${res.text}  (${res.provider || 'Shu'} • ${res.latencyMs || 0}ms)`);
-    setTestingAi(false);
-  };
-
-  const handleConnectNotion = async () => {
-    if (!window.shuAPI || !notionToken.trim()) return;
-    setTestingNotion(true);
-    setNotionMsg('');
-    const res = await window.shuAPI.notionTest(notionToken.trim());
-    if (res.ok) {
-      setNotionDbs(res.databases || []);
-      setNotionMsg(`Conectado com sucesso ao workspace "${res.workspaceName}"! (${res.databases?.length || 0} databases encontrados)`);
-    } else {
-      setNotionMsg(`Erro: ${res.error}`);
-    }
-    setTestingNotion(false);
-  };
-
-  const handleAddFunction = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!fnName.trim() || !fnTrigger.trim() || !fnTarget.trim()) return;
-    const updated = [
-      ...store.customFunctions,
-      {
-        id: `cf_${Date.now()}`,
-        name: fnName.trim(),
-        trigger: fnTrigger.trim().toLowerCase(),
-        actionType: /^https?:\/\//i.test(fnTarget.trim()) ? ('url' as const) : ('app' as const),
-        target: fnTarget.trim(),
-      },
-    ];
-    await update('customFunctions', updated);
-    setFnName('');
-    setFnTrigger('');
-    setFnTarget('');
-  };
-
-
   const NAV: Array<{ id: StudioSection; label: string; hint?: string }> = [
     { id: 'home', label: 'Painel' },
     { id: 'reports', label: 'Relatórios' },
@@ -183,11 +101,11 @@ export const ShuStudio: React.FC = () => {
     { id: 'routines', label: 'Rotinas' },
     { id: 'customize', label: 'Aparência', hint: store.shu.theme === 'light' ? 'Claro' : store.shu.theme === 'graphite' ? 'Grafite' : 'AMOLED' },
     { id: 'voice', label: 'Voz e ditado', hint: voiceStatus?.ready.asr ? 'Pronta' : undefined },
-    { id: 'brain', label: 'IA na nuvem (opcional)' },
-    { id: 'notion', label: 'Notion e agenda', hint: store.notion.connected ? 'Conectado' : undefined },
-    { id: 'functions', label: 'Funções e comandos', hint: store.customFunctions.length ? String(store.customFunctions.length) : undefined },
+    { id: 'integrations', label: 'Integrações' },
+    { id: 'brain', label: 'IA na nuvem' },
+    { id: 'functions', label: 'Comandos seus', hint: store.customFunctions.length ? String(store.customFunctions.length) : undefined },
     { id: 'mobile', label: 'ShuDrop e celular', hint: (mobileInfo?.connectedClients || 0) > 0 ? 'Online' : undefined },
-    { id: 'visual', label: 'Sistema e janela' },
+    { id: 'visual', label: 'Sistema' },
     { id: 'privacy', label: 'Privacidade' },
   ];
 
@@ -459,620 +377,11 @@ export const ShuStudio: React.FC = () => {
 
           {section === 'privacy' && <PrivacySection micAllowed={!!store.consent?.mic} onMic={async (mic) => { await update('consent', { mic }); await window.shuAPI?.voiceApplySettings(); }} />}
 
-          {section === 'brain' && (
-            <div className="max-w-4xl mx-auto space-y-5">
-              <div className="cf-mock">
-                <button type="button" className="cf-row" onClick={() => setSection('models')}>
-                  <div>
-                    <b>Modelos locais Qwen3</b>
-                    <div className="sub">O cérebro principal da Shu, offline. Baixe e troque de modelo em Modelos.</div>
-                  </div>
-                  <span className="cf-status">Recomendado</span>
-                </button>
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-white">Cérebro da Shu (Multi-IA)</h2>
-                <p className="text-xs text-white/50">
-                  Escolha entre o modo Automático Multi-IA (troca de provedor se atingir limite), manual ou 100% local no seu PC.
-                </p>
-              </div>
-
-              {/* Mode Selector */}
-              <div className="grid grid-cols-3 gap-3">
-                {[
-                  {
-                    id: 'auto',
-                    title: 'Automático Multi-IA',
-                    badge: 'Recomendado',
-                    desc: 'Alterna entre Groq, Gemini, OpenAI, Claude e Ollama local automaticamente.',
-                  },
-                  {
-                    id: 'manual',
-                    title: 'Eu escolho a IA',
-                    badge: 'Fixo',
-                    desc: 'Fixa o provedor e o modelo exato que você preferir.',
-                  },
-                  {
-                    id: 'local',
-                    title: 'No meu PC (Ollama)',
-                    badge: 'Offline',
-                    desc: 'Roda 100% local no seu PC, sem internet.',
-                  },
-                ].map((m) => (
-                  <button
-                    key={m.id}
-                    onClick={() => update('ai', { mode: m.id })}
-                    className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
-                      store.ai.mode === m.id
-                        ? 'bg-emerald-500/12 border-emerald-400/50'
-                        : 'bg-white/[0.035] border-white/8 hover:bg-white/[0.07]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-bold text-white">{m.title}</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-emerald-300">
-                        {m.badge}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-white/55">{m.desc}</p>
-                  </button>
-                ))}
-              </div>
-
-              {/* Provider Cards */}
-              <div className="grid grid-cols-2 gap-3.5">
-                {[
-                  {
-                    key: 'gemini',
-                    name: 'Google Gemini',
-                    placeholder: 'AIza...',
-                    models: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'],
-                    hint: 'Tier grátis generoso no Google AI Studio',
-                  },
-                  {
-                    key: 'groq',
-                    name: 'Groq (Ultra-rápido)',
-                    placeholder: 'gsk_...',
-                    models: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'qwen-qwq-32b'],
-                    hint: 'Respostas instantâneas com plano grátis',
-                  },
-                  {
-                    key: 'openai',
-                    name: 'OpenAI ChatGPT',
-                    placeholder: 'sk-...',
-                    models: ['gpt-4o-mini', 'gpt-4.1-mini', 'gpt-4o'],
-                    hint: 'API oficial OpenAI',
-                  },
-                  {
-                    key: 'claude',
-                    name: 'Anthropic Claude',
-                    placeholder: 'sk-ant-...',
-                    models: ['claude-3-5-haiku-latest', 'claude-3-7-sonnet-latest'],
-                    hint: 'API oficial Anthropic',
-                  },
-                ].map((p) => {
-                  const cfg = (store.ai.providers as any)[p.key];
-                  const isSelected = store.ai.selectedProvider === p.key;
-                  return (
-                    <div
-                      key={p.key}
-                      className={`p-4 rounded-2xl border space-y-2.5 ${
-                        isSelected && store.ai.mode === 'manual'
-                          ? 'bg-white/[0.09] border-white/10'
-                          : 'bg-white/[0.035] border-white/8'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-xs font-bold text-white">{p.name}</p>
-                          <p className="text-[10px] text-white/45">{p.hint}</p>
-                        </div>
-                        <button
-                          onClick={() => update('ai', { selectedProvider: p.key })}
-                          className={`px-2.5 py-1 rounded-lg text-[10.5px] font-medium cursor-pointer ${
-                            cfg.apiKey
-                              ? 'bg-emerald-500/20 text-emerald-300'
-                              : 'bg-white/8 text-white/55'
-                          }`}
-                        >
-                          {cfg.apiKey ? 'Conectado ✓' : 'Selecionar'}
-                        </button>
-                      </div>
-
-                      <input
-                        type="password"
-                        value={cfg.apiKey || ''}
-                        onChange={(e) =>
-                          update('ai', { providers: { [p.key]: { apiKey: e.target.value } } })
-                        }
-                        placeholder={`Chave API (${p.placeholder})`}
-                        className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white font-mono-num focus:outline-none focus:border-white/30"
-                      />
-
-                      <select
-                        value={cfg.model}
-                        onChange={(e) =>
-                          update('ai', { providers: { [p.key]: { model: e.target.value } } })
-                        }
-                        className="w-full bg-[var(--shu-surface1)] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none"
-                      >
-                        {p.models.map((mod) => (
-                          <option key={mod} value={mod}>
-                            {mod}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Ollama Local */}
-              <div className="p-4 rounded-2xl bg-white/[0.035] border border-white/8 grid grid-cols-2 gap-3 items-end">
-                <div>
-                  <label className="text-xs font-semibold text-white block mb-1">
-                    Ollama Local (offline)
-                  </label>
-                  <input
-                    value={store.ai.providers.ollama.endpoint}
-                    onChange={(e) =>
-                      update('ai', { providers: { ollama: { endpoint: e.target.value } } })
-                    }
-                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white font-mono-num"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] text-white/55 block mb-1">Modelo Local</label>
-                  <input
-                    value={store.ai.providers.ollama.model}
-                    onChange={(e) =>
-                      update('ai', { providers: { ollama: { model: e.target.value } } })
-                    }
-                    placeholder="llama3.2, qwen2.5, gemma3..."
-                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white font-mono-num"
-                  />
-                </div>
-              </div>
-
-              {/* Live AI Tester */}
-              <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
-                <p className="text-xs font-semibold text-white">Testar Cérebro da Shu agora</p>
-                <div className="flex gap-2">
-                  <input
-                    value={testPrompt}
-                    onChange={(e) => setTestPrompt(e.target.value)}
-                    className="flex-1 bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
-                  />
-                  <button
-                    onClick={handleTestAi}
-                    disabled={testingAi}
-                    className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    {testingAi ? 'Testando...' : 'Testar'}
-                  </button>
-                </div>
-                {testResult && (
-                  <p className="text-xs text-emerald-200 bg-emerald-500/10 border border-emerald-400/25 rounded-xl p-3">
-                    {testResult}
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* ==================== SECTION: NOTION ==================== */}
-          {section === 'notion' && (
-            <div className="max-w-3xl mx-auto space-y-5">
-              <div>
-                <h2 className="text-xl font-bold text-white">Integração Oficial Notion</h2>
-                <p className="text-xs text-white/50">
-                  Conecte seu Internal Integration Token do Notion (notion.so/profile/integrations) e compartilhe seus bancos de tarefas/cronograma com a integração.
-                </p>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
-                <label className="text-xs font-semibold text-white block">Notion Integration Token</label>
-                <div className="flex gap-2">
-                  <input
-                    type="password"
-                    value={notionToken}
-                    onChange={(e) => setNotionToken(e.target.value)}
-                    placeholder="ntn_... ou secret_..."
-                    className="flex-1 bg-black/40 border border-white/12 rounded-xl px-3 py-2 text-xs text-white font-mono-num"
-                  />
-                  <button
-                    onClick={handleConnectNotion}
-                    disabled={testingNotion}
-                    className="px-4 py-2 rounded-xl bg-white text-black text-xs font-bold hover:bg-white/90 flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${testingNotion ? 'animate-spin' : ''}`} />
-                    Conectar & Buscar
-                  </button>
-                </div>
-
-                {notionMsg && (
-                  <p className="text-xs text-white bg-white/[0.09] border border-white/10 rounded-xl p-2.5">
-                    {notionMsg}
-                  </p>
-                )}
-
-                <div className="pt-2">
-                  <label className="text-xs font-semibold text-white block mb-1">
-                    Database ID de Tarefas / Cronograma
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      value={store.notion.tasksDatabaseId || ''}
-                      onChange={(e) => update('notion', { tasksDatabaseId: e.target.value })}
-                      placeholder="Cole o ID do Database ou selecione abaixo após conectar"
-                      className="flex-1 bg-black/40 border border-white/12 rounded-xl px-3 py-2 text-xs text-white font-mono-num"
-                    />
-                    <button
-                      onClick={() => window.shuAPI?.notionSync()}
-                      className="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-300 text-xs font-semibold cursor-pointer"
-                    >
-                      Sincronizar Agora
-                    </button>
-                  </div>
-                </div>
-
-                {notionDbs.length > 0 && (
-                  <div className="space-y-1.5 pt-2">
-                    <p className="text-[11px] text-white/50">Databases encontrados na sua conta:</p>
-                    {notionDbs.map((db) => (
-                      <button
-                        key={db.id}
-                        onClick={() => update('notion', { tasksDatabaseId: db.id })}
-                        className={`w-full flex items-center justify-between p-2.5 rounded-xl border text-left text-xs cursor-pointer ${
-                          store.notion.tasksDatabaseId === db.id
-                            ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
-                            : 'bg-white/[0.04] border-white/8 text-white/80 hover:bg-white/[0.08]'
-                        }`}
-                      >
-                        <span>{db.title}</span>
-                        <span className="font-mono-num text-[10px] text-white/45">{db.id.slice(0, 12)}...</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* ==================== SECTION: FUNÇÕES & COMANDOS ==================== */}
-          {section === 'functions' && (
-            <div className="max-w-4xl mx-auto space-y-5">
-              <div>
-                <h2 className="text-xl font-bold text-white">Ensinar a Shu & Funções</h2>
-                <p className="text-xs text-white/50">
-                  Crie comandos personalizados de voz ou texto para abrir seus projetos, sites ou apps instantaneamente.
-                </p>
-              </div>
-
-              <form
-                onSubmit={handleAddFunction}
-                className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 grid grid-cols-[1fr_1fr_1.4fr_auto] gap-2.5 items-end"
-              >
-                <div>
-                  <label className="text-[11px] text-white/50 block mb-1">Nome</label>
-                  <input
-                    value={fnName}
-                    onChange={(e) => setFnName(e.target.value)}
-                    placeholder="Ex: Meu Dashboard"
-                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] text-white/50 block mb-1">Quando eu disser...</label>
-                  <input
-                    value={fnTrigger}
-                    onChange={(e) => setFnTrigger(e.target.value)}
-                    placeholder="Ex: abrir painel"
-                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] text-white/50 block mb-1">Site (URL) ou Programa</label>
-                  <input
-                    value={fnTarget}
-                    onChange={(e) => setFnTarget(e.target.value)}
-                    placeholder="https://... ou C:\caminho\app.exe"
-                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-white text-black text-xs font-bold flex items-center gap-1 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" /> Salvar
-                </button>
-              </form>
-
-              <div className="space-y-2">
-                {store.customFunctions.map((fn) => (
-                  <div
-                    key={fn.id}
-                    className="flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.035] border border-white/8"
-                  >
-                    <div>
-                      <p className="text-xs font-semibold text-white">{fn.name}</p>
-                      <p className="text-[11px] text-white/50">
-                        Gatilho: <span className="text-white">&quot;{fn.trigger}&quot;</span> → {fn.target}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => window.shuAPI?.openApp(fn.target)}
-                        className="px-3 py-1.5 rounded-lg bg-white/8 hover:bg-white/15 text-xs text-white cursor-pointer"
-                      >
-                        Testar
-                      </button>
-                      <button
-                        onClick={() =>
-                          update(
-                            'customFunctions',
-                            store.customFunctions.filter((x) => x.id !== fn.id)
-                          )
-                        }
-                        className="p-1.5 rounded-lg bg-rose-500/15 text-rose-300 hover:bg-rose-500/30 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* ==================== SECTION: CELULAR & ARQUIVOS ==================== */}
-          {section === 'mobile' && (
-            <div className="max-w-4xl mx-auto space-y-5">
-              <div>
-                <h2 className="text-xl font-bold text-white">App Mobile & Transferência Bidirecional</h2>
-                <p className="text-xs text-white/50">
-                  Escaneie o QR Code com a câmera do celular (na mesma rede Wi-Fi) para instalar o App Web (PWA) da Shu, controlar seu PC remotamente e trocar arquivos em alta velocidade!
-                </p>
-              </div>
-
-              <div className="grid grid-cols-[260px_1fr] gap-5">
-                <div className="p-5 rounded-3xl bg-[var(--shu-surface1)] border border-white/10 flex flex-col items-center text-center gap-3">
-                  {mobileInfo?.qrDataUrl && (
-                    <img src={mobileInfo.qrDataUrl} alt="QR Code" className="w-48 h-48 rounded-xl" />
-                  )}
-                  <div className="w-full">
-                    <p className="text-xs font-semibold text-white">Endereço Local</p>
-                    <p className="text-[11px] font-mono-num text-white break-all mt-0.5">
-                      {mobileInfo?.url}
-                    </p>
-                  </div>
-                  <span
-                    className={`text-xs px-3 py-1 rounded-full ${
-                      (mobileInfo?.connectedClients || 0) > 0
-                        ? 'bg-emerald-500/20 text-emerald-300'
-                        : 'bg-white/8 text-white/55'
-                    }`}
-                  >
-                    {(mobileInfo?.connectedClients || 0) > 0
-                      ? `${mobileInfo?.connectedClients} celular(es) conectado(s)`
-                      : 'Aguardando conexão do celular'}
-                  </span>
-                  <button
-                    onClick={() => window.shuAPI?.newMobileQr().then(setMobileInfo)}
-                    className="text-xs px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition"
-                  >
-                    Gerar novo QR
-                  </button>
-                  <p className="text-[11px] text-white/45">O QR vale 5 minutos e pareia um celular.</p>
-
-                  <div className="w-full text-left mt-1">
-                    <p className="text-xs font-semibold text-white mb-1.5">Celulares pareados</p>
-                    {(mobileInfo?.devices || []).length === 0 ? (
-                      <p className="text-[11px] text-white/45">Nenhum ainda. Escaneie o QR com a câmera do celular.</p>
-                    ) : (
-                      <ul className="space-y-1.5">
-                        {(mobileInfo?.devices || []).map((d) => (
-                          <li key={d.id} className="flex items-center justify-between gap-2 text-[11px] text-white/80">
-                            <span className="truncate">{d.name}</span>
-                            <button
-                              onClick={() =>
-                                window.shuAPI?.revokeMobileDevice(d.id).then(() => window.shuAPI?.getMobileInfo().then(setMobileInfo))
-                              }
-                              className="text-red-300 hover:text-red-200 shrink-0"
-                            >
-                              Remover acesso
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/8 flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-semibold text-white">Enviar arquivos do PC para o Celular</p>
-                      <p className="text-[11px] text-white/50">
-                        Pasta local: <span className="font-mono-num">{mobileInfo?.transfersDir}</span>
-                      </p>
-                    </div>
-                    <div className="flex gap-2 shrink-0">
-                      <button
-                        onClick={() => window.shuAPI?.pickFiles()}
-                        className="px-3.5 py-2 rounded-xl bg-white text-black text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Upload className="w-3.5 h-3.5" /> Selecionar
-                      </button>
-                      <button
-                        onClick={() => window.shuAPI?.openTransfersFolder()}
-                        className="p-2 rounded-xl bg-white/8 hover:bg-white/15 text-white cursor-pointer"
-                      >
-                        <FolderOpen className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Optional Remote Tunnel URL */}
-                  <div className="p-4 rounded-2xl bg-white/[0.035] border border-white/8 space-y-2">
-                    <p className="text-xs font-semibold text-white">Acesso Remoto fora do Wi-Fi (Opcional)</p>
-                    <p className="text-[11px] text-white/45">
-                      Se usar Cloudflare Tunnel ou Tailscale apontando para a porta {mobileInfo?.port || 47821}, cole a URL aqui para gerar o QR remoto.
-                    </p>
-                    <input
-                      value={store.mobile.remoteUrl || ''}
-                      onChange={(e) => update('mobile', { remoteUrl: e.target.value })}
-                      placeholder="https://shu.seudominio.com (opcional)"
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white font-mono-num"
-                    />
-                  </div>
-
-                  {/* Recent Transfers */}
-                  <div className="p-4 rounded-2xl bg-white/[0.035] border border-white/8 space-y-2">
-                    <p className="text-xs font-semibold text-white">
-                      Histórico de Transferências ({store.transfers.length})
-                    </p>
-                    <div className="max-h-44 overflow-y-auto space-y-1.5">
-                      {store.transfers.map((t) => (
-                        <div
-                          key={t.id}
-                          onClick={() => window.shuAPI?.openPath(t.filePath)}
-                          className="flex items-center justify-between p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] cursor-pointer text-xs"
-                        >
-                          <span className="truncate">{t.fileName}</span>
-                          <span className="text-[10.5px] text-white/45 shrink-0 ml-2 flex items-center gap-2">
-                            {formatBytes(t.size)} <ExternalLink className="w-3 h-3" />
-                          </span>
-                        </div>
-                      ))}
-                      {store.transfers.length === 0 && (
-                        <p className="text-xs text-white/40 py-4 text-center">
-                          Nenhum arquivo transferido ainda.
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ==================== SECTION: VISUAL & WINDOWS ==================== */}
-          {section === 'visual' && (
-            <div className="max-w-3xl mx-auto space-y-4">
-              <div>
-                <h2 className="text-xl font-bold text-white">Visual, OLED & Integração Windows</h2>
-                <p className="text-xs text-white/50">
-                  Calibrado para telas AMOLED e OLED.
-                </p>
-              </div>
-
-              <div className="space-y-2.5">
-                {[
-                  {
-                    key: 'oledPureBlack',
-                    title: 'Preto Puro AMOLED (#000000)',
-                    desc: 'Desliga os pixels da Dynamic Island para fundir com a borda da tela.',
-                    value: store.shu.oledPureBlack,
-                  },
-                  {
-                    key: 'autoHideFullscreen',
-                    title: 'Ocultar suavemente em Tela Cheia',
-                    desc: 'Recolhe a ilha para uma linha discreta em vídeos/jogos fullscreen; passe o mouse no topo para revelar.',
-                    value: store.shu.autoHideFullscreen,
-                  },
-                  {
-                    key: 'animationsEnabled',
-                    title: 'Animações fluidas de mola (Spring Physics)',
-                    desc: 'Transições orgânicas ao expandir, ouvir voz e receber arquivos.',
-                    value: store.shu.animationsEnabled,
-                  },
-                  {
-                    key: 'eyeTrackingEnabled',
-                    title: 'Olhos da Shu acompanham o cursor',
-                    desc: 'Micro-interação viva quando o mouse passa perto da Dynamic Island.',
-                    value: store.shu.eyeTrackingEnabled,
-                  },
-                  {
-                    key: 'ttsEnabled',
-                    title: 'Voz falada da Shu (TTS Português)',
-                    desc: 'A Shu responde falando em voz alta além de exibir o texto.',
-                    value: store.shu.ttsEnabled,
-                  },
-                ].map((opt) => (
-                  <div
-                    key={opt.key}
-                    className="p-4 rounded-2xl bg-white/[0.035] border border-white/8 flex items-center justify-between gap-4"
-                  >
-                    <div>
-                      <p className="text-xs font-semibold text-white">{opt.title}</p>
-                      <p className="text-[11px] text-white/45">{opt.desc}</p>
-                    </div>
-                    <button
-                      onClick={() => update('shu', { [opt.key]: !opt.value })}
-                      className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0 ${
-                        opt.value ? 'bg-emerald-500' : 'bg-white/15'
-                      }`}
-                    >
-                      <div
-                        className={`w-5 h-5 rounded-full bg-white transition-transform ${
-                          opt.value ? 'translate-x-5' : 'translate-x-0'
-                        }`}
-                      />
-                    </button>
-                  </div>
-                ))}
-
-                {/* Start with Windows */}
-                <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-semibold text-white flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-white" /> Iniciar junto com o Windows
-                    </p>
-                    <p className="text-[11px] text-white/50">
-                      Ativa a Shu Dynamic Island automaticamente ao ligar o computador.
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => window.shuAPI?.setStartup(!store.shu.startWithWindows)}
-                    className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0 ${
-                      store.shu.startWithWindows ? 'bg-white' : 'bg-white/15'
-                    }`}
-                  >
-                    <div
-                      className={`w-5 h-5 rounded-full bg-white transition-transform ${
-                        store.shu.startWithWindows ? 'translate-x-5' : 'translate-x-0'
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                {/* Island Size */}
-                <div className="p-4 rounded-2xl bg-white/[0.035] border border-white/8 flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold text-white">Tamanho da Pílula Recolhida</p>
-                    <p className="text-[11px] text-white/45">Ajuste a largura da Dynamic Island no topo da tela.</p>
-                  </div>
-                  <div className="flex gap-1.5">
-                    {(['small', 'medium', 'large'] as const).map((sz) => (
-                      <button
-                        key={sz}
-                        onClick={() => update('shu', { islandSize: sz })}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer ${
-                          store.shu.islandSize === sz
-                            ? 'bg-white text-black'
-                            : 'bg-white/8 text-white/70'
-                        }`}
-                      >
-                        {sz === 'small' ? 'Pequena' : sz === 'medium' ? 'Média' : 'Grande'}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
+          {section === 'integrations' && <IntegrationsSection store={store} update={update} />}
+          {section === 'brain' && <CloudSection store={store} update={update} openModels={() => setSection('models')} />}
+          {section === 'functions' && <FunctionsSection items={store.customFunctions} save={(items) => update('customFunctions', items)} />}
+          {section === 'mobile' && <MobileSection store={store} info={mobileInfo} setInfo={setMobileInfo} update={update} />}
+          {section === 'visual' && <SystemSection store={store} update={update} />}
         </div>
         </div>
       </main>

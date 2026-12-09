@@ -53,7 +53,7 @@ describe('LLM engine', () => {
     const onTool = vi.fn();
     const engine = createEngine({ spawnWorker: () => fakeWorker(script), totalRamGB: 32, runTool });
     const r = await engine.chat(req('r1', { onTool }));
-    expect(runTool).toHaveBeenCalledWith('open_app', { name: 'spotify' });
+    expect(runTool).toHaveBeenCalledWith('open_app', { name: 'spotify' }, { signal: expect.any(AbortSignal) });
     expect(onTool).toHaveBeenCalledWith({ name: 'open_app', args: { name: 'spotify' }, result: { ok: true, result: 'Abri spotify.' } });
     expect(r.text).toBe('ok:Abri spotify.');
   });
