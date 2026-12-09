@@ -13,8 +13,8 @@ Shu Island is free software published by the individual developer **zackdartdev*
 ("we"). Contact: **support.shuisland@gmail.com**.
 
 ### 2. The short version
-Shu runs on your computer. **We have no servers, no accounts and no analytics.** We do not
-receive, see, sell or share your data. Everything Shu stores stays on your device.
+Shu runs on your computer. **What you say, write and store in Shu stays on your device**, and there
+are no analytics. The only data we keep is your sign-in: name and e-mail (section 4).
 
 ### 3. What Shu processes on your device
 | Data | Why | Where it stays |
@@ -28,6 +28,10 @@ receive, see, sell or share your data. Everything Shu stores stays on your devic
 
 ### 4. When Shu uses the internet
 The core features work offline. Shu connects to the internet only to:
+- **Sign in**, once. Accounts run on Firebase Authentication (Google), which stores your e-mail, your
+  name if you sign in with Google, a protected form of your password if you use one, and sign-in dates
+  and IP addresses, possibly outside Brazil. We use it only to identify your account and keep it until
+  you delete it (ShuStudio → Privacy → Delete account).
 - **Download models** (from Hugging Face) after you confirm, on first launch or in ShuStudio.
 - **Optional integrations you turn on** (for example Google Calendar, Google Tasks, Google Drive,
   Notion, MCP servers). Data flows directly between your device and that service, under that
@@ -48,8 +52,8 @@ Shu's use of information received from Google APIs adheres to the Google API Ser
 Policy, including the Limited Use requirements.
 
 ### 6. Legal bases (LGPD, Brazil)
-Because processing happens on your own device, under your control, we do not act as a data
-controller of that data. Where Brazilian law (Lei 13.709/2018) applies, processing relies on your
+We are the controller of your sign-in data, processed to provide the account you ask for (art. 7, V).
+Everything else is processed on your own device, under your control. Where Brazilian law (Lei 13.709/2018) applies, processing relies on your
 **consent** (art. 7, I): the microphone and the model download are asked on first launch; the wake
 word, computer use and each integration start off and only work after you turn them on. You can
 withdraw it at any time.
@@ -77,9 +81,8 @@ A Shu Island é um software gratuito publicado pelo desenvolvedor individual
 **zackdartdev** ("nós"). Contato: **support.shuisland@gmail.com**.
 
 ### 2. Resumo
-A Shu roda no seu computador. **Não temos servidores, contas nem métricas de uso.** Não
-recebemos, não vemos, não vendemos e não compartilhamos os seus dados. Tudo o que a Shu guarda
-fica no seu dispositivo.
+A Shu roda no seu computador. **O que você diz, escreve e guarda na Shu fica no seu dispositivo**, e
+não há métricas de uso. O único dado que guardamos é o do seu login: nome e e-mail (seção 4).
 
 ### 3. O que a Shu trata no seu dispositivo
 | Dado | Para quê | Onde fica |
@@ -93,6 +96,10 @@ fica no seu dispositivo.
 
 ### 4. Quando a Shu usa a internet
 Os recursos principais funcionam offline. A Shu só se conecta à internet para:
+- **Entrar na conta**, uma vez. As contas usam o Firebase Authentication (Google), que guarda seu
+  e-mail, seu nome se você entrar com o Google, uma forma protegida da senha se você usar uma, e datas
+  e endereços IP de acesso, possivelmente fora do Brasil. Usamos isso só para identificar a sua conta,
+  até você apagá-la (ShuStudio → Privacidade → Apagar conta).
 - **Baixar modelos** (do Hugging Face), depois que você confirma, na primeira abertura ou no ShuStudio.
 - **Integrações opcionais que você ativar** (por exemplo Google Agenda, Google Tarefas, Google Drive,
   Notion, servidores MCP). Os dados trafegam direto entre o seu dispositivo e o serviço, sob a
@@ -114,8 +121,8 @@ revoga o acesso e apaga o cache. O uso de informações recebidas das APIs do Go
 API Services User Data Policy, incluindo os requisitos de Uso Limitado.
 
 ### 6. Bases legais (LGPD)
-Como o tratamento acontece no seu próprio dispositivo, sob o seu controle, nós não atuamos como
-controladores desses dados. Quando a Lei 13.709/2018 se aplicar, o tratamento se baseia no seu
+Somos os controladores dos dados do seu login, tratados para oferecer a conta que você pede (art. 7º,
+V). Todo o resto é tratado no seu próprio dispositivo, sob o seu controle. Quando a Lei 13.709/2018 se aplicar, o tratamento se baseia no seu
 **consentimento** (art. 7º, I): o microfone e o download do modelo são pedidos na primeira abertura; a
 palavra de ativação, o uso do computador e cada integração começam desligados e só funcionam depois
 que você liga. Você pode revogar a qualquer momento.
