@@ -9,9 +9,8 @@ Last updated · Última atualização: 2026-12-09 · Applies to Shu Island v1.2
 ## English
 
 ### 1. Who is responsible
-Shu Island is free, open-source software published by the individual developer **zackdartdev**
-("we"). Contact: open an issue at https://github.com/zackdartdev/heyshu/issues or use the contact
-on the developer's GitHub profile.
+Shu Island is free software published by the individual developer **zackdartdev**
+("we"). Contact: **support.shuisland@gmail.com**.
 
 ### 2. The short version
 Shu runs on your computer. **We have no servers, no accounts and no analytics.** We do not
@@ -74,9 +73,8 @@ We will publish changes to this policy in the repository and in release notes.
 ## Português (Brasil)
 
 ### 1. Quem é o responsável
-A Shu Island é um software gratuito e de código aberto publicado pelo desenvolvedor individual
-**zackdartdev** ("nós"). Contato: abra uma issue em https://github.com/zackdartdev/heyshu/issues ou
-use o contato do perfil do desenvolvedor no GitHub.
+A Shu Island é um software gratuito publicado pelo desenvolvedor individual
+**zackdartdev** ("nós"). Contato: **support.shuisland@gmail.com**.
 
 ### 2. Resumo
 A Shu roda no seu computador. **Não temos servidores, contas nem métricas de uso.** Não

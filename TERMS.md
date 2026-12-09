@@ -8,7 +8,7 @@ Last updated · Última atualização: 2026-11-29 · Applies to Shu Island v1.2
 
 ## English
 
-1. **The software.** Shu Island is free, open-source software licensed under the [MIT License](LICENSE).
+1. **The software.** Shu Island is free software licensed under the [MIT License](LICENSE).
    By installing or using it you accept these terms and the [Privacy Policy](PRIVACY.md).
 2. **Experimental builds.** v1.2 builds are experimental and unsigned. Features may change, break
    or be removed. Keep backups of important files.
@@ -27,13 +27,13 @@ Last updated · Última atualização: 2026-11-29 · Applies to Shu Island v1.2
 7. **No warranty, limited liability.** The software is provided "as is", without warranty of any
    kind. To the extent permitted by law, the authors are not liable for damages arising from its use.
 8. **Changes.** These terms may be updated with new versions. Continued use means acceptance.
-9. **Contact.** https://github.com/zackdartdev/heyshu/issues
+9. **Contact.** support.shuisland@gmail.com
 
 ---
 
 ## Português (Brasil)
 
-1. **O software.** A Shu Island é um software gratuito e de código aberto, licenciado sob a
+1. **O software.** A Shu Island é um software gratuito, licenciado sob a
    [Licença MIT](LICENSE). Ao instalar ou usar, você aceita estes termos e a
    [Política de Privacidade](PRIVACY.md).
 2. **Versões experimentais.** As versões 1.2 são experimentais e não assinadas. Recursos podem
@@ -56,4 +56,4 @@ Last updated · Última atualização: 2026-11-29 · Applies to Shu Island v1.2
    decorrentes do uso.
 8. **Alterações.** Estes termos podem ser atualizados com novas versões. Continuar usando
    significa aceitar.
-9. **Contato.** https://github.com/zackdartdev/heyshu/issues
+9. **Contato.** support.shuisland@gmail.com
