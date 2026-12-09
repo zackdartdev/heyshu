@@ -9,8 +9,10 @@ const MAX_RESULTS = 5;
 const SNIPPET = 400;
 const READ_CHARS = 6000;
 
-// Same length as the original, so an index found here is valid there
-const fold = (s) => Array.from(s, (c) => c.normalize('NFD')[0].toLowerCase()[0]).join('');
+const MAX_TOTAL = 40 * 1024 * 1024;
+
+// Without accents or case. Composed text keeps its length, so an index found here works there too
+const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const label = (root, file) => [path.basename(root), ...path.relative(root, file).split(path.sep)].join('/');
 
 async function listFiles(root) {
@@ -58,10 +60,13 @@ async function searchDocs(folders, query) {
   const terms = [...new Set(long.length ? long : all)].slice(0, 8);
   if (!terms.length) return [];
   const found = [];
+  let read = 0;
   for (const { path: root } of folders) {
     for (const file of await listFiles(root)) {
       const text = await readText(file);
       if (text === null) continue;
+      read += text.length;
+      if (read > MAX_TOTAL) break;
       const s = score(path.basename(file), text, terms);
       if (!s.points) continue;
       const start = Math.max(0, s.first - 80);
@@ -75,7 +80,7 @@ async function searchDocs(folders, query) {
 async function readDoc(folders, name) {
   const [base, ...rest] = String(name).split('/');
   for (const { path: root } of folders) {
-    if (path.basename(root) !== base || !rest.length) continue;
+    if (path.basename(root) !== base || !rest.length || rest.some((part) => part.startsWith('.'))) continue;
     const [realRoot, real] = await Promise.all([fs.realpath(root), fs.realpath(path.join(root, ...rest))]).catch(() => []);
     if (!real || !real.startsWith(realRoot + path.sep) || !EXTENSIONS.has(path.extname(real).toLowerCase())) continue;
     const text = await readText(real);

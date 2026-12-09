@@ -47,7 +47,7 @@ function createEngine({ spawnWorker, totalRamGB, runTool, idleMs = 5 * 60 * 1000
       case 'tool': {
         if (!p) return;
         Promise.resolve()
-          .then(() => runTool(msg.name, msg.args, { requestId: msg.requestId }))
+          .then(() => runTool(msg.name, msg.args, { signal: p.stop.signal }))
           .catch((e) => ({ ok: false, error: String(e?.message || e) }))
           .then((result) => {
             p.onTool?.({ name: msg.name, args: msg.args, result });
@@ -103,6 +103,7 @@ function createEngine({ spawnWorker, totalRamGB, runTool, idleMs = 5 * 60 * 1000
   }
 
   function abort(requestId) {
+    pending.get(requestId)?.stop?.abort(); // closes a permission question left open
     if (pending.has(requestId) && worker) worker.postMessage({ type: 'abort', requestId });
   }
 
@@ -123,7 +124,7 @@ function createEngine({ spawnWorker, totalRamGB, runTool, idleMs = 5 * 60 * 1000
     await ensureLoaded(modelPath, contextSize);
     current = requestId;
     return new Promise((resolve, reject) => {
-      pending.set(requestId, { resolve, reject, onToken, onThought, onTool });
+      pending.set(requestId, { resolve, reject, onToken, onThought, onTool, stop: new AbortController() });
       worker.postMessage({ type: 'chat', requestId, messages, systemPrompt, think: !!think, tools, extraTools });
     });
   }

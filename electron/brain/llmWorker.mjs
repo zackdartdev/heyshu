@@ -41,7 +41,7 @@ function buildFunctions(requestId, extraTools = {}) {
       params: spec.schema || toSchema(spec.params),
       handler: (args) => new Promise((resolve) => {
         const callId = `k${++callSeq}`;
-        toolWaiters.set(callId, resolve);
+        toolWaiters.set(callId, { requestId, resolve });
         send({ type: 'tool', requestId, callId, name, args: args ?? {} });
       }),
     });
@@ -126,15 +126,21 @@ port.on('message', (event) => {
   const msg = event.data;
   if (!msg || typeof msg !== 'object') return;
   if (msg.type === 'abort') {
+    // Nothing may keep a stopped reply waiting: not a permission question, not a slow tool
+    for (const [callId, w] of toolWaiters) {
+      if (w.requestId !== msg.requestId) continue;
+      toolWaiters.delete(callId);
+      w.resolve({ ok: false, error: 'Interrompido.' });
+    }
     const ctrl = controllers.get(msg.requestId);
     if (ctrl) ctrl.abort();
     else abortedEarly.add(msg.requestId);
     return;
   }
   if (msg.type === 'tool-result') {
-    const resolve = toolWaiters.get(msg.callId);
+    const waiter = toolWaiters.get(msg.callId);
     toolWaiters.delete(msg.callId);
-    return resolve?.(msg.result);
+    return waiter?.resolve(msg.result);
   }
   if (msg.type === 'probe') queue = queue.then(() => probe());
   if (msg.type === 'load') queue = queue.then(() => load(msg));

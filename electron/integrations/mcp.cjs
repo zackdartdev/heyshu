@@ -10,7 +10,7 @@ const { toLocalSchema, dropNulls } = require('./schema.cjs');
 const CONNECT_MS = 60000; // the first run of an npx server downloads it
 const CALL_MS = 60000;
 const DEFAULT_TOOLS = 8; // a small model gets lost with more
-const MAX_TOOLS = 24;
+const MAX_TOOLS = 12; // each one takes room in the model's context
 const MAX_LISTED = 100;
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
@@ -51,7 +51,7 @@ function defaultTransport(server) {
 function friendlyError(err) {
   const m = String(err?.message || err);
   if (err?.code === 'ENOENT' || /ENOENT/.test(m)) return 'Não encontrei esse programa neste PC.';
-  if (/401|403|unauthorized/i.test(m)) return 'O servidor recusou o acesso. Confira a chave.';
+  if (/\b(401|403)\b|unauthorized/i.test(m)) return 'O servidor recusou o acesso. Confira a chave.';
   if (/timed out|timeout/i.test(m)) return 'O servidor demorou demais para responder.';
   if (/connection closed/i.test(m)) return 'O servidor fechou logo depois de abrir. Confira o comando e as variáveis.';
   return m.slice(0, 200);
@@ -117,11 +117,11 @@ function createMcpHub({ servers, onChange = () => {}, transportFor = defaultTran
 
   const specs = () => Object.fromEntries([...offered()].map(([name, { server, tool }]) => [name, { description: `[${server.name}] ${tool.description || tool.name}`, schema: toLocalSchema(tool.inputSchema) }]));
 
-  async function call({ server, tool }, args) {
+  async function call({ server, tool }, args, signal) {
     const entry = live.get(server.id);
     if (entry?.state !== 'on') return { ok: false, error: `${server.name} não está conectado.` };
     try {
-      const r = await entry.client.callTool({ name: tool.name, arguments: dropNulls(args || {}) }, undefined, { timeout: CALL_MS });
+      const r = await entry.client.callTool({ name: tool.name, arguments: dropNulls(args || {}) }, undefined, { timeout: CALL_MS, signal });
       const text = (r.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
       return r.isError ? { ok: false, error: text.slice(0, 500) || 'A ferramenta falhou.' } : { ok: true, result: text || 'Feito.' };
     } catch (err) {
@@ -132,7 +132,7 @@ function createMcpHub({ servers, onChange = () => {}, transportFor = defaultTran
   const status = () => servers().map((s) => {
     const entry = live.get(s.id);
     return {
-      id: s.id, name: s.name, transport: s.transport, target: s.target, enabled: s.enabled, hasToken: !!s.token,
+      id: s.id, name: s.name, transport: s.transport, target: s.target.split('?')[0], enabled: s.enabled, hasToken: !!s.token,
       state: entry?.state || 'off', error: entry?.error || null,
       tools: toolsOf(s).map(({ inputSchema, ...t }) => t),
     };

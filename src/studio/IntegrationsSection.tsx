@@ -26,6 +26,8 @@ export function IntegrationsSection({ store, update }: Props) {
     setBusy(action);
     setNote('');
     const r = await window.shuAPI?.integrationsAction(action, arg);
+    // A newer Google attempt replaced this one and is still waiting
+    if (action === 'google-connect' && r?.cancelled) return false;
     setBusy((b) => (b === action ? '' : b));
     if (!r?.ok && !r?.cancelled) setNote(r?.error || 'Não deu certo desta vez. Tente de novo.');
     return !!r?.ok;

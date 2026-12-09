@@ -333,12 +333,16 @@ function createChatWindow() {
 }
 
 /** A yes or no the model cannot answer for the user. No answer in a minute means no. */
-async function confirmAction({ message, detail }) {
-  const { response } = await dialog.showMessageBox({
+async function confirmAction({ message, detail, signal }) {
+  if (signal?.aborted) return false;
+  const focused = [studioWindow, chatWindow].find((w) => w && !w.isDestroyed() && w.isFocused());
+  app.focus({ steal: true });
+  const options = {
     type: 'question', title: 'Shu', message, detail, buttons: ['Não', 'Permitir'], defaultId: 0, cancelId: 0, noLink: true,
-    signal: AbortSignal.timeout(60000),
-  });
-  return response === 1;
+    signal: AbortSignal.any([AbortSignal.timeout(60000), ...(signal ? [signal] : [])]),
+  };
+  const { response } = await (focused ? dialog.showMessageBox(focused, options) : dialog.showMessageBox(options));
+  return response === 1 && !signal?.aborted;
 }
 
 /** The Google client of this build, written by CI from repository secrets. Missing in local builds. */
@@ -894,7 +898,7 @@ function registerIpc() {
   // Store
   ipcMain.handle('store:get', () => forWindows(store.getAll()));
   ipcMain.handle('store:update', (_e, { section, patch }) => {
-    if (section === 'integrations') return null; // its own channels ask the user first
+    if (section === 'integrations' || !Object.hasOwn(store.getAll(), section)) return null; // its own channels ask the user first
     const updated = store.updateSection(section, patch);
     broadcastDesktop('store-updated', store.getAll());
     if (section === 'shu' && patch && 'islandMode' in patch) createTray();
