@@ -214,19 +214,6 @@ export const ShuStudio: React.FC = () => {
             <span className="cf-btn-title">Shu Chat</span>
             <small>Abrir</small>
           </button>
-          <div className="cf-mock" style={{ marginTop: 8, padding: 12, gap: 6 }}>
-            <b style={{ fontSize: 12.5 }}>Atalhos</b>
-            {[
-              ['Mostrar ou esconder', store.shu.hotkeyToggle || 'Ctrl+Alt+Space'],
-              ['Falar com a Shu', store.shu.hotkeyVoice || 'Alt+V'],
-              ['Enviar arquivo', 'Alt+D'],
-            ].map(([k, v]) => (
-              <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 11.5 }}>
-                <span className="sub" style={{ color: 'var(--text-faint)' }}>{k}</span>
-                <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{v}</span>
-              </div>
-            ))}
-          </div>
         </div>
       </aside>
 
