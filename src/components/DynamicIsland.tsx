@@ -45,7 +45,10 @@ import {
   RoutinesPanel,
 } from './IslandPanels';
 import '../styles/island.css';
-import { startMic, stopMic, playSamples, saySystem } from '../voice/mic';
+import { startMic, stopMic, playSamples, saySystem, micLevel } from '../voice/mic';
+import { ReactionFace, type ReactionFaceHandle } from '../reactions/ReactionFace';
+import { createReactionQueue } from '../reactions/queue';
+import { reactionForVoice, reactionForMood, reactionForStats, reactionForTool } from '../reactions/events';
 
 /** Views of the expanded notch. "home", "music" and "grid" are the site's own views. */
 type IslandTab =
@@ -72,6 +75,36 @@ class PanelBoundary extends React.Component<{ children: React.ReactNode }, { fai
   render() {
     return this.state.failed ? <p className="home-reply">Este painel não carregou. Volte e abra de novo.</p> : this.props.children;
   }
+}
+
+/** 15 bars driven by the real microphone level (only rendered while the mic is open). */
+function LiveWave() {
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    let raf = 0;
+    let level = 0;
+    const N = 15;
+    const tick = (t: number) => {
+      level += (micLevel.value - level) * 0.35;
+      const bars = box.current?.children;
+      if (bars) {
+        for (let i = 0; i < N; i++) {
+          const center = 1 - (Math.abs(i - (N - 1) / 2) / ((N - 1) / 2)) * 0.6;
+          const jitter = 0.7 + 0.3 * Math.sin(t / 70 + i * 1.7);
+          const v = Math.max(0.12, Math.min(1, level * 9 * center * jitter));
+          (bars[i] as HTMLElement).style.transform = `scaleY(${v.toFixed(3)})`;
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return (
+    <span className="live-wave" ref={box} aria-hidden>
+      {Array.from({ length: 15 }, (_, i) => <i key={i} />)}
+    </span>
+  );
 }
 
 /** "Dom 29 Nov 18:07", as in the site's notch toolbar. */
@@ -121,6 +154,13 @@ export const DynamicIsland: React.FC = () => {
   const [revealed, setRevealed] = useState(true);
   /** The microphone is open (dictation, command or wake word): shown as a red dot, always. */
   const [micOpen, setMicOpen] = useState(false);
+  const faceRef = useRef<ReactionFaceHandle>(null);
+  /** Latest reaction asked for while the face was hidden; replayed when it shows again. */
+  const reactionQueue = useRef(createReactionQueue());
+  const faceVisibleRef = useRef(false);
+  const lastBattery = useRef<{ battery?: number; charging?: boolean } | null>(null);
+  const lastInteraction = useRef(Date.now());
+  const clickTimer = useRef<number | null>(null);
   const [look, setLook] = useState({ x: 0, y: 0 });
 
   // Active Countdown Timer
@@ -169,7 +209,21 @@ export const DynamicIsland: React.FC = () => {
       api.on('chat-updated', (chatHistory) =>
         setStore((prev) => (prev ? { ...prev, chatHistory } : prev))
       ),
-      api.on('system-stats', (s) => setStats(s)),
+      api.on('system-stats', (s) => {
+        setStats(s);
+        const now = s?.battery ? { battery: s.battery.percent, charging: s.battery.charging } : null;
+        const r = reactionForStats(now, lastBattery.current);
+        if (now) lastBattery.current = now;
+        if (r) react(r);
+      }),
+      api.on('island-react', (name) => react(String(name))),
+      api.on('island-look', ({ x, y }) => faceRef.current?.look(x, y)),
+      api.on('chat-stream', (ev) => {
+        if (ev.kind === 'start') react('Pensando');
+        else if (ev.kind === 'tool' && ev.tool) react(reactionForTool(ev.tool.name, !!ev.tool.result?.ok));
+        else if (ev.kind === 'done' && !ev.message?.tools?.length) react(reactionForMood(ev.message?.mood) || 'Feliz');
+        else if (ev.kind === 'error') react('Erro');
+      }),
       api.on('media-updated', (m) => setMedia(m)),
       api.on('clipboard-updated', (clipboardHistory) =>
         setStore((prev) => (prev ? { ...prev, clipboardHistory } : prev))
@@ -213,6 +267,8 @@ export const DynamicIsland: React.FC = () => {
         }
       }),
       api.on('voice-state', (ev) => {
+        const vr = reactionForVoice(ev);
+        if (vr && vr !== 'Ouvindo' && vr !== 'Ditando') react(vr);
         const LABEL: Record<string, string> = {
           listening: 'Um instante…',
           dictating: 'Um instante… (ditado)',
@@ -318,6 +374,7 @@ export const DynamicIsland: React.FC = () => {
           setTimerRunning(false);
           setMood('happy');
           showToast({ title: 'Timer concluído! ⏰', subtitle: timerLabel || 'Tempo esgotado' }, 7000);
+          react('Timer acabou');
           speakText(`Seu timer ${timerLabel || ''} terminou!`);
           return 0;
         }
@@ -357,6 +414,7 @@ export const DynamicIsland: React.FC = () => {
       const reply = await window.shuAPI.askShu(msg);
       setHomeReply({ text: reply.text });
       setMood(reply.mood || 'happy');
+      react(reactionForMood(reply.mood) || 'Feliz');
       if (store?.shu.ttsEnabled !== false) speakText(reply.text);
       setTimeout(() => setMood('idle'), 2600);
     } catch {
@@ -389,6 +447,7 @@ export const DynamicIsland: React.FC = () => {
       }
     }
     if (sent > 0) {
+      react('Arquivo recebido');
       setMood('happy');
       showToast({
         title: sent === 1 ? 'Enviado para o celular!' : `${sent} arquivos enviados ao celular!`,
@@ -404,6 +463,8 @@ export const DynamicIsland: React.FC = () => {
     const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
     setLook({ x: nx, y: ny });
+    faceRef.current?.look(nx, ny);
+    lastInteraction.current = Date.now();
   };
 
   const shu = store?.shu;
@@ -493,6 +554,59 @@ export const DynamicIsland: React.FC = () => {
     ro.observe(el);
     return () => ro.disconnect();
   }, [targetWidth, targetHeight, targetRadius, ears, isRevealHidden]);
+
+  const faceVisible = !expanded && !isSleekHidden && compact === 'idle';
+  faceVisibleRef.current = faceVisible;
+
+  /** Plays a reaction now if the face is showing, otherwise keeps it for when it shows again. */
+  function react(name: string | null) {
+    if (!name) return;
+    lastInteraction.current = Date.now();
+    if (faceVisibleRef.current && faceRef.current) faceRef.current.play(name);
+    else reactionQueue.current.hold(name);
+  }
+
+  function onFaceReady() {
+    const name = reactionQueue.current.take();
+    if (name) setTimeout(() => faceRef.current?.play(name), 350);
+  }
+
+  // Once a day: "Olá" the first time the island shows
+  useEffect(() => {
+    const today = new Date().toDateString();
+    let helloTimer = 0;
+    let last = '';
+    try { last = localStorage.getItem('shu-hello-day') || ''; } catch {}
+    if (last !== today) {
+      helloTimer = window.setTimeout(() => {
+        // Only counts as said when the face is there to say it; otherwise it waits for next launch
+        if (!faceVisibleRef.current) return;
+        try { localStorage.setItem('shu-hello-day', today); } catch {}
+        react('Olá');
+      }, 1500);
+    }
+    // 10 min without anything happening → bored; late at night → sleepy, once an hour
+    const id = window.setInterval(() => {
+      const now = new Date();
+      const idleMs = Date.now() - lastInteraction.current;
+      if (idleMs > 10 * 60 * 1000) react('Entediada');
+      if ((now.getHours() >= 23 || now.getHours() < 6) && now.getMinutes() === 0) react('Sonolenta');
+    }, 60 * 1000);
+    return () => {
+      window.clearInterval(id);
+      window.clearTimeout(helloTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // A click still waiting to become a double click dies with the idle face (a toast may replace it)
+  useEffect(
+    () => () => {
+      if (clickTimer.current) window.clearTimeout(clickTimer.current);
+      clickTimer.current = null;
+    },
+    [faceVisible],
+  );
 
   const open = (tab: IslandTab) => {
     setActiveTab(tab);
@@ -586,19 +700,30 @@ export const DynamicIsland: React.FC = () => {
 
             {/* ========== COLLAPSED ========== */}
             {!expanded && !isSleekHidden && (
-              <div key={`c-${compact}`} className="notch-view" onClick={() => open('home')}>
+              <div
+                key={`c-${compact}`}
+                className="notch-view"
+                onClick={() => {
+                  // single click opens; a double click tickles Shu instead (spec §8.1: Cócegas)
+                  if (compact !== 'idle') return open('home');
+                  if (clickTimer.current) return;
+                  clickTimer.current = window.setTimeout(() => { clickTimer.current = null; open('home'); }, 240);
+                }}
+                onDoubleClick={() => {
+                  if (clickTimer.current) { window.clearTimeout(clickTimer.current); clickTimer.current = null; }
+                  react('Cócegas');
+                }}
+              >
                 {compact === 'idle' ? (
                   <div className="notch-idle-view" style={{ height: '100%', position: 'relative' }}>
-                    {micOpen && <span className="mic-dot" aria-label="Microfone aberto" style={{ position: 'absolute', right: 20, top: '50%', transform: 'translateY(-50%)' }} />}
-                    <div className="eye-track-wrap" style={eyeShift}>
-                      <Eyes cls="hero-eye" />
-                    </div>
+                    {micOpen && <span className="mic-dot" aria-label="Microfone aberto" style={{ position: 'absolute', right: 20, top: '50%', transform: 'translateY(-50%)', zIndex: 4 }} />}
+                    <ReactionFace ref={faceRef} intensity={shu?.reactionIntensity ?? 1} blink={shu?.blinkEnabled !== false} onReady={onFaceReady} />
                   </div>
                 ) : (
                   <div className="notch-compact-bar">
                     <div className="compact-left">
                       {micOpen && <span className="mic-dot" aria-label="Microfone aberto" />}
-                      <span className="compact-eyes"><Eyes /></span>
+                      {compact === 'listening' && micOpen ? <LiveWave /> : <span className="compact-eyes"><Eyes /></span>}
                       {compact === 'drop' && <span className="compact-text">Solte para enviar ao celular</span>}
                       {compact === 'listening' && <span className="compact-text">{liveTranscript || 'Ouvindo…'}</span>}
                       {compact === 'toast' && toast && (

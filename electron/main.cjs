@@ -343,9 +343,30 @@ function startBrain() {
 function startRevealWatcher() {
   let state = { revealed: false, lastInsideAt: 0 };
   let sent = null;
+  let lastLook = null;
   setInterval(() => {
     if (!islandWindow || islandWindow.isDestroyed()) return;
-    const mode = store.getAll().shu.islandMode || 'overlay';
+    const shuCfg = store.getAll().shu;
+    // Eyes follow the cursor anywhere on screen (spec §8: global cursor, ~20 Hz while visible)
+    const tracking = shuCfg.eyeTrackingEnabled !== false && !islandExpanded && sent !== false;
+    if (!tracking && lastLook) {
+      lastLook = null;
+      islandWindow.webContents.send('island-look', { x: 0, y: 0 }); // eyes back to the centre
+    }
+    if (tracking) {
+      const p = screen.getCursorScreenPoint();
+      const b = islandWindow.getBounds();
+      const dx = p.x - (b.x + b.width / 2);
+      const dy = p.y - (b.y + 27);
+      const d = Math.hypot(dx, dy) || 1;
+      const pull = Math.min(1, d / 420);
+      const look = { x: +((dx / d) * pull).toFixed(2), y: +((dy / d) * pull).toFixed(2) };
+      if (!lastLook || Math.abs(look.x - lastLook.x) > 0.03 || Math.abs(look.y - lastLook.y) > 0.03) {
+        lastLook = look;
+        islandWindow.webContents.send('island-look', look);
+      }
+    }
+    const mode = shuCfg.islandMode || 'overlay';
     if (mode !== 'reveal') {
       if (sent !== true) {
         sent = true;
@@ -690,6 +711,10 @@ function registerIpc() {
 
   ipcMain.on('window:open-studio', (_e, section) => createStudioWindow(section || 'home'));
   ipcMain.on('window:open-chat', () => createChatWindow());
+  // Studio "Ver reações": play one on the island
+  ipcMain.on('island:react', (_e, name) => {
+    if (islandWindow && !islandWindow.isDestroyed()) islandWindow.webContents.send('island-react', String(name || ''));
+  });
   ipcMain.on('window:chat-control', (_e, action) => {
     if (!chatWindow || chatWindow.isDestroyed()) return;
     if (action === 'close') chatWindow.close();

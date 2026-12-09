@@ -19,6 +19,9 @@ class ShuPcm extends AudioWorkletProcessor {
 registerProcessor('shu-pcm', ShuPcm);
 `;
 
+/** Smoothed RMS of the latest mic chunk (0..~0.3), read by the island's live waveform. */
+export const micLevel = { value: 0 };
+
 let ctx: AudioContext | null = null;
 let stream: MediaStream | null = null;
 let node: AudioWorkletNode | null = null;
@@ -36,7 +39,13 @@ export async function startMic(onChunk: (samples: Float32Array) => void): Promis
     URL.revokeObjectURL(url);
     const source = ctx.createMediaStreamSource(stream);
     node = new AudioWorkletNode(ctx, 'shu-pcm');
-    node.port.onmessage = (e) => onChunk(e.data as Float32Array);
+    node.port.onmessage = (e) => {
+      const chunk = e.data as Float32Array;
+      let sum = 0;
+      for (let i = 0; i < chunk.length; i += 4) sum += chunk[i] * chunk[i];
+      micLevel.value = Math.sqrt(sum / (chunk.length / 4));
+      onChunk(chunk);
+    };
     source.connect(node);
   })();
   try {
@@ -50,6 +59,7 @@ export async function startMic(onChunk: (samples: Float32Array) => void): Promis
 }
 
 export function stopMic() {
+  micLevel.value = 0;
   node?.port.close();
   node?.disconnect();
   stream?.getTracks().forEach((t) => t.stop());

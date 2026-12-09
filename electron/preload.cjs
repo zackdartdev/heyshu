@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld('shuAPI', {
 
   // Local brain (Qwen3) and Shu Chat
   openChat: () => ipcRenderer.send('window:open-chat'),
+  reactOnIsland: (name) => ipcRenderer.send('island:react', name),
   chatWindow: (action) => ipcRenderer.send('window:chat-control', action),
   brainCatalog: () => ipcRenderer.invoke('brain:catalog'),
   brainDownload: (id) => ipcRenderer.invoke('brain:download', id),
@@ -107,6 +108,8 @@ contextBridge.exposeInMainWorld('shuAPI', {
       'mobile-qr-updated',
       'island-reveal',
       'voice-state',
+      'island-react',
+      'island-look',
       'voice-mic',
       'voice-play',
       'voice-say',
