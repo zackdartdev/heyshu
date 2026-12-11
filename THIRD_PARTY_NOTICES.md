@@ -9,6 +9,8 @@ Model weights are not stored in this repository; they are downloaded on first us
 | React, React DOM | UI | MIT |
 | framer-motion | Animations | MIT |
 | lucide-react | Icons | ISC |
+| simple-icons | Notion, Obsidian and Google service marks | CC0-1.0 |
+| @lobehub/icons | AI service marks | MIT |
 | Vite, Tailwind CSS | Build and styles | MIT |
 | Express, ws, multer, cors, qrcode | ShuDrop local server | MIT |
 | llama.cpp / node-llama-cpp | Local LLM runtime | MIT |
@@ -17,5 +19,6 @@ Model weights are not stored in this repository; they are downloaded on first us
 | Vosk and Vosk small models | Wake word | Apache-2.0 |
 | Piper and Piper voices | Text-to-speech | MIT (voices: see each voice's model card) |
 
-Trademarks (Windows, macOS, Google, Spotify, Notion, Obsidian, Qwen) belong to their owners and are
+Trademarks (Windows, macOS, Google, Spotify, Notion, Obsidian, Qwen, Anthropic, OpenAI, OpenRouter, xAI,
+DeepSeek, Groq, MCP) belong to their owners and are
 used only to describe compatibility.
