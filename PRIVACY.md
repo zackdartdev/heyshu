@@ -19,8 +19,8 @@ are no analytics. The only data we keep is your sign-in: name and e-mail (sectio
 ### 3. What Shu processes on your device
 | Data | Why | Where it stays |
 | --- | --- | --- |
-| Microphone audio | Wake word, voice commands, dictation, meeting notes | Processed in memory. Temporary audio buffers are deleted after transcription. Meeting recordings are saved only if you choose to. |
-| Transcripts, chats, reports, memories, tasks, notes | Features you use | Local app data folder |
+| Microphone audio | Wake word, voice commands, dictation, meeting notes | Processed in memory. Temporary audio buffers are deleted after transcription. Meeting audio is not saved: only the written notes are. |
+| Transcripts, chats, reports, memories, tasks, notes, list of computer use actions | Features you use | Local app data folder |
 | Clipboard history and ShuDrop items | Clipboard history and phone ↔ PC transfer | Local app data folder and `Downloads/ShuDrop` |
 | Screen content (screenshots, OCR, accessibility tree) | Only when you use screen reading or computer use | Processed in memory; screenshots are saved only when you ask |
 | Hardware info (RAM, GPU, battery, CPU) | Recommend a model, PC health dashboard | Local |
@@ -36,8 +36,12 @@ The core features work offline. Shu connects to the internet only to:
 - **Optional integrations you turn on** (for example Google Calendar, Google Tasks, Google Drive,
   Notion, MCP servers). Data flows directly between your device and that service, under that
   service's own privacy policy. We never receive it.
-- **Cloud AI, if you add your own key** (Groq, Gemini, OpenAI or Claude): your question and the recent
-  conversation go to that provider. Without a key, everything is answered on your computer.
+- **Cloud AI, if you add your own key and turn it on** (Anthropic, OpenAI, Google Gemini, OpenRouter,
+  xAI, DeepSeek or Groq): your questions, attached files, the conversation, your memories and open
+  tasks, and the results of the tools Shu uses to answer (such as a calendar event or a passage of one
+  of your files) go to that provider. A second switch, "Superpoderes", also sends it screen text,
+  meetings, selected text, computer use and reports. Your key is stored encrypted and goes only to its
+  provider, whose terms and prices apply. With the cloud off, everything is answered on your computer.
 - **Check releases** on GitHub, only if you open the download page or enable update checks.
 
 ShuDrop works over your local network only and requires pairing each phone with a QR code.
@@ -87,8 +91,8 @@ não há métricas de uso. O único dado que guardamos é o do seu login: nome e
 ### 3. O que a Shu trata no seu dispositivo
 | Dado | Para quê | Onde fica |
 | --- | --- | --- |
-| Áudio do microfone | Palavra de ativação, comandos de voz, ditado, notas de reunião | Processado em memória. Trechos temporários são apagados após a transcrição. Gravações de reunião só são salvas se você escolher. |
-| Transcrições, conversas, relatórios, memórias, tarefas, notas | Recursos que você usa | Pasta local de dados do app |
+| Áudio do microfone | Palavra de ativação, comandos de voz, ditado, notas de reunião | Processado em memória. Trechos temporários são apagados após a transcrição. O áudio das reuniões não é salvo: ficam só as notas escritas. |
+| Transcrições, conversas, relatórios, memórias, tarefas, notas, lista do que a Shu fez no computador | Recursos que você usa | Pasta local de dados do app |
 | Histórico da área de transferência e itens do ShuDrop | Histórico e transferência celular ↔ PC | Pasta local de dados e `Downloads/ShuDrop` |
 | Conteúdo da tela (prints, OCR, árvore de acessibilidade) | Só quando você usa leitura de tela ou uso do computador | Processado em memória; prints só são salvos quando você pede |
 | Informações do hardware (RAM, GPU, bateria, CPU) | Recomendar um modelo e mostrar a saúde do PC | Local |
@@ -104,8 +108,13 @@ Os recursos principais funcionam offline. A Shu só se conecta à internet para:
 - **Integrações opcionais que você ativar** (por exemplo Google Agenda, Google Tarefas, Google Drive,
   Notion, servidores MCP). Os dados trafegam direto entre o seu dispositivo e o serviço, sob a
   política de privacidade dele. Nós nunca recebemos esses dados.
-- **IA na nuvem, se você cadastrar a sua chave** (Groq, Gemini, OpenAI ou Claude): a sua pergunta e a
-  conversa recente vão para esse provedor. Sem chave, tudo é respondido no seu computador.
+- **IA na nuvem, se você cadastrar a sua chave e ligar** (Anthropic, OpenAI, Google Gemini, OpenRouter,
+  xAI, DeepSeek ou Groq): as suas perguntas, os arquivos anexados, a conversa, as suas memórias e
+  tarefas abertas, e o resultado das ferramentas que a Shu usa para responder (como um evento da agenda
+  ou um trecho de um arquivo seu) vão para esse provedor. Um segundo botão, "Superpoderes", também
+  envia texto da tela, reuniões, texto selecionado, uso do computador e relatórios. A sua chave fica
+  cifrada e só vai para o provedor dela, que tem os próprios termos e preços. Com a nuvem desligada,
+  tudo é respondido no seu computador.
 - **Verificar versões** no GitHub, apenas se você abrir a página de download ou ativar a busca por
   atualizações.
 
