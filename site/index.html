@@ -2518,6 +2518,171 @@
       .cf-grid { grid-template-columns: 1fr; }
       .cf-mem { display: none; }
     }
+  
+    /* ========================================================================
+       17. PÁGINA: a abertura é a própria tela, com a ilha em cima
+       ======================================================================== */
+    :root { --sky: #eaf2ff; --sky-2: #c8ddfb; }
+
+    /* Sem efeitos a cada seção: o movimento fica para a ilha */
+    [data-reveal-section], [data-reveal-item],
+    [data-reveal-section].is-hidden-below, [data-reveal-section].is-hidden-above,
+    [data-reveal-section].is-hidden-below [data-reveal-item], [data-reveal-section].is-hidden-above [data-reveal-item],
+    [data-reveal-section].is-revealed, [data-reveal-section].is-revealed [data-reveal-item] {
+      opacity: 1; transform: none; filter: none; transition: none; will-change: auto;
+    }
+    [id] { scroll-margin-top: 84px; }
+    :focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 3px; }
+
+    .navbar, .navbar.scrolled { border-bottom: 0; box-shadow: none; background: rgba(255, 255, 255, 0.88); }
+    .eyebrow { text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+
+    .hero { padding: 0 12px; text-align: left; }
+    .hero .screen-frame {
+      height: calc(100svh - 150px); min-height: 600px; max-height: 900px;
+      border: 0; border-radius: 28px; box-shadow: none;
+      background: linear-gradient(155deg, #eef4ff 0%, #cfe1fc 48%, #9cc0f8 100%);
+    }
+    .hero .wallpaper-arc { right: -8vw; bottom: -24vw; }
+    .hero .wallpaper-arc.a1 { width: 66vw; height: 66vw; background: rgba(59, 130, 246, 0.2); }
+    .hero .wallpaper-arc.a2 { width: 51vw; height: 51vw; right: -4vw; bottom: -21vw; }
+    .hero .wallpaper-arc.a3 { width: 37vw; height: 37vw; right: 0; bottom: -18vw; }
+    .hero .wallpaper-arc.a4 { width: 24vw; height: 24vw; right: 4vw; bottom: -15vw; }
+    .hero .hint-pill { top: 84px; background: rgba(10, 11, 14, 0.62); white-space: nowrap; }
+    .notch-anchor.floating .shu-notch { cursor: pointer; }
+    .notch-anchor.draggable .shu-notch { cursor: grab; }
+
+    .hero-copy { position: absolute; z-index: 6; left: clamp(22px, 4.4vw, 72px); bottom: clamp(26px, 5vh, 60px); width: min(720px, calc(100% - 44px)); }
+    .hero h1 { font-size: clamp(44px, 7vw, 96px); line-height: 0.96; letter-spacing: -0.05em; margin-bottom: 20px; text-wrap: balance; }
+    .hero-sub { margin: 0 0 24px; max-width: 520px; color: #2c3546; font-size: clamp(16px, 1.5vw, 20px); }
+    .hero-cta { justify-content: flex-start; margin-bottom: 18px; }
+    .hero-meta { color: #3d4a60; font-size: 13.5px; margin: 0 0 6px; }
+    .hero-counter { margin: 0; color: #2c3546; }
+    .btn-dark.lg, .btn-glass.lg, .btn-light.lg, .btn-subtle.lg { display: inline-flex; border-radius: 999px; padding: 14px 26px; font-size: 15px; font-weight: 600; }
+    .btn-glass.lg { background: rgba(255, 255, 255, 0.62); color: var(--ink); transition: background 200ms; }
+    .btn-glass.lg:hover { background: #fff; }
+    .btn-light.lg { background: #fff; color: var(--ink); transition: background 200ms; }
+    .btn-light.lg:hover { background: var(--sky-2); }
+
+    .hero-demo { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 14px clamp(10px, 3.6vw, 60px) 0; }
+    .hero-demo-pills { margin: 0; justify-content: flex-start; gap: 2px; }
+    .demo-pill-btn { background: none; border-color: transparent; font-size: 13.5px; padding: 9px 14px; }
+    .format-switch { display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--bg-soft); }
+    .format-switch button { padding: 8px 15px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); transition: color 160ms; }
+    .format-switch button:hover { color: var(--ink); }
+    .format-switch button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(10, 11, 14, 0.14); }
+
+    /* Seções */
+    section.pad, section.pad[style] { padding: clamp(64px, 8vw, 112px) 0 0 !important; }
+    .section-head { text-align: left; max-width: 760px; margin: 0 0 clamp(28px, 3.4vw, 44px); }
+    .section-head h2, .receipt-copy h2 { font-size: clamp(32px, 4.4vw, 56px); letter-spacing: -0.04em; line-height: 1.04; text-wrap: balance; }
+    .section-head p { margin: 14px 0 0; max-width: 560px; font-size: 17px; color: var(--ink-2); }
+    .marquee-section { padding-top: clamp(44px, 5vw, 64px); }
+    .marquee-label { text-transform: none; letter-spacing: 0; font-size: 14px; }
+    .marquee-label::before { display: none; }
+    .marquee-mask .app-chip { border: 0; box-shadow: none; background: none; }
+
+    /* Formatos da ilha */
+    .formats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: clamp(40px, 5vw, 64px); }
+    .format-card { text-align: left; display: flex; flex-direction: column; color: var(--ink-2); font-size: 15px; }
+    .format-card strong { margin: 16px 0 2px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; letter-spacing: -0.02em; color: var(--ink); }
+    .mini-screen { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 20px; overflow: hidden; background: radial-gradient(circle at 92% 118%, #3567dd 0 26%, #6d9bf0 26.2% 42%, #a5c6f9 42.2% 60%, transparent 60.2%), linear-gradient(155deg, #eef4ff, #c8ddfb); }
+    .format-card[aria-pressed="true"] .mini-screen { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent-blue); }
+    .mini-island { position: absolute; left: 50%; top: 0; width: 34%; height: 17%; translate: -50% 0; display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--notch-bg); border-radius: 0 0 13px 13px; transition: top 420ms var(--ease-spring), left 420ms var(--ease-spring); }
+    .mini-island .shu-eye { width: 6px; height: 10px; }
+    .mini-screen.capsule .mini-island, .mini-screen.floating .mini-island { top: 5%; border-radius: 999px; }
+    .mini-screen.floating .mini-island { left: 28%; top: 62%; }
+    .format-card:hover .mini-screen.floating .mini-island { left: 66%; top: 30%; }
+
+    /* Novidades */
+    .news { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; }
+    .news-card { grid-column: span 2; display: flex; flex-direction: column; justify-content: space-between; gap: 30px; min-height: 300px; padding: 28px; border-radius: 24px; background: var(--bg-soft); }
+    .news-card.wide { grid-column: span 4; }
+    .news-card.dark { background: var(--notch-bg); color: #fff; }
+    .news-card.sky { background: var(--sky-2); }
+    .news-card h3 { font-size: 23px; line-height: 1.12; margin-bottom: 8px; text-wrap: balance; }
+    .news-card p { font-size: 15px; color: var(--ink-2); max-width: 40ch; }
+    .news-card.dark p { color: rgba(255, 255, 255, 0.66); }
+    .news-card.sky p { color: #2c3f60; }
+    .news-apps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 22px 6px; }
+    .news-app { display: flex; flex-direction: column; align-items: center; gap: 9px; font-size: 12.5px; font-weight: 500; color: rgba(255, 255, 255, 0.84); white-space: nowrap; }
+    .news-app .tile-ico { width: 52px; height: 52px; border-radius: 16px; }
+    .news-app .tile-ico svg { width: 23px; height: 23px; }
+    .news-chat { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-size: 14px; }
+    .news-chat span { padding: 10px 15px; border-radius: 18px; background: var(--notch-bg); color: #fff; }
+    .news-chat .me { align-self: flex-end; background: #fff; color: var(--ink); }
+    .news-file { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: #fff; }
+    .news-file b, .news-file small { display: block; line-height: 1.35; }
+    .news-file small { color: var(--ink-2); font-size: 13px; }
+    .news-keys { display: flex; gap: 8px; flex-wrap: wrap; }
+    .news-keys kbd { padding: 13px 16px; border-radius: 14px; background: #fff; font: 600 14px/1 'Inter', sans-serif; box-shadow: 0 3px 0 rgba(10, 11, 14, 0.12); }
+    .news-steps { display: flex; flex-direction: column; gap: 10px; font-size: 14.5px; font-weight: 500; }
+    .news-steps span { display: flex; align-items: center; gap: 10px; }
+    .news-steps span::before { content: ''; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--accent-blue); font-size: 12px; font-weight: 700; color: #fff; }
+    .news-steps .done::before { content: '✓'; background: var(--green); border-color: var(--green); }
+
+    /* Os nove recursos viram uma lista arejada, sem caixas */
+    .bento-9 { gap: 34px 40px; margin-top: clamp(44px, 5vw, 64px); }
+    .bento-card, .bento-card:hover { padding: 18px 0 0; border: 0; border-top: 1px solid var(--border-strong); border-radius: 0; background: none; box-shadow: none; transform: none; }
+    .bento-card h3 { font-size: 18px; }
+    .bento-card p { font-size: 15px; }
+
+    /* Três jeitos: só o exemplo em destaque */
+    .pillar-card, .pillar-card:hover { padding: 0; border: 0; background: none; box-shadow: none; transform: none; }
+    .pillar-preview { background: var(--sky); border: 0; border-radius: 20px; min-height: 150px; margin-bottom: 18px; }
+    .pillar-card h3 { font-size: 20px; line-height: 1.35; }
+    .kbd-pill { font-family: inherit; }
+
+    .dictation-shell { max-width: none; }
+    .app-tabs-wrap { justify-content: flex-start; }
+    .sim-window-frame { background: linear-gradient(155deg, #eef4ff, #b9d3fa); border: 0; border-radius: 28px; }
+    .sim-mini-notch { top: 0; }
+    .compare-card { max-width: none; border: 0; box-shadow: none; border-radius: 0; }
+    .compare-table th:first-child, .compare-table td:first-child { padding-left: 0; }
+    .value-list { max-width: none; box-shadow: none; }
+    .how-screen { border-width: 0; border-radius: 24px; }
+    .steps-list { max-height: 460px; gap: 0; scrollbar-width: thin; }
+    .step-item, .step-item.active { box-shadow: none; border: 0; border-radius: 16px; padding: 14px 18px; }
+    .step-item.active { background: var(--sky); }
+    .step-num, #howStepCounter { font-family: inherit !important; }
+    .pc-box { border: 0; }
+
+    section.pad.eye-customizer { width: calc(100% - 24px); margin: clamp(64px, 8vw, 112px) auto 0; padding: clamp(48px, 6vw, 80px) 0 !important; border-radius: 28px; background: linear-gradient(155deg, #eef4ff, #b9d3fa); }
+    .eye-customizer .section-head { margin-inline: auto; text-align: center; }
+    .eye-customizer .section-head p { margin-inline: auto; color: #2c3f60; }
+    .eye-customizer .container > p { color: #2c3f60 !important; }
+    .coming-app { border-radius: 28px; }
+    .faq-list { max-width: 860px; margin: 0; }
+    .faq-item, .faq-item.open { border-width: 0 0 1px; border-radius: 0; box-shadow: none; background: none; }
+    .faq-trigger { padding-left: 0; padding-right: 0; font-size: 17px; }
+    .faq-panel-inner, .faq-panel-inner p { padding-left: 0 !important; padding-right: 0 !important; }
+    .faq-panel-inner p { font-size: 16px; max-width: 68ch; }
+
+    .closing { margin: clamp(72px, 9vw, 128px) 12px 0; padding: 0 24px clamp(64px, 8vw, 104px); border-radius: 28px; background: linear-gradient(155deg, #3069e0, #1d4fd0); color: #fff; text-align: center; display: flex; flex-direction: column; align-items: center; }
+    .closing-island { display: flex; align-items: center; justify-content: center; gap: 30px; width: min(300px, 70%); height: 84px; border-radius: 0 0 32px 32px; background: var(--notch-bg); margin-bottom: clamp(48px, 6vw, 80px); }
+    .closing-island .shu-eye { width: 15px; height: 24px; }
+    .closing h2 { font-size: clamp(34px, 5.4vw, 68px); letter-spacing: -0.04em; max-width: 14ch; text-wrap: balance; }
+    .closing p { margin: 18px 0 30px; font-size: 18px; color: rgba(255, 255, 255, 0.9); }
+    footer { margin-top: 12px; background: none; border: 0; }
+
+    @media (max-width: 960px) {
+      .hero .screen-frame { min-height: 640px; }
+      .news-card, .news-card.wide { grid-column: span 6; min-height: 0; }
+      .notch-anchor.floating .shu-notch { max-width: calc(100vw - 44px); }
+    }
+    @media (max-width: 640px) {
+      .hero-demo { flex-flow: column nowrap; align-items: stretch; }
+      .compare-table { table-layout: fixed; min-width: 0; font-size: 13px; }
+      .compare-table th, .compare-table td { padding: 12px 8px 12px 0; overflow-wrap: anywhere; }
+      .compare-table th:first-child { width: 29%; }
+      .hero-demo-pills { min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+      .demo-pill-btn { flex-shrink: 0; min-height: 40px; }
+      .format-switch button { flex: 1; min-height: 40px; }
+      .formats { grid-template-columns: 1fr; }
+      .news-apps { grid-template-columns: repeat(4, 1fr); }
+      .news-app { font-size: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   </style>
 </head>
 <body>
@@ -2536,11 +2701,11 @@
       </a>
 
       <nav class="nav-links" aria-label="Navegação principal">
-        <a href="#what-it-does">O que ela faz</a>
+        <a href="#what-it-does">Novidades</a>
         <a href="#why-shu">Por que a Shu</a>
         <a href="#make-it-yours">Personalize</a>
         <a href="#your-pc">Seu PC</a>
-        <a href="#coming">Chegando</a>
+        <a href="#coming">ShuStudio</a>
         <a href="#how-it-works">Explorar</a>
         <a href="#faq">FAQ</a>
       </nav>
@@ -2572,11 +2737,11 @@
     </div>
 
     <div class="mobile-drawer" id="mobileDrawer">
-      <a href="#what-it-does" onclick="toggleMobileDrawer()">O que ela faz</a>
+      <a href="#what-it-does" onclick="toggleMobileDrawer()">Novidades</a>
       <a href="#why-shu" onclick="toggleMobileDrawer()">Por que a Shu</a>
       <a href="#make-it-yours" onclick="toggleMobileDrawer()">Personalize</a>
       <a href="#your-pc" onclick="toggleMobileDrawer()">Seu PC</a>
-      <a href="#coming" onclick="toggleMobileDrawer()">Chegando</a>
+      <a href="#coming" onclick="toggleMobileDrawer()">ShuStudio</a>
       <a href="#how-it-works" onclick="toggleMobileDrawer()">Explorar</a>
       <a href="#faq" onclick="toggleMobileDrawer()">FAQ</a>
       <a href="https://github.com/zackdartdev" target="_blank" rel="noopener noreferrer">GitHub @zackdartdev ↗</a>
@@ -2591,30 +2756,13 @@
          2. HERO SECTION + PALCO DO NOTCH DINÂMICO INTERATIVO
          ====================================================================== -->
     <section class="hero is-revealed" id="hero" data-reveal-section>
-      <div class="container">
-        <div class="eyebrow" data-reveal-item>Uma assistente de voz para Windows e Mac</div>
-        <h1 data-reveal-item>Conheça a Shu Island.</h1>
-        <p class="hero-sub" data-reveal-item>A Shu vive em um pequeno notch preto no topo da sua tela.</p>
-
-        <div class="hero-cta" data-reveal-item>
-          <button class="btn-dark lg" id="openDownloadHero">⊞ Baixar a Shu</button>
-          <a href="#what-it-does" class="btn-subtle lg">Veja o que ela faz</a>
-        </div>
-
-        <div class="hero-meta" data-reveal-item>Windows · Mac beta · Gratuita para sempre · Voz e IA 100% locais</div>
-        <div class="hero-counter" data-reveal-item>
-          <span class="live-dot"></span>
-          <span><strong id="dlCount">7.870</strong> downloads da Shu Island</span>
-        </div>
-
-        <div class="screen-stage-wrap" data-reveal-item>
-          <div class="screen-frame" id="screenFrame">
+      <div class="screen-frame" id="screenFrame">
             <div class="wallpaper-arc a1"></div>
             <div class="wallpaper-arc a2"></div>
             <div class="wallpaper-arc a3"></div>
             <div class="wallpaper-arc a4"></div>
 
-            <div class="hint-pill" id="hintPill">↑ Passe o mouse ou clique no notch</div>
+            <div class="hint-pill" id="hintPill">Passe o mouse ou clique na ilha</div>
 
             <div class="notch-anchor">
               <div class="notch-ear left"></div>
@@ -2871,7 +3019,7 @@
                     <button class="grid-tile" style="--hue:#8fd694" onclick="showToast('100% local — nenhum dado sai do seu PC.')"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg></span>Privacidade</button>
                     <button class="grid-tile" style="--hue:#ff8a80" onclick="showToast('Escreva para support.shuisland@gmail.com')"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg></span>Reportar</button>
                     <button class="grid-tile" style="--hue:#b8bcc8" onclick="document.getElementById('make-it-yours').scrollIntoView({behavior:'smooth'})"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span>Ajustes</button>
-                    <button class="grid-tile" style="--hue:#ffffff" id="floatTile" onclick="toggleFloatingNotch()"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/></svg></span><span id="floatTileLabel">Cápsula</span></button>
+                    <button class="grid-tile" style="--hue:#ffffff" id="floatTile" onclick="toggleFreeIsland()"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/></svg></span><span id="floatTileLabel">Ilha livre</span></button>
                   </div>
                 </div>
 
@@ -2926,20 +3074,33 @@
               </div>
             </div>
 
-            <div class="screen-fade-bottom"></div>
-          </div>
+            <div class="hero-copy">
+              <h1>Conheça a Shu Island.</h1>
+              <p class="hero-sub">Uma assistente de voz gratuita que vive no topo da sua tela e roda no seu próprio computador.</p>
+              <div class="hero-cta">
+                <button class="btn-dark lg" id="openDownloadHero">Baixar a Shu</button>
+                <a href="#what-it-does" class="btn-glass lg">Ver as novidades</a>
+              </div>
+              <div class="hero-meta">Windows, e Mac em beta. Voz e IA locais, sem mensalidade.</div>
+              <div class="hero-counter"><span class="live-dot"></span><span><strong id="dlCount">7.870</strong> downloads da Shu Island</span></div>
+            </div>
+      </div>
 
-          <div class="hero-demo-pills" id="heroDemoPills">
-            <button class="demo-pill-btn active" data-target="idle">Repouso</button>
-            <button class="demo-pill-btn" data-target="home">Painel</button>
-            <button class="demo-pill-btn" data-target="music">Música + Letras</button>
-            <button class="demo-pill-btn" data-target="timer">Timer</button>
-            <button class="demo-pill-btn" data-target="shelf">Shelf</button>
-            <button class="demo-pill-btn" data-target="history">Histórico</button>
-            <button class="demo-pill-btn" data-target="grid">Grade</button>
-            <button class="demo-pill-btn" data-target="teleprompter">Teleprompter</button>
-            <button class="demo-pill-btn" id="floatPill" type="button">Ilha em cápsula</button>
-          </div>
+      <div class="hero-demo">
+        <div class="hero-demo-pills" id="heroDemoPills">
+          <button class="demo-pill-btn active" data-target="idle">Repouso</button>
+          <button class="demo-pill-btn" data-target="home">Painel</button>
+          <button class="demo-pill-btn" data-target="music">Música + Letras</button>
+          <button class="demo-pill-btn" data-target="timer">Timer</button>
+          <button class="demo-pill-btn" data-target="shelf">Shelf</button>
+          <button class="demo-pill-btn" data-target="history">Histórico</button>
+          <button class="demo-pill-btn" data-target="grid">Grade</button>
+          <button class="demo-pill-btn" data-target="teleprompter">Teleprompter</button>
+        </div>
+        <div class="format-switch" role="group" aria-label="Formato da ilha">
+          <button data-format="notch" aria-pressed="true">Clássica</button>
+          <button data-format="capsule" aria-pressed="false">Atual</button>
+          <button data-format="floating" aria-pressed="false">Livre</button>
         </div>
       </div>
     </section>
@@ -2967,7 +3128,48 @@
         <div class="section-head" data-reveal-item>
           <div class="eyebrow">Novo na 1.2</div>
           <h2>Mais no notch, e agora no Mac.</h2>
-          <p>Continua gratuita. Continua 100% no seu computador.</p>
+          <p>Três formatos de ilha, menus redesenhados e chat com o modelo que você preferir. Continua gratuita.</p>
+        </div>
+
+        <div class="formats">
+          <button class="format-card" data-format="notch" aria-pressed="true">
+            <span class="mini-screen notch" aria-hidden="true"><span class="mini-island"><span class="shu-eye"></span><span class="shu-eye"></span></span></span>
+            <strong>Clássica</strong>
+            <span>Colada na borda de cima. É o padrão.</span>
+          </button>
+          <button class="format-card" data-format="capsule" aria-pressed="false">
+            <span class="mini-screen capsule" aria-hidden="true"><span class="mini-island"><span class="shu-eye"></span><span class="shu-eye"></span></span></span>
+            <strong>Atual</strong>
+            <span>Uma cápsula logo abaixo da borda.</span>
+          </button>
+          <button class="format-card" data-format="floating" aria-pressed="false">
+            <span class="mini-screen floating" aria-hidden="true"><span class="mini-island"><span class="shu-eye"></span><span class="shu-eye"></span></span></span>
+            <strong>Livre</strong>
+            <span>Uma cápsula que você arrasta.</span>
+          </button>
+        </div>
+
+        <div class="news">
+          <article class="news-card dark wide">
+            <div class="news-text"><h3>Menus novos na ilha</h3><p>Cada app tem a sua cor, e tudo fica a um clique.</p></div>
+            <div class="news-apps" aria-hidden="true"><span class="news-app" style="--hue:#7cb7ff"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>Shu Chat</span><span class="news-app" style="--hue:#ff8fb8"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="18" r="4"/><path d="M12 18V2l7 4"/></svg></span>Música</span><span class="news-app" style="--hue:#ffb860"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg></span>Timer</span><span class="news-app" style="--hue:#ff8a80"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg></span>Agenda</span><span class="news-app" style="--hue:#c6a2ff"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg></span>Memória</span><span class="news-app" style="--hue:#6fe3a1"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg></span>Celular</span><span class="news-app" style="--hue:#5fdccb"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg></span>Copiados</span><span class="news-app" style="--hue:#ffd95c"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></span>Rotinas</span><span class="news-app" style="--hue:#67cdfb"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></span>Meu PC</span><span class="news-app" style="--hue:#ffa07a"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span>Print</span><span class="news-app" style="--hue:#b8bcc8"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span>ShuStudio</span><span class="news-app" style="--hue:#ffffff"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/></svg></span>Ilha livre</span></div>
+          </article>
+          <article class="news-card sky">
+            <div class="news-text"><h3>Chat no seu PC ou na nuvem</h3><p>Use o Qwen3 offline ou ligue Gemini, Claude ou GPT com a sua chave. Se o serviço lotar, a Shu tenta de novo sozinha.</p></div>
+            <div class="news-chat" aria-hidden="true"><span class="me">Resume esse texto</span><span>São três pontos principais.</span></div>
+          </article>
+          <article class="news-card">
+            <div class="news-text"><h3>Do celular para o PC</h3><p>Leia o QR code e mande arquivos e textos pelo Wi-Fi, sem nuvem.</p></div>
+            <div class="news-file" aria-hidden="true"><span class="tile-ico" style="--hue:#16a34a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg></span><span><b>foto_recibo.jpg</b><small>Chegou do celular</small></span></div>
+          </article>
+          <article class="news-card">
+            <div class="news-text"><h3>Selecione e peça</h3><p>Resuma, traduza ou reescreva um texto em qualquer app.</p></div>
+            <div class="news-keys" aria-hidden="true"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Espaço</kbd></div>
+          </article>
+          <article class="news-card">
+            <div class="news-text"><h3>Ela usa o computador</h3><p>Clica e digita por você, e pergunta antes de enviar, comprar ou apagar. Experimental, só no Windows.</p></div>
+            <div class="news-steps" aria-hidden="true"><span class="done">Abrir o Excel</span><span class="done">Escolher a planilha</span><span>Criar o gráfico</span></div>
+          </article>
         </div>
 
         <div class="bento-9">
@@ -3356,8 +3558,8 @@
             </button>
             <button class="step-item" data-step="7">
               <div class="step-num">08</div>
-              <h4>Modo flutuante destacado</h4>
-              <p>Destaque a Shu Island do topo e posicione como uma cápsula flutuante onde quiser.</p>
+              <h4>Solte a ilha</h4>
+              <p>No formato Livre, ela vira uma cápsula que você arrasta para onde quiser.</p>
             </button>
           </div>
         </div>
@@ -3432,9 +3634,9 @@
     <section class="pad" id="coming" data-reveal-section>
       <div class="container">
         <div class="section-head" data-reveal-item>
-          <div class="eyebrow">Chegando na 1.2</div>
-          <h2>O que a Shu está aprendendo.</h2>
-          <p>Uma prévia do ShuStudio com o que estamos construindo agora. Clique para explorar.</p>
+          <div class="eyebrow">ShuStudio</div>
+          <h2>O painel de controle da Shu.</h2>
+          <p>Conversas, modelos, integrações e ajustes em um só lugar. Clique para explorar.</p>
         </div>
         <div class="coming-app" data-reveal-item>
           <div class="coming-side" role="tablist" aria-label="Recursos que estão chegando">
@@ -3445,7 +3647,7 @@
 <button class="cf-btn" role="tab" id="cft-cloud" aria-controls="cfp-cloud" aria-selected="false" data-cf="cloud">IA na nuvem<small>Opcional</small></button>
 <button class="cf-btn" role="tab" id="cft-pc" aria-controls="cfp-pc" aria-selected="false" data-cf="pc">Uso do computador<small>Experimental</small></button>
 <button class="cf-btn" role="tab" id="cft-drop" aria-controls="cfp-drop" aria-selected="false" data-cf="drop">ShuDrop e Shu Mobile<small>Disponível</small></button>
-<button class="cf-btn" role="tab" id="cft-studio" aria-controls="cfp-studio" aria-selected="false" data-cf="studio">ShuStudio<small>Em desenvolvimento</small></button>
+<button class="cf-btn" role="tab" id="cft-studio" aria-controls="cfp-studio" aria-selected="false" data-cf="studio">ShuStudio<small>Disponível</small></button>
 <button class="cf-btn" role="tab" id="cft-reports" aria-controls="cfp-reports" aria-selected="false" data-cf="reports">Relatórios<small>Disponível</small></button>
 <button class="cf-btn" role="tab" id="cft-connect" aria-controls="cfp-connect" aria-selected="false" data-cf="connect">Integrações e MCP<small>Disponível</small></button>
 <button class="cf-btn" role="tab" id="cft-login" aria-controls="cfp-login" aria-selected="false" data-cf="login">Conta<small>Novo</small></button>
@@ -3458,7 +3660,7 @@
 <div class="cf-pane" role="tabpanel" id="cfp-cloud" aria-labelledby="cft-cloud"><span class="cf-status">Opcional</span><h3>Superpoderes, só se você quiser.</h3><p>Coloque a sua própria chave e a Shu passa a responder com os modelos mais fortes do mundo. O serviço cobra o uso direto de você. Desligado, tudo continua no seu PC.</p><div class="cf-mock"><div class="cf-grid"><div class="cf-svc"><i><svg viewBox="0 0 24 24" width="20" height="20" fill="#D97757" fill-rule="evenodd" aria-hidden="true"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z"/></svg></i><div><b>Anthropic</b><small>Claude</small></div></div><div class="cf-svc"><i><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"/></svg></i><div><b>OpenAI</b><small>GPT</small></div></div><div class="cf-svc"><i><svg viewBox="0 0 24 24" width="20" height="20" fill="#4796E3" fill-rule="evenodd" aria-hidden="true"><path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z"/></svg></i><div><b>Google</b><small>Gemini</small></div></div><div class="cf-svc"><i><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M18.654 3.87a5.087 5.087 0 110 10.174L23.7 19.09c.64.641.187 1.737-.72 1.737H8.48a8.479 8.479 0 010-16.958h10.175zM8.479 7.26a5.087 5.087 0 100 10.176 5.087 5.087 0 000-10.175z"/></svg></i><div><b>OpenRouter</b><small>Uma chave para todos</small></div></div><div class="cf-svc"><i><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815"/></svg></i><div><b>xAI</b><small>Grok</small></div></div><div class="cf-svc"><i><svg viewBox="0 0 24 24" width="20" height="20" fill="#4D6BFE" fill-rule="evenodd" aria-hidden="true"><path d="M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z"/></svg></i><div><b>DeepSeek</b><small>Pro e Flash</small></div></div></div></div></div>
 <div class="cf-pane" role="tabpanel" id="cfp-pc" aria-labelledby="cft-pc"><span class="cf-status">Experimental</span><h3>Ela mexe nos apps por você.</h3><p>Peça e a Shu clica, digita e navega no Windows usando a acessibilidade do sistema. Uma borda mostra quando ela está no controle, Esc para tudo na hora, e ela sempre pergunta antes de enviar, comprar ou apagar.</p><div class="cf-mock"><div class="cf-steps"><div><i class="done">✓</i>Abrir o Excel</div><div><i class="done">✓</i>Selecionar a planilha Vendas</div><div><i class="now">3</i>Criar gráfico de colunas</div><div><i>4</i>Salvar como PDF</div></div></div></div>
 <div class="cf-pane" role="tabpanel" id="cfp-drop" aria-labelledby="cft-drop"><span class="cf-status">Disponível</span><h3>Do celular para o PC, sem nuvem.</h3><p>Mande arquivos e textos entre o celular e o computador pela sua rede Wi-Fi. O que você cola no celular cai direto no ShuDrop e na área de transferência. O app do celular também controla música, volume e a própria Shu.</p><div class="cf-mock"><div class="cf-row"><b>foto_recibo.jpg</b><span>Celular → PC · 2,1 MB</span></div><div class="cf-row"><b>"Endereço: Rua das Flores, 120"</b><span>Colado no PC</span></div><div class="cf-row"><b>relatorio_semana.pdf</b><span>PC → Celular</span></div></div></div>
-<div class="cf-pane" role="tabpanel" id="cfp-studio" aria-labelledby="cft-studio"><span class="cf-status">Em desenvolvimento</span><h3>O painel de controle da Shu.</h3><p>Dashboard com o seu dia e a saúde do PC, temas (preto AMOLED, grafite e claro), modelos, atalhos, integrações, memória e privacidade num só lugar.</p><div class="cf-mock"><div class="cf-kpis"><div class="cf-kpi"><strong>4</strong><span>compromissos hoje</span></div><div class="cf-kpi"><strong>38%</strong><span>uso de RAM</span></div><div class="cf-kpi"><strong>Qwen3 4B</strong><span>modelo ativo</span></div></div></div></div>
+<div class="cf-pane" role="tabpanel" id="cfp-studio" aria-labelledby="cft-studio"><span class="cf-status">Disponível</span><h3>Seu dia em uma tela.</h3><p>Dashboard com o seu dia e a saúde do PC, temas (preto AMOLED, grafite e claro), modelos, atalhos, integrações, memória e privacidade num só lugar.</p><div class="cf-mock"><div class="cf-kpis"><div class="cf-kpi"><strong>4</strong><span>compromissos hoje</span></div><div class="cf-kpi"><strong>38%</strong><span>uso de RAM</span></div><div class="cf-kpi"><strong>Qwen3 4B</strong><span>modelo ativo</span></div></div></div></div>
 <div class="cf-pane" role="tabpanel" id="cfp-reports" aria-labelledby="cft-reports"><span class="cf-status">Disponível</span><h3>Peça um relatório do seu dia.</h3><p>Seu dia, sua semana ou a saúde do PC. A Shu junta os dados que já estão no seu computador e escreve um texto em Markdown.</p><div class="cf-mock"><div class="cf-row"><b>Minha semana · 23 a 29 nov</b><span>Markdown</span></div><div class="cf-row"><b>Saúde do Galaxy Book</b><span>Markdown</span></div></div></div>
 <div class="cf-pane" role="tabpanel" id="cfp-connect" aria-labelledby="cft-connect"><span class="cf-status">Disponível</span><h3>Conecte a Shu a tudo que você usa.</h3><p>Google Agenda, Tarefas e Drive, Notion, pastas e cofres do Obsidian. E qualquer servidor MCP vira uma ferramenta da Shu. Tudo opcional: o núcleo continua 100% offline.</p><div class="cf-mock"><div class="cf-svc"><i><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></i><div><b>Google</b><small>Agenda, Tarefas e Drive</small></div><em class=on>Conectado</em></div><div class="cf-svc"><i><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.514-1.635.514-.748 0-.935-.234-1.495-.933l-4.577-7.186v6.952L12.21 19s0 .84-1.168.84l-3.222.186c-.093-.186 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279v-6.44l-1.215-.139c-.093-.514.28-.887.747-.933zM1.936 1.035l13.31-.98c1.634-.14 2.055-.047 3.082.7l4.249 2.986c.7.513.934.653.934 1.213v16.378c0 1.026-.373 1.634-1.68 1.726l-15.458.934c-.98.047-1.448-.093-1.962-.747l-3.129-4.06c-.56-.747-.793-1.306-.793-1.96V2.667c0-.839.374-1.54 1.447-1.632z"/></svg></i><div><b>Notion</b><small>Tarefas de uma lista sua</small></div><em class=on>Conectado</em></div><div class="cf-svc"><i><svg viewBox="0 0 24 24" width="20" height="20" fill="#A88BFA" fill-rule="evenodd" aria-hidden="true"><path d="M19.355 18.538a68.967 68.959 0 0 0 1.858-2.954.81.81 0 0 0-.062-.9c-.516-.685-1.504-2.075-2.042-3.362-.553-1.321-.636-3.375-.64-4.377a1.707 1.707 0 0 0-.358-1.05l-3.198-4.064a3.744 3.744 0 0 1-.076.543c-.106.503-.307 1.004-.536 1.5-.134.29-.29.6-.446.914l-.31.626c-.516 1.068-.997 2.227-1.132 3.59-.124 1.26.046 2.73.815 4.481.128.011.257.025.386.044a6.363 6.363 0 0 1 3.326 1.505c.916.79 1.744 1.922 2.415 3.5zM8.199 22.569c.073.012.146.02.22.02.78.024 2.095.092 3.16.29.87.16 2.593.64 4.01 1.055 1.083.316 2.198-.548 2.355-1.664.114-.814.33-1.735.725-2.58l-.01.005c-.67-1.87-1.522-3.078-2.416-3.849a5.295 5.295 0 0 0-2.778-1.257c-1.54-.216-2.952.19-3.84.45.532 2.218.368 4.829-1.425 7.531zM5.533 9.938c-.023.1-.056.197-.098.29L2.82 16.059a1.602 1.602 0 0 0 .313 1.772l4.116 4.24c2.103-3.101 1.796-6.02.836-8.3-.728-1.73-1.832-3.081-2.55-3.831zM9.32 14.01c.615-.183 1.606-.465 2.745-.534-.683-1.725-.848-3.233-.716-4.577.154-1.552.7-2.847 1.235-3.95.113-.235.223-.454.328-.664.149-.297.288-.577.419-.86.217-.47.379-.885.46-1.27.08-.38.08-.72-.014-1.043-.095-.325-.297-.675-.68-1.06a1.6 1.6 0 0 0-1.475.36l-4.95 4.452a1.602 1.602 0 0 0-.513.952l-.427 2.83c.672.59 2.328 2.316 3.335 4.711.09.21.175.43.253.653z"/></svg></i><div><b>Pastas e Obsidian</b><small>Só leitura, só neste PC</small></div><em class=on>1 pasta</em></div><div class="cf-svc"><i><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M15.688 2.343a2.588 2.588 0 00-3.61 0l-9.626 9.44a.863.863 0 01-1.203 0 .823.823 0 010-1.18l9.626-9.44a4.313 4.313 0 016.016 0 4.116 4.116 0 011.204 3.54 4.3 4.3 0 013.609 1.18l.05.05a4.115 4.115 0 010 5.9l-8.706 8.537a.274.274 0 000 .393l1.788 1.754a.823.823 0 010 1.18.863.863 0 01-1.203 0l-1.788-1.753a1.92 1.92 0 010-2.754l8.706-8.538a2.47 2.47 0 000-3.54l-.05-.049a2.588 2.588 0 00-3.607-.003l-7.172 7.034-.002.002-.098.097a.863.863 0 01-1.204 0 .823.823 0 010-1.18l7.273-7.133a2.47 2.47 0 00-.003-3.537z M14.485 4.703a.823.823 0 000-1.18.863.863 0 00-1.204 0l-7.119 6.982a4.115 4.115 0 000 5.9 4.314 4.314 0 006.016 0l7.12-6.982a.823.823 0 000-1.18.863.863 0 00-1.204 0l-7.119 6.982a2.588 2.588 0 01-3.61 0 2.47 2.47 0 010-3.54l7.12-6.982z"/></svg></i><div><b>Servidores MCP</b><small>GitHub, Slack e o que mais você usar</small></div></div></div></div>
 <div class="cf-pane" role="tabpanel" id="cfp-login" aria-labelledby="cft-login"><span class="cf-status">Novo</span><h3>Entre com o Google em um clique.</h3><p>É só no primeiro uso. A conta guarda apenas seu nome e e-mail; suas conversas ficam no seu computador.</p><div class="cf-mock"><div class="cf-login"><span class="cf-login-notch"><span class="shu-eye"></span><span class="shu-eye"></span></span><b>Entre para usar a Shu</b><span class="cf-google"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg> Continuar com o Google</span><small>ou com e-mail e senha</small></div></div></div>
@@ -3531,8 +3733,38 @@
               </div>
             </div>
           </div>
+
+          <div class="faq-item">
+            <button class="faq-trigger">
+              <span>Como mudo o formato da ilha?</span>
+              <span class="faq-plus">+</span>
+            </button>
+            <div class="faq-panel">
+              <div class="faq-panel-inner">
+                <p>Abra o ShuStudio, entre em Aparência e escolha Clássica, Atual ou Livre. Também dá pelo ícone da Shu perto do relógio.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-trigger">
+              <span>Por que o Windows ou o Mac avisa antes de abrir?</span>
+              <span class="faq-plus">+</span>
+            </button>
+            <div class="faq-panel">
+              <div class="faq-panel-inner">
+                <p>A Shu ainda não tem assinatura digital paga. No Windows, clique em Mais informações e depois em Executar assim mesmo. No Mac, abra uma vez e libere em Ajustes, Privacidade e Segurança.</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
+    </section>
+    <section class="closing">
+      <div class="closing-island" aria-hidden="true"><span class="shu-eye"></span><span class="shu-eye"></span></div>
+      <h2>Deixe a Shu de olho na sua tela</h2>
+      <p>Grátis, sem mensalidade e sem limite de palavras.</p>
+      <button class="btn-light lg" onclick="downloadModal.classList.add('open')">Baixar a Shu</button>
     </section>
   </main>
 
@@ -3820,9 +4052,11 @@
     const notchAnchor = shuNotch.closest('.notch-anchor');
     const screenFrame = document.getElementById('screenFrame');
     const floatSpot = { cx: 0, y: 0 }; // centro e topo da pílula dentro da tela
+    let islandFormat = 'notch';
     function placeFloatingNotch() {
-      if (!notchAnchor.classList.contains('floating')) return;
+      if (islandFormat === 'notch') return;
       const w = shuNotch.offsetWidth, h = shuNotch.offsetHeight, gap = 10;
+      if (islandFormat === 'capsule') Object.assign(floatSpot, { cx: screenFrame.clientWidth / 2, y: gap });
       const left = Math.min(Math.max(floatSpot.cx - w / 2, gap), Math.max(gap, screenFrame.clientWidth - w - gap));
       const top = Math.min(Math.max(floatSpot.y, gap), Math.max(gap, screenFrame.clientHeight - h - gap));
       notchAnchor.style.transform = `translate(${left}px, ${top}px)`;
@@ -3830,24 +4064,30 @@
     new ResizeObserver(placeFloatingNotch).observe(shuNotch);
     window.addEventListener('resize', placeFloatingNotch);
 
-    function toggleFloatingNotch() {
-      const on = notchAnchor.classList.toggle('floating');
-      document.getElementById('floatTileLabel').textContent = on ? 'Clássica' : 'Cápsula';
-      document.getElementById('floatPill').textContent = on ? 'Ilha clássica' : 'Ilha em cápsula';
-      if (on) Object.assign(floatSpot, { cx: screenFrame.clientWidth / 2, y: 10 });
-      else notchAnchor.style.transform = '';
+    function setIslandFormat(format) {
+      islandFormat = format;
+      notchAnchor.classList.toggle('floating', format !== 'notch');
+      notchAnchor.classList.toggle('draggable', format === 'floating');
+      notchAnchor.style.transform = '';
+      if (format === 'floating') Object.assign(floatSpot, { cx: screenFrame.clientWidth / 2, y: 100 });
       placeFloatingNotch();
       setNotchState('idle');
-      if (hintPill) {
-        hintPill.textContent = on ? 'Clique na ilha ou arraste para onde quiser' : '↑ Passe o mouse ou clique no notch';
-      }
+      hintPill.textContent = format === 'floating' ? 'Arraste a ilha para onde quiser' : 'Passe o mouse ou clique na ilha';
+      hintPill.style.top = format === 'floating' ? '28px' : '';
+      document.getElementById('floatTileLabel').textContent = format === 'floating' ? 'Prender' : 'Ilha livre';
+      document.querySelectorAll('[data-format]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.format === format)));
     }
+    const toggleFreeIsland = () => setIslandFormat(islandFormat === 'floating' ? 'capsule' : 'floating');
+    document.querySelectorAll('[data-format]').forEach((btn) => btn.addEventListener('click', () => {
+      setIslandFormat(btn.dataset.format);
+      if (btn.closest('.formats')) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }));
 
     (function initNotchDrag() {
       let from = null, moved = false;
       notchAnchor.addEventListener('pointerdown', (e) => {
         moved = false;
-        if (e.button !== 0 || !notchAnchor.classList.contains('floating') || e.target.closest('button, input')) return;
+        if (e.button !== 0 || islandFormat !== 'floating' || e.target.closest('button, input')) return;
         const r = shuNotch.getBoundingClientRect(), f = screenFrame.getBoundingClientRect();
         from = { x: e.clientX, y: e.clientY, cx: r.left + r.width / 2 - f.left - screenFrame.clientLeft, top: r.top - f.top - screenFrame.clientTop };
       });
@@ -3909,7 +4149,7 @@
     }
 
     shuNotch.addEventListener('mouseenter', () => {
-      if (notchAnchor.classList.contains('floating')) return; // a floating pill opens with a click, so it can be dragged
+      if (islandFormat === 'floating') return; // a floating pill opens with a click, so it can be dragged
       if (shuNotch.getAttribute('data-state') === 'idle') {
         hoverIntentTimer = setTimeout(() => {
           if (shuNotch.getAttribute('data-state') === 'idle') {
@@ -3942,7 +4182,6 @@
 
     demoPills.forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (btn.id === 'floatPill') return toggleFloatingNotch();
         const target = btn.dataset.target;
         if (target === 'music') {
           runVoiceSequence('Tocar alguma música', 'music');
