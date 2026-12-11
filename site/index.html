@@ -2871,7 +2871,7 @@
                     <button class="grid-tile" style="--hue:#8fd694" onclick="showToast('100% local — nenhum dado sai do seu PC.')"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg></span>Privacidade</button>
                     <button class="grid-tile" style="--hue:#ff8a80" onclick="showToast('Escreva para support.shuisland@gmail.com')"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg></span>Reportar</button>
                     <button class="grid-tile" style="--hue:#b8bcc8" onclick="document.getElementById('make-it-yours').scrollIntoView({behavior:'smooth'})"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span>Ajustes</button>
-                    <button class="grid-tile" style="--hue:#ffffff" id="floatTile" onclick="toggleFloatingNotch()"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/></svg></span><span id="floatTileLabel">Soltar ilha</span></button>
+                    <button class="grid-tile" style="--hue:#ffffff" id="floatTile" onclick="toggleFloatingNotch()"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/></svg></span><span id="floatTileLabel">Cápsula</span></button>
                   </div>
                 </div>
 
@@ -2938,7 +2938,7 @@
             <button class="demo-pill-btn" data-target="history">Histórico</button>
             <button class="demo-pill-btn" data-target="grid">Grade</button>
             <button class="demo-pill-btn" data-target="teleprompter">Teleprompter</button>
-            <button class="demo-pill-btn" id="floatPill" type="button">Ilha flutuante</button>
+            <button class="demo-pill-btn" id="floatPill" type="button">Ilha em cápsula</button>
           </div>
         </div>
       </div>
@@ -3832,14 +3832,14 @@
 
     function toggleFloatingNotch() {
       const on = notchAnchor.classList.toggle('floating');
-      document.getElementById('floatTileLabel').textContent = on ? 'Prender' : 'Soltar ilha';
-      document.getElementById('floatPill').textContent = on ? 'Prender no topo' : 'Ilha flutuante';
-      if (on) Object.assign(floatSpot, { cx: screenFrame.clientWidth / 2, y: 90 });
+      document.getElementById('floatTileLabel').textContent = on ? 'Clássica' : 'Cápsula';
+      document.getElementById('floatPill').textContent = on ? 'Ilha clássica' : 'Ilha em cápsula';
+      if (on) Object.assign(floatSpot, { cx: screenFrame.clientWidth / 2, y: 10 });
       else notchAnchor.style.transform = '';
       placeFloatingNotch();
       setNotchState('idle');
       if (hintPill) {
-        hintPill.textContent = on ? 'Arraste a ilha para onde quiser' : '↑ Passe o mouse ou clique no notch';
+        hintPill.textContent = on ? 'Clique na ilha ou arraste para onde quiser' : '↑ Passe o mouse ou clique no notch';
       }
     }
 
