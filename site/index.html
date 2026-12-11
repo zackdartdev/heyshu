@@ -778,25 +778,21 @@
     }
 
     .tb-btn {
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
       border-radius: 999px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      color: rgba(255, 255, 255, 0.65);
-      background: rgba(255, 255, 255, 0.06);
-      font-size: 12.5px;
-      transition: all 360ms var(--ease-morph);
+      color: rgba(255, 255, 255, 0.66);
+      transition: background-color 180ms, color 180ms, transform 180ms var(--ease-spring);
     }
-
-    .tb-btn:hover, .tb-btn.active {
-      color: #fff;
-      background: rgba(255, 255, 255, 0.18);
-      transform: scale(1.06);
-    }
+    .tb-btn svg { width: 15px; height: 15px; }
+    .tb-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
+    .tb-btn.active { color: #fff; background: rgba(255, 255, 255, 0.16); }
 
     .notch-clock {
+      white-space: nowrap;
       font-size: 11.5px;
       color: rgba(255, 255, 255, 0.58);
       font-weight: 500;
@@ -1123,35 +1119,44 @@
     .notch-grid {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
-      gap: 8px;
+      grid-auto-rows: 1fr;
+      gap: 4px;
       flex: 1;
+      margin: 0 -6px -6px;
     }
-
     .grid-tile {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      padding: 10px 6px;
-      border-radius: 13px;
-      background: rgba(255, 255, 255, 0.06);
-      font-size: 10.5px;
+      gap: 8px;
+      min-width: 0;
+      border-radius: 18px;
+      font-size: 11.5px;
       font-weight: 500;
-      color: rgba(255, 255, 255, 0.84);
-      text-align: center;
-      transition: all 360ms var(--ease-morph);
+      white-space: nowrap;
+      color: rgba(255, 255, 255, 0.86);
+      transition: background-color 180ms;
     }
+    .grid-tile:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+    .tile-ico {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      color: var(--hue);
+      background: color-mix(in srgb, var(--hue) 17%, transparent);
+      transition: background-color 180ms, transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .tile-ico svg { width: 20px; height: 20px; }
+    .grid-tile:hover .tile-ico { background: color-mix(in srgb, var(--hue) 27%, transparent); transform: scale(1.07); }
 
-    .grid-tile:hover {
-      background: rgba(255, 255, 255, 0.16);
-      transform: translateY(-2px);
-      color: #fff;
-    }
-
-    .grid-tile.danger {
-      color: #f87171;
-    }
+    /* FLOATING ISLAND: the notch let go of the top edge */
+    .notch-anchor.floating { left: 0; top: 0; transform: none; touch-action: none; }
+    .notch-anchor.floating .notch-ear { display: none; }
+    .notch-anchor.floating .shu-notch { border-radius: 28px; cursor: grab; }
+    .notch-anchor.dragging, .notch-anchor.dragging * { cursor: grabbing !important; }
 
     /* TELEPROMPTER & SYSTEM CHECK */
     .tele-window {
@@ -2413,6 +2418,7 @@
         max-width: 530px;
       }
       .notch-grid { grid-template-columns: repeat(4, 1fr); }
+      .shu-notch[data-state="grid"] { height: 330px; }
       .value-row { grid-template-columns: 1.4fr 0.9fr 0.8fr; }
       .value-row > :nth-child(2) { display: none; }
       .sim-window-frame { padding: 48px 16px 24px; }
@@ -2653,15 +2659,15 @@
                 <div class="notch-view notch-expanded-shell" data-view="home">
                   <div class="notch-toolbar">
                     <div class="toolbar-group">
-                      <button class="tb-btn active" title="Início" onclick="setNotchState('home')">↖</button>
-                      <button class="tb-btn" title="Comando de voz" onclick="runVoiceSequence('Qual a previsão do tempo amanhã?', 'history')">🎙</button>
-                      <button class="tb-btn" title="Shelf de arquivos" onclick="setNotchState('shelf')">📎</button>
+                      <button class="tb-btn active" title="Início" aria-label="Início" onclick="setNotchState('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+                      <button class="tb-btn" title="Comando de voz" aria-label="Comando de voz" onclick="runVoiceSequence('Qual a previsão do tempo amanhã?', 'history')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg></button>
+                      <button class="tb-btn" title="Shelf de arquivos" aria-label="Shelf de arquivos" onclick="setNotchState('shelf')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.234 20.252 21 12.3"/><path d="m16 6-8.414 8.586a2 2 0 0 0 0 2.828 2 2 0 0 0 2.828 0l8.414-8.586a4 4 0 0 0 0-5.656 4 4 0 0 0-5.656 0l-8.415 8.585a6 6 0 1 0 8.486 8.486"/></svg></button>
                     </div>
                     <div class="toolbar-group">
                       <span class="notch-clock" data-live-clock>Sáb 28 Nov 23:14</span>
-                      <button class="tb-btn" title="Recolher" onclick="setNotchState('idle')">–</button>
-                      <button class="tb-btn" title="Histórico" onclick="setNotchState('history')">🕒</button>
-                      <button class="tb-btn" title="Grade de apps" onclick="setNotchState('grid')">⊞</button>
+                      <button class="tb-btn" title="Recolher" aria-label="Recolher" onclick="setNotchState('idle')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
+                      <button class="tb-btn" title="Histórico" aria-label="Histórico" onclick="setNotchState('history')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
+                      <button class="tb-btn" title="Grade de apps" aria-label="Grade de apps" onclick="setNotchState('grid')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></button>
                     </div>
                   </div>
                   <div class="notch-home-body">
@@ -2685,15 +2691,15 @@
                 <div class="notch-view notch-expanded-shell" data-view="music">
                   <div class="notch-toolbar">
                     <div class="toolbar-group">
-                      <button class="tb-btn" title="Início" onclick="setNotchState('home')">↖</button>
-                      <button class="tb-btn" title="Voz" onclick="runVoiceSequence('Próxima faixa', 'music')">🎙</button>
-                      <button class="tb-btn" title="Shelf" onclick="setNotchState('shelf')">📎</button>
+                      <button class="tb-btn" title="Início" aria-label="Início" onclick="setNotchState('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+                      <button class="tb-btn" title="Voz" aria-label="Voz" onclick="runVoiceSequence('Próxima faixa', 'music')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg></button>
+                      <button class="tb-btn" title="Shelf" aria-label="Shelf" onclick="setNotchState('shelf')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.234 20.252 21 12.3"/><path d="m16 6-8.414 8.586a2 2 0 0 0 0 2.828 2 2 0 0 0 2.828 0l8.414-8.586a4 4 0 0 0 0-5.656 4 4 0 0 0-5.656 0l-8.415 8.585a6 6 0 1 0 8.486 8.486"/></svg></button>
                     </div>
                     <div class="toolbar-group">
                       <span class="notch-clock" data-live-clock>Sáb 28 Nov 23:14</span>
-                      <button class="tb-btn" title="Recolher" onclick="setNotchState('idle')">–</button>
-                      <button class="tb-btn" title="Histórico" onclick="setNotchState('history')">🕒</button>
-                      <button class="tb-btn" title="Grade" onclick="setNotchState('grid')">⊞</button>
+                      <button class="tb-btn" title="Recolher" aria-label="Recolher" onclick="setNotchState('idle')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
+                      <button class="tb-btn" title="Histórico" aria-label="Histórico" onclick="setNotchState('history')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
+                      <button class="tb-btn" title="Grade" aria-label="Grade" onclick="setNotchState('grid')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></button>
                     </div>
                   </div>
                   <div class="music-main">
@@ -2734,15 +2740,15 @@
                 <div class="notch-view notch-expanded-shell" data-view="timer">
                   <div class="notch-toolbar">
                     <div class="toolbar-group">
-                      <button class="tb-btn" title="Início" onclick="setNotchState('home')">↖</button>
-                      <button class="tb-btn" title="Música" onclick="setNotchState('music')">♪</button>
-                      <button class="tb-btn" title="Shelf" onclick="setNotchState('shelf')">📎</button>
+                      <button class="tb-btn" title="Início" aria-label="Início" onclick="setNotchState('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+                      <button class="tb-btn" title="Música" aria-label="Música" onclick="setNotchState('music')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="18" r="4"/><path d="M12 18V2l7 4"/></svg></button>
+                      <button class="tb-btn" title="Shelf" aria-label="Shelf" onclick="setNotchState('shelf')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.234 20.252 21 12.3"/><path d="m16 6-8.414 8.586a2 2 0 0 0 0 2.828 2 2 0 0 0 2.828 0l8.414-8.586a4 4 0 0 0 0-5.656 4 4 0 0 0-5.656 0l-8.415 8.585a6 6 0 1 0 8.486 8.486"/></svg></button>
                     </div>
                     <div class="toolbar-group">
                       <span class="notch-clock" data-live-clock>Sáb 28 Nov 23:14</span>
-                      <button class="tb-btn" title="Recolher" onclick="setNotchState('idle')">–</button>
-                      <button class="tb-btn" title="Histórico" onclick="setNotchState('history')">🕒</button>
-                      <button class="tb-btn" title="Grade" onclick="setNotchState('grid')">⊞</button>
+                      <button class="tb-btn" title="Recolher" aria-label="Recolher" onclick="setNotchState('idle')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
+                      <button class="tb-btn" title="Histórico" aria-label="Histórico" onclick="setNotchState('history')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
+                      <button class="tb-btn" title="Grade" aria-label="Grade" onclick="setNotchState('grid')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></button>
                     </div>
                   </div>
                   <div class="timer-body">
@@ -2761,13 +2767,13 @@
                 <div class="notch-view notch-expanded-shell" data-view="note">
                   <div class="notch-toolbar">
                     <div class="toolbar-group">
-                      <button class="tb-btn" title="Início" onclick="setNotchState('home')">↖</button>
-                      <button class="tb-btn" title="Shelf" onclick="setNotchState('shelf')">📎</button>
+                      <button class="tb-btn" title="Início" aria-label="Início" onclick="setNotchState('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+                      <button class="tb-btn" title="Shelf" aria-label="Shelf" onclick="setNotchState('shelf')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.234 20.252 21 12.3"/><path d="m16 6-8.414 8.586a2 2 0 0 0 0 2.828 2 2 0 0 0 2.828 0l8.414-8.586a4 4 0 0 0 0-5.656 4 4 0 0 0-5.656 0l-8.415 8.585a6 6 0 1 0 8.486 8.486"/></svg></button>
                     </div>
                     <div class="toolbar-group">
                       <span class="notch-clock" data-live-clock>Sáb 28 Nov 23:14</span>
-                      <button class="tb-btn" title="Recolher" onclick="setNotchState('idle')">–</button>
-                      <button class="tb-btn" title="Grade" onclick="setNotchState('grid')">⊞</button>
+                      <button class="tb-btn" title="Recolher" aria-label="Recolher" onclick="setNotchState('idle')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
+                      <button class="tb-btn" title="Grade" aria-label="Grade" onclick="setNotchState('grid')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></button>
                     </div>
                   </div>
                   <div class="note-box">
@@ -2783,14 +2789,14 @@
                 <div class="notch-view notch-expanded-shell" data-view="shelf">
                   <div class="notch-toolbar">
                     <div class="toolbar-group">
-                      <button class="tb-btn" title="Início" onclick="setNotchState('home')">↖</button>
-                      <button class="tb-btn active" title="Shelf" onclick="setNotchState('shelf')">📎</button>
+                      <button class="tb-btn" title="Início" aria-label="Início" onclick="setNotchState('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+                      <button class="tb-btn active" title="Shelf" aria-label="Shelf" onclick="setNotchState('shelf')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.234 20.252 21 12.3"/><path d="m16 6-8.414 8.586a2 2 0 0 0 0 2.828 2 2 0 0 0 2.828 0l8.414-8.586a4 4 0 0 0 0-5.656 4 4 0 0 0-5.656 0l-8.415 8.585a6 6 0 1 0 8.486 8.486"/></svg></button>
                     </div>
                     <div class="toolbar-group">
                       <span class="notch-clock" data-live-clock>Sáb 28 Nov 23:14</span>
-                      <button class="tb-btn" title="Recolher" onclick="setNotchState('idle')">–</button>
-                      <button class="tb-btn" title="Histórico" onclick="setNotchState('history')">🕒</button>
-                      <button class="tb-btn" title="Grade" onclick="setNotchState('grid')">⊞</button>
+                      <button class="tb-btn" title="Recolher" aria-label="Recolher" onclick="setNotchState('idle')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
+                      <button class="tb-btn" title="Histórico" aria-label="Histórico" onclick="setNotchState('history')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
+                      <button class="tb-btn" title="Grade" aria-label="Grade" onclick="setNotchState('grid')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></button>
                     </div>
                   </div>
                   <div class="shelf-body">
@@ -2812,14 +2818,14 @@
                 <div class="notch-view notch-expanded-shell" data-view="history">
                   <div class="notch-toolbar">
                     <div class="toolbar-group">
-                      <button class="tb-btn" title="Início" onclick="setNotchState('home')">↖</button>
-                      <button class="tb-btn" title="Shelf" onclick="setNotchState('shelf')">📎</button>
+                      <button class="tb-btn" title="Início" aria-label="Início" onclick="setNotchState('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+                      <button class="tb-btn" title="Shelf" aria-label="Shelf" onclick="setNotchState('shelf')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.234 20.252 21 12.3"/><path d="m16 6-8.414 8.586a2 2 0 0 0 0 2.828 2 2 0 0 0 2.828 0l8.414-8.586a4 4 0 0 0 0-5.656 4 4 0 0 0-5.656 0l-8.415 8.585a6 6 0 1 0 8.486 8.486"/></svg></button>
                     </div>
                     <div class="toolbar-group">
                       <span class="notch-clock" data-live-clock>Sáb 28 Nov 23:14</span>
-                      <button class="tb-btn" title="Recolher" onclick="setNotchState('idle')">–</button>
-                      <button class="tb-btn active" title="Histórico" onclick="setNotchState('history')">🕒</button>
-                      <button class="tb-btn" title="Grade" onclick="setNotchState('grid')">⊞</button>
+                      <button class="tb-btn" title="Recolher" aria-label="Recolher" onclick="setNotchState('idle')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
+                      <button class="tb-btn active" title="Histórico" aria-label="Histórico" onclick="setNotchState('history')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
+                      <button class="tb-btn" title="Grade" aria-label="Grade" onclick="setNotchState('grid')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></button>
                     </div>
                   </div>
                   <div style="font-size:12.5px;font-weight:700;text-align:left;margin-bottom:8px;color:rgba(255,255,255,0.7);">Histórico</div>
@@ -2843,29 +2849,29 @@
                 <div class="notch-view notch-expanded-shell" data-view="grid">
                   <div class="notch-toolbar">
                     <div class="toolbar-group">
-                      <button class="tb-btn" title="Início" onclick="setNotchState('home')">↖</button>
-                      <button class="tb-btn" title="Shelf" onclick="setNotchState('shelf')">📎</button>
+                      <button class="tb-btn" title="Início" aria-label="Início" onclick="setNotchState('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+                      <button class="tb-btn" title="Shelf" aria-label="Shelf" onclick="setNotchState('shelf')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.234 20.252 21 12.3"/><path d="m16 6-8.414 8.586a2 2 0 0 0 0 2.828 2 2 0 0 0 2.828 0l8.414-8.586a4 4 0 0 0 0-5.656 4 4 0 0 0-5.656 0l-8.415 8.585a6 6 0 1 0 8.486 8.486"/></svg></button>
                     </div>
                     <div class="toolbar-group">
                       <span class="notch-clock" data-live-clock>Sáb 28 Nov 23:14</span>
-                      <button class="tb-btn" title="Recolher" onclick="setNotchState('idle')">–</button>
-                      <button class="tb-btn" title="Histórico" onclick="setNotchState('history')">🕒</button>
-                      <button class="tb-btn active" title="Grade" onclick="setNotchState('grid')">⊞</button>
+                      <button class="tb-btn" title="Recolher" aria-label="Recolher" onclick="setNotchState('idle')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
+                      <button class="tb-btn" title="Histórico" aria-label="Histórico" onclick="setNotchState('history')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
+                      <button class="tb-btn active" title="Grade" aria-label="Grade" onclick="setNotchState('grid')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></button>
                     </div>
                   </div>
                   <div class="notch-grid">
-                    <button class="grid-tile" onclick="setNotchState('history')"><span>🕒</span>Histórico</button>
-                    <button class="grid-tile" onclick="setNotchState('note')"><span>✎</span>Nova nota</button>
-                    <button class="grid-tile" onclick="setNotchState('teleprompter')"><span>☰</span>Teleprompter</button>
-                    <button class="grid-tile" onclick="setNotchState('home')"><span>✦</span>O que ela faz</button>
-                    <button class="grid-tile" onclick="setNotchState('music')"><span>♪</span>Música</button>
-                    <button class="grid-tile" onclick="setNotchState('timer')"><span>⏱</span>Timer</button>
-                    <button class="grid-tile" onclick="setNotchState('shelf')"><span>📎</span>Shelf</button>
-                    <button class="grid-tile" onclick="setNotchState('system')"><span>✓</span>Check PC</button>
-                    <button class="grid-tile" onclick="showToast('100% local — nenhum dado sai do seu PC.')"><span>🛡</span>Privacidade</button>
-                    <button class="grid-tile" onclick="showToast('Escreva para support.shuisland@gmail.com')"><span>⚑</span>Reportar</button>
-                    <button class="grid-tile" onclick="document.getElementById('make-it-yours').scrollIntoView({behavior:'smooth'})"><span>⚙</span>Ajustes</button>
-                    <button class="grid-tile danger" onclick="setNotchState('idle')"><span>⏻</span>Recolher</button>
+                    <button class="grid-tile" style="--hue:#7cb7ff" onclick="setNotchState('home')"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></span>O que ela faz</button>
+                    <button class="grid-tile" style="--hue:#ff8fb8" onclick="setNotchState('music')"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="18" r="4"/><path d="M12 18V2l7 4"/></svg></span>Música</button>
+                    <button class="grid-tile" style="--hue:#ffb860" onclick="setNotchState('timer')"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg></span>Timer</button>
+                    <button class="grid-tile" style="--hue:#ffd95c" onclick="setNotchState('note')"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/></svg></span>Nova nota</button>
+                    <button class="grid-tile" style="--hue:#6fe3a1" onclick="setNotchState('shelf')"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.234 20.252 21 12.3"/><path d="m16 6-8.414 8.586a2 2 0 0 0 0 2.828 2 2 0 0 0 2.828 0l8.414-8.586a4 4 0 0 0 0-5.656 4 4 0 0 0-5.656 0l-8.415 8.585a6 6 0 1 0 8.486 8.486"/></svg></span>Arquivos</button>
+                    <button class="grid-tile" style="--hue:#67cdfb" onclick="setNotchState('history')"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>Histórico</button>
+                    <button class="grid-tile" style="--hue:#c6a2ff" onclick="setNotchState('teleprompter')"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></svg></span>Teleprompter</button>
+                    <button class="grid-tile" style="--hue:#5fdccb" onclick="setNotchState('system')"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 10 2 2 4-4"/><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M12 17v4"/><path d="M8 21h8"/></svg></span>Meu PC</button>
+                    <button class="grid-tile" style="--hue:#8fd694" onclick="showToast('100% local — nenhum dado sai do seu PC.')"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg></span>Privacidade</button>
+                    <button class="grid-tile" style="--hue:#ff8a80" onclick="showToast('Escreva para support.shuisland@gmail.com')"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg></span>Reportar</button>
+                    <button class="grid-tile" style="--hue:#b8bcc8" onclick="document.getElementById('make-it-yours').scrollIntoView({behavior:'smooth'})"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span>Ajustes</button>
+                    <button class="grid-tile" style="--hue:#ffffff" id="floatTile" onclick="toggleFloatingNotch()"><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/></svg></span><span id="floatTileLabel">Cápsula</span></button>
                   </div>
                 </div>
 
@@ -2873,12 +2879,12 @@
                 <div class="notch-view notch-expanded-shell" data-view="teleprompter">
                   <div class="notch-toolbar">
                     <div class="toolbar-group">
-                      <button class="tb-btn" title="Voltar" onclick="setNotchState('grid')">←</button>
+                      <button class="tb-btn" title="Voltar" aria-label="Voltar" onclick="setNotchState('grid')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
                       <span style="font-size:12px;font-weight:600;margin-left:4px;">Teleprompter ao vivo</span>
                     </div>
                     <div class="toolbar-group">
                       <button class="n-chip" style="padding:4px 10px;font-size:11px;" id="telePauseBtn" onclick="toggleTeleprompter()">Pausar</button>
-                      <button class="tb-btn" title="Recolher" onclick="setNotchState('idle')">–</button>
+                      <button class="tb-btn" title="Recolher" aria-label="Recolher" onclick="setNotchState('idle')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
                     </div>
                   </div>
                   <div class="tele-window">
@@ -2894,11 +2900,11 @@
                 <div class="notch-view notch-expanded-shell" data-view="system">
                   <div class="notch-toolbar">
                     <div class="toolbar-group">
-                      <button class="tb-btn" title="Voltar" onclick="setNotchState('grid')">←</button>
+                      <button class="tb-btn" title="Voltar" aria-label="Voltar" onclick="setNotchState('grid')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
                       <span style="font-size:12px;font-weight:600;margin-left:4px;">Check do Sistema</span>
                     </div>
                     <div class="toolbar-group">
-                      <button class="tb-btn" title="Recolher" onclick="setNotchState('idle')">–</button>
+                      <button class="tb-btn" title="Recolher" aria-label="Recolher" onclick="setNotchState('idle')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
                     </div>
                   </div>
                   <div class="sys-grid">
@@ -2932,6 +2938,7 @@
             <button class="demo-pill-btn" data-target="history">Histórico</button>
             <button class="demo-pill-btn" data-target="grid">Grade</button>
             <button class="demo-pill-btn" data-target="teleprompter">Teleprompter</button>
+            <button class="demo-pill-btn" id="floatPill" type="button">Ilha em cápsula</button>
           </div>
         </div>
       </div>
@@ -3809,6 +3816,56 @@
     let sequenceTimer = null;
     let hoverIntentTimer = null;
 
+    /* Ilha flutuante: solta do topo, arrasta para qualquer canto da tela */
+    const notchAnchor = shuNotch.closest('.notch-anchor');
+    const screenFrame = document.getElementById('screenFrame');
+    const floatSpot = { cx: 0, y: 0 }; // centro e topo da pílula dentro da tela
+    function placeFloatingNotch() {
+      if (!notchAnchor.classList.contains('floating')) return;
+      const w = shuNotch.offsetWidth, h = shuNotch.offsetHeight, gap = 10;
+      const left = Math.min(Math.max(floatSpot.cx - w / 2, gap), Math.max(gap, screenFrame.clientWidth - w - gap));
+      const top = Math.min(Math.max(floatSpot.y, gap), Math.max(gap, screenFrame.clientHeight - h - gap));
+      notchAnchor.style.transform = `translate(${left}px, ${top}px)`;
+    }
+    new ResizeObserver(placeFloatingNotch).observe(shuNotch);
+    window.addEventListener('resize', placeFloatingNotch);
+
+    function toggleFloatingNotch() {
+      const on = notchAnchor.classList.toggle('floating');
+      document.getElementById('floatTileLabel').textContent = on ? 'Clássica' : 'Cápsula';
+      document.getElementById('floatPill').textContent = on ? 'Ilha clássica' : 'Ilha em cápsula';
+      if (on) Object.assign(floatSpot, { cx: screenFrame.clientWidth / 2, y: 10 });
+      else notchAnchor.style.transform = '';
+      placeFloatingNotch();
+      setNotchState('idle');
+      if (hintPill) {
+        hintPill.textContent = on ? 'Clique na ilha ou arraste para onde quiser' : '↑ Passe o mouse ou clique no notch';
+      }
+    }
+
+    (function initNotchDrag() {
+      let from = null, moved = false;
+      notchAnchor.addEventListener('pointerdown', (e) => {
+        moved = false;
+        if (e.button !== 0 || !notchAnchor.classList.contains('floating') || e.target.closest('button, input')) return;
+        const r = shuNotch.getBoundingClientRect(), f = screenFrame.getBoundingClientRect();
+        from = { x: e.clientX, y: e.clientY, cx: r.left + r.width / 2 - f.left - screenFrame.clientLeft, top: r.top - f.top - screenFrame.clientTop };
+      });
+      notchAnchor.addEventListener('pointermove', (e) => {
+        if (!from) return;
+        const dx = e.clientX - from.x, dy = e.clientY - from.y;
+        if (!moved && Math.hypot(dx, dy) < 5) return;
+        if (!moved) { moved = true; notchAnchor.setPointerCapture(e.pointerId); notchAnchor.classList.add('dragging'); }
+        Object.assign(floatSpot, { cx: from.cx + dx, y: from.top + dy });
+        placeFloatingNotch();
+      });
+      const drop = () => { from = null; notchAnchor.classList.remove('dragging'); };
+      notchAnchor.addEventListener('pointerup', drop);
+      notchAnchor.addEventListener('pointercancel', drop);
+      // the click that ends a drag must not open or close the island
+      screenFrame.addEventListener('click', (e) => { if (moved) { moved = false; e.stopPropagation(); } }, true);
+    })();
+
     function setNotchState(state) {
       if (sequenceTimer) {
         clearTimeout(sequenceTimer);
@@ -3852,6 +3909,7 @@
     }
 
     shuNotch.addEventListener('mouseenter', () => {
+      if (notchAnchor.classList.contains('floating')) return; // a floating pill opens with a click, so it can be dragged
       if (shuNotch.getAttribute('data-state') === 'idle') {
         hoverIntentTimer = setTimeout(() => {
           if (shuNotch.getAttribute('data-state') === 'idle') {
@@ -3876,7 +3934,7 @@
       }
     });
 
-    document.getElementById('screenFrame').addEventListener('click', (e) => {
+    screenFrame.addEventListener('click', (e) => {
       if (!shuNotch.contains(e.target) && shuNotch.getAttribute('data-state') !== 'idle') {
         setNotchState('idle');
       }
@@ -3884,6 +3942,7 @@
 
     demoPills.forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (btn.id === 'floatPill') return toggleFloatingNotch();
         const target = btn.dataset.target;
         if (target === 'music') {
           runVoiceSequence('Tocar alguma música', 'music');
