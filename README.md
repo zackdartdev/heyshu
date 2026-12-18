@@ -18,21 +18,21 @@ Windows 10/11 · macOS (Apple Silicon, beta) · Local AI · Works offline
 | --- | --- |
 | Windows 10/11 (64-bit) | [HeyShu-Setup.exe](https://github.com/zackdartdev/heyshu/releases/latest/download/HeyShu-Setup.exe) |
 | Mac (Apple Silicon, experimental) | [HeyShu-mac-arm64.dmg](https://github.com/zackdartdev/heyshu/releases/latest/download/HeyShu-mac-arm64.dmg) |
-| Phone (Android, iPhone) | No install: scan the QR code in ShuStudio → ShuDrop e celular |
+| Phone (Android, iPhone) | No install: scan the QR code in ShuStudio → ShuDrop and mobile |
 
 > **Status: v1.2 beta (experimental).** v1.0 reached 7,870 downloads.
 > v1.2 is a ground-up refinement: local models, real voice, ShuStudio, ShuDrop and more.
 > Builds are unsigned, so Windows SmartScreen and macOS Gatekeeper will warn on first launch.
 
-## Primeiro uso e diagnóstico
+## First run and troubleshooting
 
-Depois do primeiro login e do download do modelo, abra um editor de texto, segure **Ctrl direito** e dite uma frase. Esse teste verifica o caminho do microfone até o aplicativo em foco. Se funcionar e um compromisso não aparecer no calendário, confira a conexão com a conta Google antes de trocar o modelo de voz.
+After signing in and downloading a model, open a text editor, hold **Right Ctrl** and dictate one sentence. This tests the path from the microphone to the focused app. If dictation works but a calendar event never appears, check the Google connection before changing the voice model.
 
-O reconhecimento local e as chamadas a serviços externos são etapas distintas. Uma consulta ao Drive depende de rede e autorização. Ao usar MCP, confira a ferramenta e os argumentos antes de confirmar a execução.
+Local speech recognition and external integrations run separately. Drive requests need network access and authorization. With MCP, review the tool name and arguments before approving each call.
 
-### Conferir uma versão no Windows
+### Verify a Windows download
 
-Com PowerShell e GitHub CLI autenticada, use uma pasta vazia. Fixe a tag para consultar a mesma versão nas duas etapas.
+Use PowerShell in an empty folder with an authenticated GitHub CLI. Pin the release tag so both downloads come from the same release.
 
 ```powershell
 $repo = "zackdartdev/heyshu"
@@ -42,16 +42,16 @@ Get-FileHash .\HeyShu-Setup.exe -Algorithm SHA256
 Select-String -Path .\SHA256SUMS.txt -Pattern 'HeyShu-Setup.exe'
 ```
 
-Compare os dois hashes antes de abrir o arquivo. A conferência detecta divergência entre o download e a lista publicada na mesma versão.
+Compare the two hashes before opening the installer. A mismatch means the file differs from the published checksum.
 
-### Trabalhar no site
+### Preview the website
 
 ```sh
-# Na raiz do repositório público, com Python 3
+# From the public repository root with Python 3
 python -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
-Abra [a página inicial](http://127.0.0.1:8000/) e [a prévia das reações](http://127.0.0.1:8000/reacoes.html). O site e os instaladores têm ciclos de publicação separados. Editar o HTML não recompila o aplicativo.
+Open the [home page](http://127.0.0.1:8000/) and [reactions preview](http://127.0.0.1:8000/reacoes.html). The website and installers ship separately. Editing the HTML does not rebuild the desktop application.
 
 ## What Shu does
 
