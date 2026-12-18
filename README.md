@@ -4,7 +4,7 @@
 
 # Shu Island
 
-**A free, offline-first voice assistant that lives in a black notch at the top of your screen.**
+**Shu Island runs voice commands and dictation on your computer. Optional integrations connect it to your tools.**
 
 Windows 10/11 · macOS (Apple Silicon, beta) · Local AI · Works offline
 
@@ -23,6 +23,35 @@ Windows 10/11 · macOS (Apple Silicon, beta) · Local AI · Works offline
 > **Status: v1.2 beta (experimental).** v1.0 reached 7,870 downloads.
 > v1.2 is a ground-up refinement: local models, real voice, ShuStudio, ShuDrop and more.
 > Builds are unsigned, so Windows SmartScreen and macOS Gatekeeper will warn on first launch.
+
+## Primeiro uso e diagnóstico
+
+Depois do primeiro login e do download do modelo, abra um editor de texto, segure **Ctrl direito** e dite uma frase. Esse teste verifica o caminho do microfone até o aplicativo em foco. Se funcionar e um compromisso não aparecer no calendário, confira a conexão com a conta Google antes de trocar o modelo de voz.
+
+O reconhecimento local e as chamadas a serviços externos são etapas distintas. Uma consulta ao Drive depende de rede e autorização. Ao usar MCP, confira a ferramenta e os argumentos antes de confirmar a execução.
+
+### Conferir uma versão no Windows
+
+Com PowerShell e GitHub CLI autenticada, use uma pasta vazia. Fixe a tag para consultar a mesma versão nas duas etapas.
+
+```powershell
+$repo = "zackdartdev/heyshu"
+$tag = gh release view -R $repo --json tagName --jq .tagName
+gh release download $tag -R $repo -p HeyShu-Setup.exe -p SHA256SUMS.txt
+Get-FileHash .\HeyShu-Setup.exe -Algorithm SHA256
+Select-String -Path .\SHA256SUMS.txt -Pattern 'HeyShu-Setup.exe'
+```
+
+Compare os dois hashes antes de abrir o arquivo. A conferência detecta divergência entre o download e a lista publicada na mesma versão.
+
+### Trabalhar no site
+
+```sh
+# Na raiz do repositório público, com Python 3
+python -m http.server 8000 --bind 127.0.0.1 --directory site
+```
+
+Abra [a página inicial](http://127.0.0.1:8000/) e [a prévia das reações](http://127.0.0.1:8000/reacoes.html). O site e os instaladores têm ciclos de publicação separados. Editar o HTML não recompila o aplicativo.
 
 ## What Shu does
 
